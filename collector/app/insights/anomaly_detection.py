@@ -54,6 +54,9 @@ class Anomaly:
     observed_p95_ms: float
     baseline_p95_ms: float
     z_score: float
+    # Start of the most recent hour in the anomalous (day, hour) slot, ISO
+    # 8601 UTC -- lets later steps look at what was running at that time.
+    window_start: str
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -132,6 +135,7 @@ def detect_anomalies(rows: list[dict], now: datetime | None = None) -> list[Anom
             bucket = bucket.replace(tzinfo=timezone.utc)
         key = (row["route"], bucket.weekday(), bucket.hour)
         sample = {
+            "bucket": bucket,
             "request_count": row.get("request_count") or 0,
             "error_count": row.get("error_count") or 0,
             "error_rate": row["error_rate"] or 0.0,
@@ -173,6 +177,7 @@ def detect_anomalies(rows: list[dict], now: datetime | None = None) -> list[Anom
                     observed_p95_ms=round(observed_p95, 1),
                     baseline_p95_ms=round(baseline_mean_p95, 1),
                     z_score=round(z_score, 2),
+                    window_start=max(v["bucket"] for v in recent_values).isoformat(),
                 )
             )
 
