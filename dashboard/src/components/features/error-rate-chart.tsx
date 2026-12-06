@@ -11,10 +11,10 @@ import {
 import { ErrorRatePoint, ReleaseMarker } from "../../api/client";
 import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../../release-markers";
 import { Card } from "../ui/card";
-import { formatBucketLabel, spansMultipleDays, formatPercent } from "../../format";
+import { ERROR_RATE_THRESHOLD, formatBucketLabel, formatPercent, isHighErrorRate, spansMultipleDays } from "../../format";
 import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "../ui/chart-theme";
 
-const ERROR_THRESHOLD = 5; // 5%
+const THRESHOLD_PCT = ERROR_RATE_THRESHOLD * 100;
 
 export function ErrorRateChart({
   data,
@@ -40,7 +40,7 @@ export function ErrorRateChart({
         latest !== null ? (
           <span
             className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-              latest * 100 > ERROR_THRESHOLD
+              isHighErrorRate(latest)
                 ? "bg-red-500/10 text-red-400 ring-1 ring-red-500/20"
                 : "bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20"
             }`}
@@ -66,7 +66,7 @@ export function ErrorRateChart({
             formatter={(value) => [`${Number(value ?? 0).toFixed(2)}%`, "error rate"]}
           />
           <ReferenceLine
-            y={ERROR_THRESHOLD}
+            y={THRESHOLD_PCT}
             stroke="#f87171"
             strokeDasharray="4 4"
             strokeOpacity={0.5}

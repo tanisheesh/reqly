@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { TopRoute } from "../../api/client";
 import { Card } from "../ui/card";
-import { formatMs, formatPercent } from "../../format";
+import { formatMs, formatPercent, isHighErrorRate } from "../../format";
 
-const ERROR_THRESHOLD_RAW = 0.05; // 5% — keep in sync with ERROR_THRESHOLD in ErrorRateChart.tsx
 
 type SortKey = "request_count" | "p95_ms" | "error_rate";
 
@@ -66,7 +65,7 @@ export function TopRoutesTable({ data }: { data: TopRoute[] }) {
                 </td>
                 <td
                   className={`py-2.5 text-right tabular-nums font-medium ${
-                    (r.error_rate ?? 0) > ERROR_THRESHOLD_RAW ? "text-red-400" : "text-emerald-400"
+                    isHighErrorRate(r.error_rate) ? "text-red-400" : "text-emerald-400"
                   }`}
                 >
                   {formatPercent(r.error_rate)}

@@ -38,3 +38,11 @@ export function formatUsd(value: number | null | undefined): string {
   if (value < 100) return `$${value.toFixed(2)}`;
   return `$${Math.round(value).toLocaleString()}`;
 }
+
+/** Above this share of failed requests (5%) the dashboard shows an error rate in red. */
+export const ERROR_RATE_THRESHOLD = 0.05;
+
+/** True when an error rate (a 0–1 fraction) is above the threshold; a missing rate is not. */
+export function isHighErrorRate(rate: number | null | undefined): boolean {
+  return typeof rate === "number" && rate > ERROR_RATE_THRESHOLD;
+}

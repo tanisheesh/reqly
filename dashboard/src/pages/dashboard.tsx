@@ -21,6 +21,7 @@ import { SloPanel } from "../components/features/slo-panel";
 import { StatusDistributionChart } from "../components/features/status-distribution-chart";
 import { TimeRangePicker } from "../components/features/time-range-picker";
 import { TopRoutesTable } from "../components/features/top-routes-table";
+import { isHighErrorRate } from "../format";
 import { useEnvironments, useMetricsSummary, useProjects } from "../hooks/use-metrics";
 import { SettingsPage } from "./settings-page";
 
@@ -57,8 +58,7 @@ export function Dashboard({
     typeof lastErrPoint?.error_rate === "number"
       ? (lastErrPoint.error_rate * 100).toFixed(2)
       : null;
-  const errColor =
-    latestErrPct !== null && parseFloat(latestErrPct) > 5 ? "red" : "green";
+  const errColor = isHighErrorRate(lastErrPoint?.error_rate) ? "red" : "green";
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950">

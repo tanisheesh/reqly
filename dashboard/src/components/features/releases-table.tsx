@@ -1,10 +1,9 @@
 import { useReleases } from "../../hooks/use-metrics";
 import { Card } from "../ui/card";
-import { formatMs, formatPercent } from "../../format";
+import { formatMs, formatPercent, isHighErrorRate } from "../../format";
 import { isNotFound } from "../../error-text";
 import { ErrorLine, PanelSkeleton } from "../ui/panel-states";
 
-const ERROR_THRESHOLD_RAW = 0.05; // keep in sync with TopRoutesTable / ErrorRateChart
 
 export function ReleasesTable({ serviceName }: { serviceName: string }) {
   const { data, isLoading, isError, error, refetch } = useReleases(serviceName);
@@ -57,7 +56,7 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
                   <td className="py-2.5 pr-4 text-right tabular-nums">{formatMs(r.p95_ms)}</td>
                   <td
                     className={`py-2.5 text-right tabular-nums font-medium ${
-                      (r.error_rate ?? 0) > ERROR_THRESHOLD_RAW ? "text-red-400" : "text-emerald-400"
+                      isHighErrorRate(r.error_rate) ? "text-red-400" : "text-emerald-400"
                     }`}
                   >
                     {formatPercent(r.error_rate)}

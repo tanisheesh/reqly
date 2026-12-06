@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMs, formatPercent, formatUsd, spansMultipleDays } from "./format";
+import { formatMs, formatPercent, formatUsd, isHighErrorRate, spansMultipleDays } from "./format";
 import { placeReleaseMarkers } from "./release-markers";
 
 describe("formatters", () => {
@@ -46,5 +46,18 @@ describe("placeReleaseMarkers", () => {
 
   it("leaves out deploys after the last bucket", () => {
     expect(placeReleaseMarkers(points, [{ release: "v3", first_seen_at: "2026-10-10T11:00:00Z" }])).toEqual([]);
+  });
+});
+
+describe("isHighErrorRate", () => {
+  it("is true only above 5%", () => {
+    expect(isHighErrorRate(0.051)).toBe(true);
+    expect(isHighErrorRate(0.05)).toBe(false);
+    expect(isHighErrorRate(0)).toBe(false);
+  });
+
+  it("treats a missing rate as not high", () => {
+    expect(isHighErrorRate(null)).toBe(false);
+    expect(isHighErrorRate(undefined)).toBe(false);
   });
 });
