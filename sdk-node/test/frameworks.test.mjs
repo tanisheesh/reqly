@@ -170,24 +170,6 @@ test("express 4: same templates, including errors inside a mounted router", asyn
   await reqly.client.shutdown();
 });
 
-test("fastify 4: same templates", async () => {
-  const { default: Fastify4 } = await import("fastify4");
-  collector.batches.length = 0;
-  const plugin = reqlyFastify(options(collector.url));
-  const app = Fastify4();
-  await app.register(plugin);
-  app.get("/items/:id", async () => "ok");
-  await app.inject({ method: "GET", url: "/items/1" });
-  await app.inject({ method: "GET", url: "/missing" });
-  await app.close();
-  await plugin.client.flush();
-  assert.deepEqual(summary(collector.events()), [
-    ["GET", "/items/:id", 200, false],
-    ["GET", "__unmatched__", 404, false],
-  ]);
-  await plugin.client.shutdown();
-});
-
 test("registered twice, a request is still recorded once", async () => {
   collector.batches.length = 0;
   const opts = options(collector.url);

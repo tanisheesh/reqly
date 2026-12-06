@@ -44,9 +44,6 @@ importers:
       fastify:
         specifier: ^5.2.0
         version: 5.12.7
-      fastify4:
-        specifier: npm:fastify@^5.0.0
-        version: fastify@5.12.8
       hono:
         specifier: ^4.7.0
         version: 4.13.23

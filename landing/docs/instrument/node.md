@@ -30,7 +30,7 @@ Node 20+ and Bun. No runtime dependencies. ESM and CommonJS. [npm](https://www.n
     app.use(reqly.errorHandler);  // optional, after your routes: records the error's type
     ```
 
-=== "Fastify 4 / 5"
+=== "Fastify 5"
 
     ```js
     import Fastify from "fastify";
