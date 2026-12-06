@@ -184,7 +184,7 @@ After rolling back, note it in a commit or PR so the next push doesn't silently 
 - **Errors:** none beyond the logs yet
 - **Uptime:** none yet. Point a checker at `/v1/ready` (it fails when the database doesn't answer)
 - **Reqly on Reqly:** the demo's own traffic shows up in the dashboard, so a quiet dashboard is the first sign something is off
-- **Dependencies:** Dependabot opens weekly update PRs, they are merged automatically once CI passes, and a maintenance report is emailed every Monday (see `.github/workflows/`)
+- **Dependencies:** Renovate opens weekly update PRs, they are merged automatically once CI passes, and a maintenance report is emailed every Monday (see `.github/workflows/`)
 
 ---
 
