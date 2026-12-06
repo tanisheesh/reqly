@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/v/reqly-node?color=06b6d4&style=flat-square&label=npm" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/dm/reqly-node?color=06b6d4&style=flat-square&label=downloads" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/node-%E2%89%A520-06b6d4?style=flat-square" alt="Node 20+">
+  <img src="https://img.shields.io/badge/node-%E2%89%A522-06b6d4?style=flat-square" alt="Node 22+">
   <img src="https://img.shields.io/badge/dependencies-0-06b6d4?style=flat-square" alt="Zero dependencies">
   <a href="https://github.com/tanisheesh/reqly/blob/main/sdk-node/LICENSE"><img src="https://img.shields.io/badge/license-MIT-06b6d4?style=flat-square" alt="License: MIT"></a>
 </p>
@@ -175,7 +175,7 @@ or before `process.exit()`, `await reqly.client.shutdown()` first.
 
 | | |
 |---|---|
-| Runtimes | Node.js 20+, Bun. Edge runtimes (Cloudflare Workers, Vercel, Next.js route handlers, Deno, Netlify): `reqly-node/edge`, see [Serverless & edge](https://reqly.tanisheesh.in/docs/instrument/edge/) |
+| Runtimes | Node.js 22+, Bun. Edge runtimes (Cloudflare Workers, Vercel, Next.js route handlers, Deno, Netlify): `reqly-node/edge`, see [Serverless & edge](https://reqly.tanisheesh.in/docs/instrument/edge/) |
 | Frameworks | Express 4/5 · Fastify 5 · Hono · Koa 2/3 · NestJS · node:http |
 | Modules | ESM and CommonJS, TypeScript types included |
 | Collector | consumer and LLM views need 0.8.0+, `pushOpenapi` 0.7.0+, gzip and per-model LLM cost 0.13.0+ (older ones get plain JSON), trace ids 0.14.0+ |

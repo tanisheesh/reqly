@@ -9,7 +9,7 @@ description: Instrument Express, Fastify, Hono, Koa, NestJS or any node:http han
 npm install reqly-node
 ```
 
-Node 20+ and Bun. No runtime dependencies. ESM and CommonJS. [npm](https://www.npmjs.com/package/reqly-node) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk-node/CHANGELOG.md)
+Node 22+ and Bun. No runtime dependencies. ESM and CommonJS. [npm](https://www.npmjs.com/package/reqly-node) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk-node/CHANGELOG.md)
 
 ## Instrument your framework
 
@@ -173,7 +173,7 @@ process.on("SIGTERM", async () => {
 
 ## Runtimes
 
-- **Node.js 20+**: every integration.
+- **Node.js 22+**: every integration.
 - **Collector**: consumer and LLM views need 0.8.0+, `pushOpenapi` 0.7.0+, gzip and per-model LLM cost 0.13.0+ (older ones get plain JSON), trace ids 0.14.0+.
 - **Bun**: Hono on `Bun.serve` and `reqlyHttp` on Bun's node:http are tested in CI.
 - **Cloudflare Workers, Vercel, Next.js route handlers, Deno Deploy and other serverless or edge runtimes**: use [`reqly-node/edge`](edge.md), which sends each request's event with `waitUntil` instead of a background timer.
