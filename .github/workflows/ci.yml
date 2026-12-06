@@ -23,7 +23,7 @@ jobs:
           cache-dependency-path: collector/requirements.txt
       - name: Install tools and the packages' dependencies (for mypy)
         run: |
-          pip install ruff==0.14.0 mypy==2.4.0
+          pip install ruff==0.17.6 mypy==2.4.1
           pip install --require-hashes -r collector/requirements.txt
           pip install -e ./sdk
       - name: ruff

@@ -81,7 +81,7 @@ def _post_batch(service_name: str, events: list[dict], backfill: bool = False) -
                 return False
             retry_after = exc.headers.get("Retry-After") if exc.headers else None
             delay = float(retry_after) if retry_after and retry_after.isdigit() else 2 ** attempt
-        except Exception as exc:
+        except OSError as exc:  # URLError, a reset connection or a timeout
             logger.warning("ingest failed (%s), retrying", exc)
             delay = 2 ** attempt
         time.sleep(min(delay, 30))
@@ -96,9 +96,10 @@ def wait_for_collector() -> None:
                 if resp.status == 200:
                     logger.info("collector is ready")
                     return
-        except Exception:
-            pass  # not up yet: retry below
-        logger.info("waiting for collector (%d/60)…", attempt)
+        except OSError as exc:  # not up yet (URLError, refused, timed out): retry
+            logger.info("waiting for collector (%d/60): %s", attempt, exc)
+        else:
+            logger.info("waiting for collector (%d/60)…", attempt)
         time.sleep(2)
     raise RuntimeError("collector never became healthy after 120 s")
 

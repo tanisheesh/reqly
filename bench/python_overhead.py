@@ -28,7 +28,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sdk"))
 import reqly  # noqa: E402
 
-
 # --- stand-in collector ----------------------------------------------------------
 
 class _Sink(BaseHTTPRequestHandler):
