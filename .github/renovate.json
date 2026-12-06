@@ -5,48 +5,93 @@
     ":disableDependencyDashboard"
   ],
   "timezone": "Asia/Kolkata",
-  "labels": ["dependencies"],
+  "labels": [
+    "dependencies"
+  ],
   "prConcurrentLimit": 10,
   "minimumReleaseAge": "3 days",
   "osvVulnerabilityAlerts": true,
   "commitMessagePrefix": "👆",
   "commitMessageAction": "update",
   "vulnerabilityAlerts": {
-    "labels": ["dependencies", "security"],
+    "labels": [
+      "dependencies",
+      "security"
+    ],
     "commitMessagePrefix": "🔒",
     "commitMessageSuffix": ""
   },
   "packageRules": [
     {
-      "matchUpdateTypes": ["pin", "pinDigest"],
+      "description": "collector/requirements.txt is a hashed uv lock: updated by the pip-compile manager, never edited line by line",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "collector/requirements.txt"
+      ],
+      "enabled": false
+    },
+    {
+      "matchUpdateTypes": [
+        "pin",
+        "pinDigest"
+      ],
       "commitMessageAction": "pin"
     },
     {
-      "matchUpdateTypes": ["rollback"],
+      "matchUpdateTypes": [
+        "rollback"
+      ],
       "commitMessageAction": "roll back"
     },
     {
-      "matchUpdateTypes": ["replacement"],
+      "matchUpdateTypes": [
+        "replacement"
+      ],
       "commitMessageAction": "replace"
     },
     {
-      "matchManagers": ["github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
       "commitMessagePrefix": "👷",
-      "addLabels": ["ci"]
+      "addLabels": [
+        "ci"
+      ]
     },
     {
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "github-actions (minor & patch)"
     },
     {
-      "matchManagers": ["!github-actions"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": [
+        "!github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "dependencies (minor & patch)"
     },
     {
-      "matchUpdateTypes": ["major"],
-      "addLabels": ["major"]
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "major"
+      ]
     }
-  ]
+  ],
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/^collector/requirements\\.txt$/"
+    ]
+  }
 }
