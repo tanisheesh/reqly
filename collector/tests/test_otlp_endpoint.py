@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
 
 from app.main import app
+from app.otlp import ingest as otlp_ingest
 from app.routers import otlp as otlp_module
 
 FIXTURES = Path(__file__).parent / "fixtures" / "otlp"
@@ -25,17 +26,17 @@ def client(monkeypatch):
     async def fake_deployments(pool, rows):
         pass
 
-    monkeypatch.setattr(otlp_module, "get_pool", object)
+    monkeypatch.setattr(otlp_ingest, "get_pool", object)
 
     async def any_service(principal, service):
         return True  # project ownership is covered by tests/test_projects_db.py
 
-    monkeypatch.setattr(otlp_module, "writable_service", any_service)
-    monkeypatch.setattr(otlp_module, "insert_events", fake_insert)
-    monkeypatch.setattr(otlp_module, "record_deployments", fake_deployments)
+    monkeypatch.setattr(otlp_ingest, "writable_service", any_service)
+    monkeypatch.setattr(otlp_ingest, "insert_events", fake_insert)
+    monkeypatch.setattr(otlp_ingest, "record_deployments", fake_deployments)
     # The fixtures are real exports with fixed timestamps; judge their age as
     # of when they were recorded, so the tests don't expire.
-    monkeypatch.setattr(otlp_module, "_now", lambda: RECORDED_AT)
+    monkeypatch.setattr(otlp_ingest, "_now", lambda: RECORDED_AT)
     c = TestClient(app)
     c.captured = captured
     return c
@@ -143,8 +144,8 @@ def test_otlp_consumers_are_hashed_and_capped(client, monkeypatch):
         seen.append((service, [c for _, c in pairs], limit))
         return ["__other__" for _ in pairs]  # the cap kicked in
 
-    monkeypatch.setattr(otlp_module.consumer_cap, "apply", cap)
-    monkeypatch.setattr(otlp_module, "_now", lambda: datetime.now(timezone.utc))
+    monkeypatch.setattr(otlp_ingest.consumer_cap, "apply", cap)
+    monkeypatch.setattr(otlp_ingest, "_now", lambda: datetime.now(timezone.utc))
     monkeypatch.setattr(otlp_module, "settings", dataclasses.replace(settings, consumer_salt="s3cret"))
 
     now = str(int(datetime.now(timezone.utc).timestamp() * 1e9))

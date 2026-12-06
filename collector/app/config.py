@@ -97,6 +97,7 @@ class Settings:
     rate_limit_ingest_per_ip_per_minute: int
     insights_scheduler_enabled: bool
     late_data_refresh_seconds: float
+    otlp_grpc_port: int
     alerts_enabled: bool
     alert_slack_webhook_url: str | None
     alert_discord_webhook_url: str | None
@@ -188,6 +189,8 @@ class Settings:
             # false turns off the weekly insights report.
             insights_scheduler_enabled=_env_flag("INSIGHTS_SCHEDULER_ENABLED", True),
             late_data_refresh_seconds=float(os.environ.get("LATE_DATA_REFRESH_SECONDS", "60")),
+            # OTLP/gRPC receiver; 0 (the default outside the Docker image) leaves it off.
+            otlp_grpc_port=int(os.environ.get("OTLP_GRPC_PORT") or "0"),
             # Hourly anomaly alerts. The check always runs (open alerts show on
             # the dashboard); notifications only go to channels that are set.
             alerts_enabled=_env_flag("ALERTS_ENABLED", True),

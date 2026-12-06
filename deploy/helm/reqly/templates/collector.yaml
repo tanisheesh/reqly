@@ -55,7 +55,13 @@ spec:
           ports:
             - name: http
               containerPort: 8000
+            {{- if .Values.collector.otlpGrpc.enabled }}
+            - name: grpc
+              containerPort: 4317
+            {{- end }}
           env:
+            - name: OTLP_GRPC_PORT
+              value: {{ ternary "4317" "0" .Values.collector.otlpGrpc.enabled | quote }}
             - name: DATABASE_URL
               valueFrom: { secretKeyRef: { name: {{ $secret }}, key: database-url } }
             - name: REQLY_INGEST_KEY
@@ -131,5 +137,11 @@ spec:
     - name: http
       port: {{ .Values.collector.service.port }}
       targetPort: http
+    {{- if .Values.collector.otlpGrpc.enabled }}
+    - name: grpc
+      port: {{ .Values.collector.otlpGrpc.port }}
+      targetPort: grpc
+      appProtocol: grpc
+    {{- end }}
   selector:
     {{- include "reqly.selectorLabels" (dict "ctx" $ "component" "collector") | nindent 4 }}

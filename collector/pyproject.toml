@@ -17,6 +17,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "prometheus-client>=0.20",
     "mcp>=2.3,<3",
+    "grpcio>=1.70",
 ]
 
 [project.optional-dependencies]

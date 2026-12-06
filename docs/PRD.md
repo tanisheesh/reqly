@@ -14,7 +14,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ## 2. Goals
 
-1. One-line instrumentation for Python (FastAPI, Flask, Django, Starlette, Litestar, any WSGI/ASGI app), Node.js (Express, Fastify, Hono, Koa, NestJS) and serverless / edge runtimes (Cloudflare Workers, Vercel, Next.js, Deno, Bun); any other language through OpenTelemetry (OTLP/HTTP), or no app change at all through the reverse proxy's access logs.
+1. One-line instrumentation for Python (FastAPI, Flask, Django, Starlette, Litestar, any WSGI/ASGI app), Node.js (Express, Fastify, Hono, Koa, NestJS) and serverless / edge runtimes (Cloudflare Workers, Vercel, Next.js, Deno, Bun); any other language through OpenTelemetry (OTLP/HTTP or gRPC), or no app change at all through the reverse proxy's access logs.
 2. Correct latency percentiles at every level (route, service, 1h to 7d) and error rates that are current to the minute.
 3. Explanations, not just charts: every alert carries the release that was running, root-cause leads (host, environment, error type, status code) and the API consumers it hit.
 4. Hourly anomaly and client-error (4xx) alerts against a weekday × hour baseline, deduplicated and auto-resolved, delivered to Slack, Discord, Microsoft Teams, PagerDuty, Opsgenie, email or a webhook, and acknowledged, silenced or muted from the dashboard; a weekly AI-written report.

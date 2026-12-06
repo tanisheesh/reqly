@@ -1,14 +1,15 @@
 ---
 title: OpenTelemetry
-description: Send traces from any language to Reqly over OTLP/HTTP — no Reqly SDK needed.
+description: Send traces from any language to Reqly over OTLP/HTTP or OTLP/gRPC — no Reqly SDK needed.
 ---
 
 # OpenTelemetry
 
-Reqly's collector accepts OpenTelemetry traces over OTLP/HTTP. Any app that uses, or can add, OpenTelemetry instrumentation gets the same per-route metrics, alerts and reports as one using a Reqly SDK.
+Reqly's collector accepts OpenTelemetry traces over OTLP/HTTP and OTLP/gRPC. Any app that uses, or can add, OpenTelemetry instrumentation gets the same per-route metrics, alerts and reports as one using a Reqly SDK.
 
 ```
 Your app + OpenTelemetry SDK  ──OTLP/HTTP──►  POST /otlp/v1/traces  ──►  Reqly collector
+                              ──OTLP/gRPC──►  port 4317            ──►
 ```
 
 ## Configure the exporter
@@ -17,11 +18,28 @@ Every official OpenTelemetry SDK reads the same environment variables:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-collector>/otlp   # exporters append /v1/traces
-OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf                   # or http/json; gRPC is not supported
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf                   # or http/json; for gRPC see below
 OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<your ingest key>
 OTEL_SERVICE_NAME=checkout-api
 OTEL_RESOURCE_ATTRIBUTES=service.version=<git sha>,deployment.environment.name=prod
 ```
+
+### OTLP/gRPC
+
+Collector 0.16+ also takes OTLP/gRPC on port 4317, the exporter default in .NET, Java and Go:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-collector>:4317   # no /otlp path for gRPC
+OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<your ingest key>
+```
+
+Same key, same checks and limits as OTLP/HTTP; gzip compression works. The collector speaks
+plaintext gRPC on 4317: on a network you don't trust, put TLS in front of it (an ingress or load
+balancer with HTTP/2 to the backend) and use `https://`. For a quick local test, `http://localhost:4317`.
+
+The port is on in the Docker image and the Helm chart (`OTLP_GRPC_PORT`, `0` turns it off). Running
+the collector from source, set `OTLP_GRPC_PORT=4317` yourself.
 
 Reqly only needs traces. If your setup also exports metrics or logs, point those elsewhere or turn them off (`OTEL_METRICS_EXPORTER=none`, `OTEL_LOGS_EXPORTER=none`).
 
@@ -67,17 +85,14 @@ Reqly only needs traces. If your setup also exports metrics or logs, point those
 
 === ".NET"
 
-    The OTLP exporter defaults to gRPC, so set the protocol explicitly:
-
-    ```bash
-    OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-    ```
+    The OTLP exporter defaults to gRPC: point it at port 4317 ([OTLP/gRPC](#otlpgrpc)), or set
+    `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and use the `/otlp` endpoint.
 
 === "Go"
 
-    Use the HTTP exporter (`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`) and an HTTP instrumentation that records the route, for example `otelhttp` with `otelhttp.WithRouteTag`, or your router's OpenTelemetry middleware.
+    Use the HTTP exporter (`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`), or the gRPC one (`otlptracegrpc`) on port 4317, and an HTTP instrumentation that records the route, for example `otelhttp` with `otelhttp.WithRouteTag`, or your router's OpenTelemetry middleware.
 
-Java, .NET and Go follow the same OTLP spec but haven't been run against Reqly yet. Reports are welcome.
+Java, .NET and Go follow the same OTLP spec but haven't been run against Reqly yet. Reports are welcome. OTLP/gRPC is tested with the Python exporter.
 
 ## What gets recorded
 

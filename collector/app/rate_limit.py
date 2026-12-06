@@ -95,9 +95,13 @@ INGEST_IP_LIMIT = f"{settings.rate_limit_ingest_per_ip_per_minute}/minute"
 
 
 def ingest_key(request: Request) -> str:
-    key = request.headers.get("x-reqly-key") or ""
+    return ingest_bucket(request.headers.get("x-reqly-key") or "", get_remote_address(request))
+
+
+def ingest_bucket(key: str, ip: str) -> str:
+    """The ingest limit's bucket for a key (or, without one, the client IP)."""
     if not key:
-        return "ingest:ip:" + get_remote_address(request)
+        return "ingest:ip:" + ip
     if hmac.compare_digest(key.encode(), settings.ingest_key.encode()):
         return ENV_KEY_BUCKET
     # hashed: the limiter's storage never holds a key

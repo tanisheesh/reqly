@@ -59,7 +59,7 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 
 | Layer | Tech |
 |---|---|
-| SDKs | Python 3.9+ (pure ASGI/WSGI middleware, httpx) · Node.js 20+ (TypeScript, zero dependencies) · OTLP/HTTP |
+| SDKs | Python 3.9+ (pure ASGI/WSGI middleware, httpx) · Node.js 20+ (TypeScript, zero dependencies) · OTLP/HTTP and gRPC |
 | Collector | FastAPI · asyncpg · APScheduler · Pydantic v2 · argon2 |
 | Database | TimescaleDB (Postgres 18, Toolkit) · hypertables · continuous aggregates · UddSketch |
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |

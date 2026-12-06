@@ -8,6 +8,8 @@ services:
     image: ghcr.io/tanisheesh/reqly:latest
     environment:
       - SERVICE_FQDN_REQLY_8000
+      # OTLP/gRPC is on port 4317 in the container; publish it (ports: "4317:4317")
+      # to send traces over gRPC. OTLP/HTTP needs nothing: it's on the domain.
       - DATABASE_URL=postgresql://reqly:${SERVICE_PASSWORD_POSTGRES}@timescaledb:5432/reqly
       - REQLY_INGEST_KEY=${SERVICE_PASSWORD_64_INGEST}
       - REQLY_READ_KEY=${SERVICE_PASSWORD_64_READ}

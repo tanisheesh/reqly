@@ -50,6 +50,10 @@ collector:
   service:
     type: ClusterIP
     port: 8000
+  # OTLP/gRPC receiver (plaintext gRPC: put TLS in front of it beyond the cluster)
+  otlpGrpc:
+    enabled: true
+    port: 4317                  # the Service port
   nodeSelector: {}
   tolerations: []
   affinity: {}

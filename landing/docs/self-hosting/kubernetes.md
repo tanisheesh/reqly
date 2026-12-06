@@ -116,6 +116,7 @@ Pods run as a non-root user (uid 1000). Pods restart when the chart's config or 
 | `dashboard.enabled` | `true` | |
 | `dashboard.collectorUrl` | from the ingress, else `http://localhost:8000` | The URL the browser calls |
 | `timescaledb.enabled` | `true` | `false` with `externalDatabaseUrl` |
+| `collector.otlpGrpc.enabled` / `collector.otlpGrpc.port` | `true` / `4317` | The [OTLP/gRPC](../instrument/opentelemetry.md#otlpgrpc) receiver and its Service port. Plaintext gRPC: expose it beyond the cluster only through an ingress or load balancer that terminates TLS |
 | `timescaledb.image.tag` | empty | Empty: the image a release already runs, else `timescaledb.image.defaultTag` (`pg18`). Set it only to move Postgres versions |
 | `timescaledb.persistence.size` | `10Gi` | Raw events are kept 14 days, aggregates 90–180 |
 | `secrets.*` | generated / empty | `ingestKey`, `readKey` (generated when empty) and the optional ones above |

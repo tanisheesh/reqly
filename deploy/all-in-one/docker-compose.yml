@@ -44,6 +44,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
     ports:
       - "8000:8000"
+      - "4317:4317"   # OTLP/gRPC; remove if you only use OTLP/HTTP
     restart: unless-stopped
 
 volumes:

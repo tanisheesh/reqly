@@ -21,7 +21,8 @@ Outside demo mode the collector is locked down by default (collector 0.14+): it 
 | `SESSION_TTL_HOURS` | `168` | How long a sign-in lasts |
 | `CORS_ORIGINS` | empty (demo: `*`) | Comma-separated dashboard origins allowed to call the collector. Not needed when the collector serves the dashboard itself ([all-in-one](deploy.md)) |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Behind a proxy, the proxy's IP (or `*` if the collector is only reachable through it), so rate limits see real client IPs |
-| `RATE_LIMIT_PER_MINUTE` | `600` | Ingest requests (`/v1/ingest`, `/otlp/v1/traces`) per minute **per project key**, so services behind one IP don't share a budget. An SDK sends one request per batch, not per app request |
+| `OTLP_GRPC_PORT` | `4317` in the Docker images, else `0` | Port of the [OTLP/gRPC](../instrument/opentelemetry.md#otlpgrpc) receiver (plaintext gRPC). `0` turns it off |
+| `RATE_LIMIT_PER_MINUTE` | `600` | Ingest requests (`/v1/ingest`, `/otlp/v1/traces`, OTLP/gRPC) per minute **per project key**, so services behind one IP don't share a budget. An SDK sends one request per batch, not per app request |
 | `RATE_LIMIT_ENV_KEY_PER_MINUTE` | `6000` | The same for `REQLY_INGEST_KEY`, which every service using it shares. For many services, give each project its own key |
 | `RATE_LIMIT_INGEST_PER_IP_PER_MINUTE` | `6000` | Outer ingest cap per client IP, so made-up keys can't get around the per-key limits. Ask Reqly, insights and sign-in stay limited per IP |
 

@@ -72,10 +72,17 @@ async def lifespan(app: FastAPI):
         "on" if settings.insights_scheduler_enabled else "off",
         "on" if settings.alerts_enabled else "off",
     )
+    grpc_server = None
+    if settings.otlp_grpc_port:
+        from .otlp import grpc_server as otlp_grpc  # grpcio loads only when it's on
+
+        grpc_server = await otlp_grpc.start(settings.otlp_grpc_port)
     try:
         async with mcp_server.running():
             yield
     finally:
+        if grpc_server is not None:
+            await grpc_server.stop(grace=5)
         late_data_task.cancel()
         with suppress(asyncio.CancelledError):
             await late_data_task

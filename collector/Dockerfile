@@ -17,6 +17,8 @@ RUN pip install --no-cache-dir --no-deps . && useradd --system --uid 1000 --no-c
 # Not root: uid 1000 matches the Helm chart's runAsUser.
 USER 1000
 
-EXPOSE 8000
+# 8000: HTTP (API, OTLP/HTTP, MCP, dashboard). 4317: OTLP/gRPC.
+ENV OTLP_GRPC_PORT=4317
+EXPOSE 8000 4317
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
