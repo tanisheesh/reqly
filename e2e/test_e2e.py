@@ -31,6 +31,9 @@ READ_KEY = "e2e-read-key"
 RUN = uuid.uuid4().hex[:8]
 PY_SERVICE = f"e2e-py-{RUN}"
 NODE_SERVICE = f"e2e-node-{RUN}"
+# Over the collector's 128-character cap: the SDKs must cut it, not lose the batch.
+ODD_PY_SERVICE = f"e2e-odd-py-{RUN}-" + "x" * 300
+ODD_NODE_SERVICE = f"e2e-odd-node-{RUN}-" + "x" * 300
 RELEASE = f"e2e-{RUN}"
 AGGREGATES = (
     "api_latency_1min", "route_latency_1min", "route_errors_1hour",
@@ -103,11 +106,10 @@ def collector():
             process.wait(timeout=15)
         except subprocess.TimeoutExpired:
             process.kill()
-        asyncio.run(_sql(
-            f"DELETE FROM request_events WHERE service_name IN ('{PY_SERVICE}', '{NODE_SERVICE}')",
-            f"DELETE FROM deployments WHERE service_name IN ('{PY_SERVICE}', '{NODE_SERVICE}')",
-            f"DELETE FROM project_services WHERE service_name IN ('{PY_SERVICE}', '{NODE_SERVICE}')",
-        ))
+        asyncio.run(_sql(*(
+            f"DELETE FROM {table} WHERE service_name LIKE 'e2e-%{RUN}%'"  # RUN is hex: nothing to escape
+            for table in ("request_events", "deployments", "project_services")
+        )))
 
 
 def _python_app_traffic(collector_url: str) -> None:
@@ -215,3 +217,53 @@ def test_events_from_both_sdks_reach_the_dashboard_api(collector):
     accepted = [line for line in metrics.splitlines()
                 if line.startswith('reqly_ingest_events_total{outcome="accepted",source="sdk"}')]
     assert accepted and float(accepted[0].split()[-1]) >= 46
+
+
+def _ingest_rejected(url: str) -> float:
+    metrics = httpx.get(f"{url}/metrics", timeout=10).text
+    line = next((x for x in metrics.splitlines()
+                 if x.startswith('reqly_ingest_events_total{outcome="rejected",source="sdk"}')), None)
+    return float(line.split()[-1]) if line else 0.0
+
+
+def test_odd_values_from_both_sdks_are_all_accepted(collector):
+    """Values over the collector's caps (a long service name, route, method or
+    error type, a made-up Content-Length, an hour-long stream, a status
+    outside HTTP, LLM usage over the token cap): the SDKs trim them, so the
+    collector rejects nothing and every request is counted."""
+    from reqly.core.client import ReqlyClient
+    from reqly.core.config import Config
+    from reqly.core.request_context import LLMUsage
+
+    rejected_before = _ingest_rejected(collector)
+    usage = LLMUsage()
+    usage.add("", 5, 5)
+    usage.add("gpt-4o", 30_000_000, 2.5)
+    client = ReqlyClient(Config.resolve(
+        service_name=ODD_PY_SERVICE, collector_url=collector, api_key=INGEST_KEY, sample_rate=1.0,
+        flush_interval_seconds=60, max_batch_size=None, max_queue_size=None, ignore_routes=None,
+        capture_request_body=None, release="r" * 300, environment="e" * 99,
+    ))
+    odd = [
+        dict(method="M" * 40, route="/" + "a" * 2000, status_code=200, duration_ms=7_200_000.0, error=False,
+             error_type=None, request_bytes=10**14, response_bytes=-1),
+        dict(method="", route="", status_code=0, duration_ms=float("nan"), error=False, error_type="E" * 400),
+        dict(method="POST", route="/chat", status_code=200, duration_ms=1.0, error=False, error_type=None,
+             llm=usage.summary()),
+    ]
+    for request in odd:
+        client.record_request(**request)
+    client.shutdown()
+    assert client.stats()["shipped_events"] == 3, client.stats()
+
+    node = shutil.which("node")
+    if node is None or not (ROOT / "sdk-node" / "dist" / "esm" / "index.js").exists():
+        _missing("node or the built Node SDK (sdk-node: npm run build) is missing")
+    subprocess.run([node, str(ROOT / "e2e" / "node_odd_values.mjs"), collector, INGEST_KEY, ODD_NODE_SERVICE],
+                   check=True, timeout=60)
+
+    assert _ingest_rejected(collector) == rejected_before
+    asyncio.run(_sql(*(f"CALL refresh_continuous_aggregate('{view}', NULL, NULL)" for view in AGGREGATES)))
+    for service, requests in ((ODD_PY_SERVICE, 3), (ODD_NODE_SERVICE, 4)):  # node: 3 + 1 from the edge client
+        summary = _read(collector, "/v1/metrics/summary", service_name=service[:128], window="1h")
+        assert sum(r["request_count"] for r in summary["top_routes"]) == requests, (service[:24], summary["top_routes"])
