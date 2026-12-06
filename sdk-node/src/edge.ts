@@ -94,9 +94,12 @@ function processEnv(name: string): string | undefined {
 
 /** Next.js / Remix-style segments ([id], [...slug], [[...slug]], $id) as {name}. */
 export function normalizeEdgeRoute(route: string): string {
+  // A segment name has no "[" either: each match then stops at the next "[",
+  // instead of rescanning the rest of the string from every "[" (quadratic on
+  // input like "[...[...[...").
   return route
-    .replace(/\[\[?\.\.\.([^\]]+)\]\]?/g, "{$1}")
-    .replace(/\[([^\]]+)\]/g, "{$1}")
+    .replace(/\[\[?\.\.\.([^[\]]+)\]\]?/g, "{$1}")
+    .replace(/\[([^[\]]+)\]/g, "{$1}")
     .replace(/\/\$([A-Za-z_]\w*)/g, "/{$1}")
     .slice(0, 512);
 }

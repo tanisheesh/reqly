@@ -77,6 +77,15 @@ test("route segments from Next.js and Remix become {name}", () => {
   assert.equal(normalizeEdgeRoute("/blog/[[...slug]]"), "/blog/{slug}");
   assert.equal(normalizeEdgeRoute("/users/$userId/posts"), "/users/{userId}/posts");
   assert.equal(normalizeEdgeRoute("/plain"), "/plain");
+  assert.equal(normalizeEdgeRoute("/shop/[category]/[...rest]"), "/shop/{category}/{rest}");
+  assert.equal(normalizeEdgeRoute("/a/[id]/b/[[...opt]]"), "/a/{id}/b/{opt}");
+});
+
+test("route normalization stays linear on unclosed brackets", () => {
+  const start = performance.now();
+  normalizeEdgeRoute("[...".repeat(50_000));
+  normalizeEdgeRoute("[".repeat(200_000));
+  assert.ok(performance.now() - start < 500, "normalizeEdgeRoute took too long");
 });
 
 test("the edge build imports no node: modules", () => {
