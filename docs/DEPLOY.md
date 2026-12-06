@@ -172,11 +172,11 @@ Add the release to the root [CHANGELOG.md](../CHANGELOG.md) as well.
 
 ### Smoke checks (curl)
 
-Run after every collector or website deploy. Each line prints the status code it got next to the one it expects:
+Run after every collector or website deploy. Set `C` and `W` to the deployment you are checking (the defaults are the live demo). Each line prints the status code it got next to the one it expects:
 
 ```bash
-C=https://reqly-eventflow-collector.onrender.com
-W=https://reqly.tanisheesh.in
+C=${C:-https://reqly-eventflow-collector.onrender.com}   # your collector
+W=${W:-https://reqly.tanisheesh.in}                    # your website, if any
 NO_SUCH_KEY=not-a-real-key
 check() {
   want=$1; url=$2; shift 2
@@ -237,7 +237,7 @@ Start every incident with the smoke checks above: they tell the process, the dat
 1. Render → collector → Events: did a deploy just finish? If yes, roll back (section 8) and debug from the logs afterwards.
 2. Render → Logs. A start-up `RuntimeError` names the missing setting ("… must be set", "OIDC sign-in: …"): fix the env var and redeploy.
 3. "Could not connect to database after 30 attempts": it's the database, see the next runbook.
-4. SDKs keep up to 2000 events per process in memory and retry each batch 3 times, so a short outage loses little; a long one drops batches (counted in `client.stats()`), never app requests.
+4. The SDKs don't hold failed batches until the collector is back: each batch gets 3 attempts a few seconds apart (Python waits 0.5 s, then 1 s), then it is dropped. Events not sent yet wait in a queue of up to 2000 per process (the oldest are dropped when it is full). So any outage longer than a few seconds loses data, never app requests; `dropped_batches` and `dropped_events` in `client.stats()` (Python) say how much.
 
 ### Database unreachable (`/v1/ready` 503, `/v1/health` 200)
 
