@@ -8,7 +8,7 @@
 #      Minor + patch updates are grouped into ONE PR per folder;
 #      major updates get their own PR each.
 #   2. CI (ci.yml) runs on each PR.
-#   3. dependabot-auto-merge.yml merges the PR automatically once CI is green
+#   3. dependency-auto-merge.yml merges the PR automatically once CI is green
 #      (majors too, unless you turn that off there).
 #   4. maintenance-report.yml emails you a summary on Monday 10:00 IST.
 #

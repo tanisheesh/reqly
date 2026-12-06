@@ -283,3 +283,21 @@ jobs:
           curl -sf -H "X-Reqly-Key: action-read" localhost:8000/v1/services/action-ci/releases | tee releases.json
           grep -q "\"release\":\"$GITHUB_SHA\"" releases.json
           curl -sf -H "X-Reqly-Key: action-read" localhost:8000/v1/services/action-ci/openapi/drift | grep -q '"/orders"'
+
+  # One check for the "Protect main" ruleset and dependency-auto-merge.yml to
+  # wait on (setup-toolkit convention: job name `ci`), so adding or renaming a
+  # job above doesn't mean editing the ruleset.
+  ci:
+    name: ci
+    if: always()
+    needs: [lint, sdk, sdk-node, sdk-node-bun, collector, helm, dashboard, e2e, action]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every CI job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || { echo "::error::A CI job ended with '$r'."; exit 1; }
+          done

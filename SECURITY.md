@@ -43,6 +43,21 @@ You'll be kept updated throughout, and credited in the release notes once it's f
 
 ---
 
+## Automated security controls
+
+Every change goes through these checks before it ships:
+
+| Layer | Control |
+|---|---|
+| **Static analysis (SAST)** | GitHub CodeQL (Python, JavaScript/TypeScript and the workflows themselves) on pull requests, pushes to `main` and a weekly schedule |
+| **Secret prevention** | Gitleaks on pushes and pull requests, plus GitHub secret scanning with push protection |
+| **Supply chain** | Dependency Review on pull requests (blocks high/critical CVEs and incompatible licenses), Dependabot alerts and security updates, Renovate updates with OSV vulnerability alerts |
+| **Review** | CodeRabbit (with gitleaks, OSV-Scanner, Trivy, zizmor, actionlint, hadolint, opengrep and ruff) and an AI pull request review |
+| **Branch protection** | `main` takes squash-merged pull requests with a passing CI; no force-pushes or deletion. Release tags (`sdk-v*`, `node-v*`, `collector-v*`) can't be moved or deleted |
+| **Runtime hardening** | Pydantic validation at every API boundary, scoped project keys stored as SHA-256 hashes, argon2id passwords, request size and rate limits, a collector that refuses to start without its keys outside demo mode |
+
+---
+
 ## Scope
 
 **In scope**

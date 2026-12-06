@@ -1,0 +1,121 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  CodeRabbit AI PR review config. Goes to: <repo>/.coderabbit.yaml    ║
+# ║  Works as-is on public repos (free tier) and reads AGENTS.md.        ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+
+language: "en-US"
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  poem: false
+  review_status: true
+  commit_status: true
+  enable_prompt_for_ai_agents: true
+
+  slop_detection:
+    enabled: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+
+  path_filters:
+    - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/pnpm-lock.yaml"
+    - "!**/uv.lock"
+    - "!**/dist/**"
+    - "!**/.next/**"
+    - "!**/coverage/**"
+    - "!**/playwright-report/**"
+
+  path_instructions:
+    - path: "collector/app/**"
+      instructions: |
+        - Verify Pydantic validation at every boundary (ingest, OTLP, proxy logs, admin APIs) before DB writes; no mass assignment.
+        - Verify both authentication AND authorization: a key or user must only reach the projects and services it is scoped to (no cross-project IDOR).
+        - SQL must stay parameterized (asyncpg $n placeholders); flag any string-built SQL.
+        - Flag hardcoded secrets, SSRF in notifier/webhook URLs, logged keys or tokens, and unvalidated LLM output (Ask Reqly, reports).
+        - Ensure clean HTTP status codes and no exception details leaking to clients.
+    - path: "collector/migrations/**"
+      instructions: |
+        - Migrations must be idempotent and safe to run under the startup advisory lock; flag destructive changes without a note.
+    - path: "{sdk,sdk-node}/**"
+      instructions: |
+        - SDKs are fail-open: nothing may raise into the host app's request path.
+        - Flag anything that sends request bodies, query strings, headers or unhashed consumer ids to the collector.
+        - sdk-node has zero runtime dependencies; flag any new one.
+    - path: "dashboard/src/**"
+      instructions: |
+        - No dangerouslySetInnerHTML or rendering HTML from collector data; links only with safe schemes.
+        - Ensure Loading, Empty, Error, and Populated states are all handled.
+        - Check semantic HTML, keyboard focusability, accessibility labels, and responsive overflow safety.
+    - path: "{e2e,collector/tests,sdk/tests,sdk-node/test,dashboard/src}/**/*{test,spec}*"
+      instructions: |
+        - Verify real assertions on behavior, edge cases, and failure status codes (400/401/403/404/413/429).
+        - Flag skipped tests, brittle selectors, or tests that mock away the logic being tested.
+    - path: ".github/workflows/**"
+      instructions: |
+        - Check least-privilege permissions, pin/use Node 24 compatible action majors, and flag pull_request_target misuse or script injection from PR metadata.
+    - path: "{deploy,collector,dashboard,load_generator}/**/{Dockerfile,*.yaml,*.yml}"
+      instructions: |
+        - Containers run as non-root, no secrets baked into images or chart defaults, resource limits set in the Helm chart.
+
+  tools:
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    gitleaks:
+      enabled: true
+    opengrep:
+      enabled: true
+    trivy:
+      enabled: true
+    osvScanner:
+      enabled: true
+    eslint:
+      enabled: true
+    biome:
+      enabled: true
+    oxc:
+      enabled: true
+    reactDoctor:
+      enabled: true
+    ruff:
+      enabled: true
+    markdownlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    psscriptanalyzer:
+      enabled: true
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+  learnings:
+    scope: "auto"
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard"
+  ],
+  "timezone": "Asia/Kolkata",
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 10,
+  "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
+  "commitMessagePrefix": "👆",
+  "commitMessageAction": "update",
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "commitMessagePrefix": "🔒",
+    "commitMessageSuffix": ""
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["pin", "pinDigest"],
+      "commitMessageAction": "pin"
+    },
+    {
+      "matchUpdateTypes": ["rollback"],
+      "commitMessageAction": "roll back"
+    },
+    {
+      "matchUpdateTypes": ["replacement"],
+      "commitMessageAction": "replace"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "commitMessagePrefix": "👷",
+      "addLabels": ["ci"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "github-actions (minor & patch)"
+    },
+    {
+      "matchManagers": ["!github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dependencies (minor & patch)"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
+    }
+  ]
+}
