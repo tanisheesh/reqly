@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { ServiceSelector } from "../components/ServiceSelector";
-import { TimeRangePicker } from "../components/TimeRangePicker";
-import { LatencyChart } from "../components/LatencyChart";
-import { ErrorRateChart } from "../components/ErrorRateChart";
-import { StatusDistributionChart } from "../components/StatusDistributionChart";
-import { TopRoutesTable } from "../components/TopRoutesTable";
-import { ReleasesTable } from "../components/ReleasesTable";
-import { ApiSurfacePanel } from "../components/ApiSurfacePanel";
-import { ConsumersPanel } from "../components/ConsumersPanel";
-import { LlmCostPanel } from "../components/LlmCostPanel";
-import { AlertsBanner } from "../components/AlertsBanner";
-import { SloPanel } from "../components/SloPanel";
-import { InsightsPanel } from "../components/InsightsPanel";
-import { AskPanel } from "../components/AskPanel";
-import { useEnvironments, useMetricsSummary, useProjects } from "../hooks/useMetrics";
+import { ServiceSelector } from "../components/service-selector";
+import { TimeRangePicker } from "../components/time-range-picker";
+import { LatencyChart } from "../components/latency-chart";
+import { ErrorRateChart } from "../components/error-rate-chart";
+import { StatusDistributionChart } from "../components/status-distribution-chart";
+import { TopRoutesTable } from "../components/top-routes-table";
+import { ReleasesTable } from "../components/releases-table";
+import { ApiSurfacePanel } from "../components/api-surface-panel";
+import { ConsumersPanel } from "../components/consumers-panel";
+import { LlmCostPanel } from "../components/llm-cost-panel";
+import { AlertsBanner } from "../components/alerts-banner";
+import { SloPanel } from "../components/slo-panel";
+import { InsightsPanel } from "../components/insights-panel";
+import { AskPanel } from "../components/ask-panel";
+import { useEnvironments, useMetricsSummary, useProjects } from "../hooks/use-metrics";
 import { COLLECTOR_URL, TimeWindow } from "../api/client";
 import { SessionUser } from "../api/auth";
-import { SettingsPage } from "./SettingsPage";
+import { SettingsPage } from "./settings-page";
 
 // Once, at load: the footer's copyright year.
 const YEAR = new Date().getFullYear();

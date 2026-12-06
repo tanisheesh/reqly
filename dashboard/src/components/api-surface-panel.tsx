@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { DriftReport } from "../api/client";
 import { formatPercent } from "../format";
-import { useApiDrift } from "../hooks/useMetrics";
-import { Card } from "./Card";
+import { useApiDrift } from "../hooks/use-metrics";
+import { Card } from "./card";
 
 const PREVIEW_ROWS = 6;
 type Tab = "undocumented" | "deprecated" | "dead";

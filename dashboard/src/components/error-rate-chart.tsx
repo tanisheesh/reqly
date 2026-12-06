@@ -9,8 +9,8 @@ import {
   YAxis,
 } from "recharts";
 import { ErrorRatePoint, ReleaseMarker } from "../api/client";
-import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../releaseMarkers";
-import { Card } from "./Card";
+import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../release-markers";
+import { Card } from "./card";
 import { formatBucketLabel, spansMultipleDays, formatPercent } from "../format";
 
 const ERROR_THRESHOLD = 5; // 5%

@@ -2,8 +2,8 @@ import { FormEvent, ReactNode, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { accountApi, ApiKey, HttpError, KeyScope, Project, projectsApi } from "../api/client";
 import { clearSession, SessionUser } from "../api/auth";
-import { useProjects, useServices } from "../hooks/useMetrics";
-import { Card } from "../components/Card";
+import { useProjects, useServices } from "../hooks/use-metrics";
+import { Card } from "../components/card";
 
 const inputCls =
   "rounded-md border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-200 focus:border-cyan-600/60 focus:outline-none";

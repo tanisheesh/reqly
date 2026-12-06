@@ -1,6 +1,6 @@
 import { Slo } from "../api/client";
-import { useSlos } from "../hooks/useMetrics";
-import { Card } from "./Card";
+import { useSlos } from "../hooks/use-metrics";
+import { Card } from "./card";
 
 const STATE_STYLE: Record<string, { label: string; cls: string }> = {
   ok: { label: "on track", cls: "bg-emerald-500/10 text-emerald-400 ring-emerald-500/20" },

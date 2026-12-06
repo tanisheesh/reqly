@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { UsageWindow } from "../api/client";
 import { formatMs, formatPercent } from "../format";
-import { useConsumers } from "../hooks/useMetrics";
-import { Card } from "./Card";
-import { WindowTabs } from "./WindowTabs";
+import { useConsumers } from "../hooks/use-metrics";
+import { Card } from "./card";
+import { WindowTabs } from "./window-tabs";
 
 const ROWS = 8;
 const ERROR_THRESHOLD = 0.05;

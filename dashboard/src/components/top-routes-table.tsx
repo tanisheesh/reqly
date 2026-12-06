@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TopRoute } from "../api/client";
-import { Card } from "./Card";
+import { Card } from "./card";
 import { formatMs, formatPercent } from "../format";
 
 const ERROR_THRESHOLD_RAW = 0.05; // 5% — keep in sync with ERROR_THRESHOLD in ErrorRateChart.tsx

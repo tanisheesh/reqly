@@ -1,5 +1,5 @@
-import { useReleases } from "../hooks/useMetrics";
-import { Card } from "./Card";
+import { useReleases } from "../hooks/use-metrics";
+import { Card } from "./card";
 import { formatMs, formatPercent } from "../format";
 
 const ERROR_THRESHOLD_RAW = 0.05; // keep in sync with TopRoutesTable / ErrorRateChart

@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { StatusDistributionPoint } from "../api/client";
-import { Card } from "./Card";
+import { Card } from "./card";
 
 function colorForStatus(status: number): string {
   if (status < 300) return "#34d399";

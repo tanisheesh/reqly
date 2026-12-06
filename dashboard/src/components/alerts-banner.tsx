@@ -1,7 +1,7 @@
 import { Anomaly, ClientErrorAlertDetails, LlmCostAlertDetails, SloAlertDetails } from "../api/client";
-import { useAlerts } from "../hooks/useMetrics";
-import { AlertActions } from "./AlertActions";
-import { TraceLinks } from "./TraceLinks";
+import { useAlerts } from "../hooks/use-metrics";
+import { AlertActions } from "./alert-actions";
+import { TraceLinks } from "./trace-links";
 import { formatMs, formatPercent, formatUsd } from "../format";
 
 export function AlertsBanner({ serviceName }: { serviceName: string }) {

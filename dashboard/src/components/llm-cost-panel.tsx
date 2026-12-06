@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { UsageWindow } from "../api/client";
-import { useLlmUsage } from "../hooks/useMetrics";
-import { Card } from "./Card";
-import { WindowTabs } from "./WindowTabs";
+import { useLlmUsage } from "../hooks/use-metrics";
+import { Card } from "./card";
+import { WindowTabs } from "./window-tabs";
 import { formatUsd as usd } from "../format";
 
 const ROWS = 8;

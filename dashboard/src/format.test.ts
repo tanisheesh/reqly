@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatMs, formatPercent, formatUsd, spansMultipleDays } from "./format";
-import { placeReleaseMarkers } from "./releaseMarkers";
+import { placeReleaseMarkers } from "./release-markers";
 
 describe("formatters", () => {
   it("show a dash for missing values", () => {

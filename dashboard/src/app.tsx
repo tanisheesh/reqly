@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { Dashboard } from "./pages/Dashboard";
-import { LoginPage } from "./pages/LoginPage";
+import { Dashboard } from "./pages/dashboard";
+import { LoginPage } from "./pages/login-page";
 import { authApi } from "./api/client";
 import { clearSession, currentSession, saveSession, SessionUser, SIGNED_OUT_EVENT } from "./api/auth";
 import { takeSsoReturn } from "./api/sso";
@@ -80,7 +80,7 @@ function Gate() {
   );
 }
 
-export default function App() {
+export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <Gate />

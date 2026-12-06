@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useGenerateInsight, useLatestInsight } from "../hooks/useInsights";
-import { Card } from "./Card";
+import { useGenerateInsight, useLatestInsight } from "../hooks/use-insights";
+import { Card } from "./card";
 import { formatMs, formatPercent } from "../format";
 import { HttpError, ReleaseContext } from "../api/client";
 

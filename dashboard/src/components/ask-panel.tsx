@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { AskStep, HttpError } from "../api/client";
-import { useAsk } from "../hooks/useInsights";
-import { Card } from "./Card";
+import { useAsk } from "../hooks/use-insights";
+import { Card } from "./card";
 
 const SUGGESTIONS = [
   "Why did errors go up in the last 24 hours?",
