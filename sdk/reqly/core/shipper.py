@@ -157,4 +157,4 @@ class Shipper:
         try:
             self._client.close()
         except Exception:
-            pass
+            pass  # closing at shutdown must never raise into the app

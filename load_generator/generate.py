@@ -172,7 +172,8 @@ def _make_event(
     host = f"{service_name}-pod-{rng.randint(1, _PODS)}"
     error_type = "InternalServerError"
     if (
-        host == _BAD_POD_HOST
+        service_name == _BAD_POD_SERVICE
+        and host == _BAD_POD_HOST
         and route == _BAD_POD_ROUTE
         and _BAD_POD_FROM <= ts < _BAD_POD_UNTIL
     ):
@@ -271,7 +272,7 @@ def wait_for_collector() -> None:
                     logger.info("collector is ready")
                     return
         except Exception:
-            pass
+            pass  # not up yet: retry below
         logger.info("waiting for collector (%d/60)…", attempt)
         time.sleep(2)
     raise RuntimeError("collector never became healthy after 120 s")

@@ -69,7 +69,7 @@ class _Request:
             try:
                 self.status_code = int(str(status).split(" ", 1)[0])
             except ValueError:
-                pass
+                pass  # a malformed status line: keep the default status code
             if exc_info is not None:
                 return start_response(status, headers, exc_info)
             return start_response(status, headers)

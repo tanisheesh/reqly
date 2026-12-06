@@ -80,7 +80,8 @@ def test_on_call_actions():
             mutes = client.get(f"/v1/alert-mutes?service_name={service}", headers=READ).json()["mutes"]
             assert len(mutes) == 2
 
-            assert client.delete(f"/v1/alert-mutes/{route_mute}", headers=ADMIN).status_code == 200
+            deleted = client.delete(f"/v1/alert-mutes/{route_mute}", headers=ADMIN)
+            assert deleted.status_code == 200
             assert notifies(users, "/users", notifier.OPENED)
 
             call(pool.execute, "UPDATE alerts SET resolved_at = now() WHERE id = $1", orders)

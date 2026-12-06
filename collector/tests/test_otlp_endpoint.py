@@ -25,7 +25,7 @@ def client(monkeypatch):
     async def fake_deployments(pool, rows):
         pass
 
-    monkeypatch.setattr(otlp_module, "get_pool", lambda: object())
+    monkeypatch.setattr(otlp_module, "get_pool", object)
 
     async def any_service(principal, service):
         return True  # project ownership is covered by tests/test_projects_db.py

@@ -133,6 +133,7 @@ def test_upload_json_and_yaml(api):
     assert response.status_code == 200, response.text
     assert api.saved["base_path"] == "/v1"  # Swagger 2.0 basePath
     response = _put(api, yaml_spec, content_type="text/plain", query="?base_path=/api")
+    assert response.status_code == 200, response.text
     assert api.saved["base_path"] == "/api"  # explicit wins; YAML sniffed without the content type
 
 

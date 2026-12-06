@@ -161,7 +161,7 @@ class ReqlyClient:
         try:
             self._buffer.shutdown()
         except Exception:
-            pass
+            pass  # shutdown must never raise into the app
 
 
 def _once(factory: Callable[[], Any] | None) -> Callable[[], Any] | None:

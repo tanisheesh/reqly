@@ -145,6 +145,7 @@ async def _complete(client, messages: list[dict], allow_tools: bool):
             logger.warning("ask: model call failed (attempt %d): %s", attempt, exc)
             if attempt == 2 or "tool_use_failed" not in str(exc):
                 raise AskError("the model call failed; try again or rephrase the question") from exc
+    raise AssertionError("unreachable: the second attempt returns or raises")
 
 
 # Typographic characters some models emit; normalized so answers can be

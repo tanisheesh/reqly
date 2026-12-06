@@ -21,7 +21,7 @@ def client(monkeypatch):
     async def fake_insert_events(pool, rows):
         captured_rows.extend(rows)
 
-    monkeypatch.setattr(ingest_module, "get_pool", lambda: FakePool())
+    monkeypatch.setattr(ingest_module, "get_pool", FakePool)
 
     async def any_service(principal, service):
         return True  # project ownership is covered by tests/test_projects_db.py

@@ -148,8 +148,6 @@ def _django_views():
         return HttpResponse(b"x" * 10)
 
     def created(request):
-        import reqly
-
         reqly.record_llm_usage("gpt-4o", 7, 3)
         return HttpResponse(status=201)
 
@@ -271,8 +269,6 @@ def test_normalize_django_route(route, expected):
 
 
 def test_asgi_request_cancelled_before_responding_is_499_not_an_error():
-    import asyncio
-
     from reqly.core.client import ReqlyClient
     from reqly.core.config import Config
     from reqly.integrations.fastapi import ReqlyASGIMiddleware
@@ -296,7 +292,7 @@ def test_asgi_request_cancelled_before_responding_is_499_not_an_error():
         try:
             await task
         except asyncio.CancelledError:
-            pass
+            pass  # the cancellation this test makes
 
     try:
         asyncio.run(run())

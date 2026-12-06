@@ -92,7 +92,7 @@ def collector():
                 if httpx.get(f"{url}/v1/ready", timeout=2).status_code == 200:
                     break
             except httpx.HTTPError:
-                pass
+                pass  # not listening yet: retry until the deadline
             if time.monotonic() > deadline:
                 pytest.fail("collector not ready after 90s")
             time.sleep(0.5)

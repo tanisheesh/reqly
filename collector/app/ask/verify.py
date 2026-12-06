@@ -34,7 +34,7 @@ def _result_numbers(value, out: list[float]) -> list[float]:
         try:
             out.append(abs(float(value)))
         except ValueError:
-            pass
+            pass  # a label such as a route, not a number
     elif isinstance(value, dict):
         for v in value.values():
             _result_numbers(v, out)

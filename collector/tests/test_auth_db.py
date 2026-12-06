@@ -129,7 +129,7 @@ def private_dashboard(monkeypatch):
 def test_endpoint_access(private_dashboard, monkeypatch):
     """Through the real app (its own lifespan, pool and event loop)."""
     member, admin = _name(), "admin-" + uuid.uuid4().hex[:6]
-    monkeypatch.setattr(alerts_router, "get_pool", lambda: _Empty())
+    monkeypatch.setattr(alerts_router, "get_pool", _Empty)
     read_key = {"X-Reqly-Key": settings.read_key}
 
     with TestClient(app) as client:
@@ -169,7 +169,7 @@ class _Empty:
 
 
 def test_public_dashboard_still_accepts_the_read_key(monkeypatch):
-    monkeypatch.setattr(alerts_router, "get_pool", lambda: _Empty())
+    monkeypatch.setattr(alerts_router, "get_pool", _Empty)
     client = TestClient(app)
     assert client.get("/v1/alerts", headers={"X-Reqly-Key": settings.read_key}).status_code == 200
     # the ingest key is valid but has no read scope
