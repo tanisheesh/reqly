@@ -39,7 +39,10 @@ RELEASE = f"e2e-{RUN}"
 # rollups (consumers, LLM usage): they read the hour in progress from raw rows,
 # and refreshing it would hide later events behind their watermark.
 AGGREGATES = (
-    "api_latency_1min", "route_latency_1min", "route_errors_1hour", "route_status_distribution_1hour",
+    "api_latency_1min",
+    "route_latency_1min",
+    "route_errors_1hour",
+    "route_status_distribution_1hour",
 )
 
 

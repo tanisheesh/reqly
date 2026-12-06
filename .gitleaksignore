@@ -1,0 +1,18 @@
+# Checked by hand: none of these is a secret.
+# Continuous aggregate names ("api_latency_1min", ...) in the e2e refresh list
+a341dc1aa179b0a9291a0cffa1d8929d2fd52d60:e2e/test_e2e.py:generic-api-key:42
+9a1a79dadb5e5cb81175b16e457808332b41e537:e2e/test_e2e.py:generic-api-key:36
+# The throwaway key CI starts its own collector with
+d762bdad70cb2da175200b74d1a26aefb0a3cebc:.github/workflows/ci.yml:curl-auth-header:279
+d762bdad70cb2da175200b74d1a26aefb0a3cebc:.github/workflows/ci.yml:curl-auth-header:281
+# Documentation examples with placeholder keys (demo-read-key, your_read_key, your_ingest_key)
+5f5fec6f993302a42db43e9dc9b11098300cb49e:landing/docs/features/llm-cost.md:curl-auth-header:50
+5f5fec6f993302a42db43e9dc9b11098300cb49e:landing/docs/features/consumers.md:curl-auth-header:50
+5f5fec6f993302a42db43e9dc9b11098300cb49e:landing/docs/features/consumers.md:curl-auth-header:53
+5f5fec6f993302a42db43e9dc9b11098300cb49e:landing/docs/features/ask-reqly.md:curl-auth-header:48
+5f5fec6f993302a42db43e9dc9b11098300cb49e:landing/docs/features/alerts.md:curl-auth-header:73
+126c6c2e1aa5a54995abd0c9cb3e4dfaefcab7f8:infra/DEPLOY.md:curl-auth-header:193
+051b38eb8366b7b6b8d0e88a9f60124242dc5ad8:infra/DEPLOY.md:curl-auth-header:176
+051b38eb8366b7b6b8d0e88a9f60124242dc5ad8:landing/index.html:curl-auth-header:1077
+# A JSON key name in a code sample on the old landing page
+7902f376fecfce206a699227d8d082ddc7c08fc8:landing/index.html:generic-api-key:803
