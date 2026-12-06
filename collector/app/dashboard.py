@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, Response
 from .config import settings
 
 # Paths that belong to the API: an unknown one is a 404, not the dashboard.
-_API_PREFIXES = ("v1/", "otlp/", "metrics", "docs", "redoc", "openapi.json")
+_API_PREFIXES = ("v1/", "otlp/", "metrics", "docs", "redoc", "openapi.json", "mcp")
 
 
 def _config_js() -> str:

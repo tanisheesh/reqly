@@ -14,6 +14,7 @@ Ask a question about one service in plain English, for example:
 - *"Why did our LLM bill jump today?"*
 
 The answer comes from your own data, and the dashboard shows every query the model ran next to it.
+The same tools are open to coding agents through the [MCP server](mcp.md).
 
 ## Not text-to-SQL
 

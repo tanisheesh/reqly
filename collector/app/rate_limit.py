@@ -43,6 +43,10 @@ class Limiter:
     def reset(self) -> None:
         self._storage.reset()
 
+    def check(self, limit: str, scope: str, key: str) -> bool:
+        """Counts one hit; False once `limit` is used up (for non-route callers)."""
+        return self._window.hit(parse(limit), scope, key)
+
     def limit(
         self, limit: str | Callable[[str], str], key_func: Callable[[Request], str] | None = None
     ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:

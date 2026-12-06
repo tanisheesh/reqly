@@ -104,6 +104,7 @@ nav:
       - Alerts & weekly report: features/alerts.md
       - SLOs & error budgets: features/slos.md
       - Ask Reqly: features/ask-reqly.md
+      - MCP server: features/mcp.md
       - OpenAPI drift: features/openapi-drift.md
       - API consumers: features/consumers.md
       - LLM cost: features/llm-cost.md

@@ -92,6 +92,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 ### 6.5 AI
 
 - Ask Reqly answers one service's questions with nine read-only tools (stats, period comparison, breakdowns, releases, alerts, SLOs, drift, consumers, LLM cost), at most 6 tool calls, numbers in the answer verified against the tool results.
+- The same tools over MCP at `/mcp` (Streamable HTTP, stateless) for coding agents, plus `list_services`; each call is checked against the caller's projects.
 - An eval set (19 questions over the demo scenarios) is run by hand after prompt or model changes.
 
 ### 6.6 API depth
@@ -144,7 +145,6 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ## 10. v2 Candidates
 
-- **Reqly MCP server** — the Ask Reqly tools for Claude Code, Cursor and other MCP clients.
 - **Go SDK**.
 - **OIDC sign-in**, and shared rate limits for multi-instance collectors.
 

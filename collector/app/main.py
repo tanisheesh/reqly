@@ -7,7 +7,9 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.routing import Route
 
+from . import __version__, mcp_server
 from .body_limit import BodySizeLimitMiddleware
 from .config import settings
 from .dashboard import mount_dashboard
@@ -71,7 +73,8 @@ async def lifespan(app: FastAPI):
         "on" if settings.alerts_enabled else "off",
     )
     try:
-        yield
+        async with mcp_server.running():
+            yield
     finally:
         late_data_task.cancel()
         with suppress(asyncio.CancelledError):
@@ -81,7 +84,7 @@ async def lifespan(app: FastAPI):
         await close_pool()
 
 
-app = FastAPI(title="Reqly Collector", version="0.15.0", lifespan=lifespan)
+app = FastAPI(title="Reqly Collector", version=__version__, lifespan=lifespan)
 
 app.state.limiter = limiter
 
@@ -113,6 +116,11 @@ app.include_router(openapi.router)
 app.include_router(usage.router)
 app.include_router(projects.router)
 app.include_router(observability_router)
+
+
+# MCP over Streamable HTTP. Stateless JSON responses: POST only (no server-sent
+# stream to GET, no session to DELETE), so the others answer 405.
+app.router.routes.append(Route("/mcp", mcp_server.endpoint, methods=["POST"]))
 
 
 @app.get("/v1/health")
