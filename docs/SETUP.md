@@ -9,8 +9,8 @@
 ## Prerequisites
 
 - Docker + Docker Compose 2.24 or newer (it loads `.env` into the collector)
-- Python 3.10+ (only needed if you want to run the SDK or collector outside Docker)
-- Node.js 20+ (only needed to develop the dashboard or the Node SDK outside Docker)
+- Python 3.11+ (only needed if you want to run the SDK or collector outside Docker)
+- Node.js 22+ (only needed to develop the dashboard or the Node SDK outside Docker)
 
 ---
 
@@ -120,8 +120,8 @@ CI runs all of these on every pull request; run the ones for the parts you touch
 | Part | Command | Needs |
 |---|---|---|
 | Lint and types (Python) | `ruff check collector sdk e2e` · `(cd collector && mypy) && (cd sdk && mypy)` | `pip install ruff mypy` |
-| Python SDK | `cd sdk && pip install -e ".[dev]" && pytest` | Python 3.10+ |
-| Node SDK | `cd sdk-node && pnpm install --frozen-lockfile && pnpm test` | Node 20+, pnpm |
+| Python SDK | `cd sdk && pip install -e ".[dev]" && pytest` | Python 3.11+ |
+| Node SDK | `cd sdk-node && pnpm install --frozen-lockfile && pnpm test` | Node 22+, pnpm |
 | Collector | `cd collector && pip install -e ".[dev]" && pytest tests` | Python 3.12; DB tests skip unless TimescaleDB answers at `DATABASE_URL` (`docker compose up timescaledb -d`) |
 | Dashboard | `cd dashboard && pnpm install --frozen-lockfile && pnpm run lint && pnpm test && pnpm run build` | Node 22 |
 | Helm chart | `helm lint deploy/helm/reqly` | Helm 3 |

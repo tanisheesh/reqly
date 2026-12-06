@@ -8,8 +8,8 @@ Companion to [PRD.md](PRD.md): the PRD says what Reqly does, this says how.
 
 | Layer | Tech |
 |---|---|
-| Python SDK | Python 3.10+ · pure ASGI middleware (FastAPI, Starlette, Litestar) · Flask hooks · Django middleware · generic WSGI/ASGI wrappers · httpx · one background flush thread |
-| Node.js SDK | TypeScript, Node 20+, no runtime dependencies · Express / Fastify / Hono / Koa middleware, NestJS helper · `AsyncLocalStorage` · `fetch`; `reqly-node/edge` uses web APIs only (WebCrypto, `CompressionStream`) for Workers / Vercel / Next.js |
+| Python SDK | Python 3.11+ · pure ASGI middleware (FastAPI, Starlette, Litestar) · Flask hooks · Django middleware · generic WSGI/ASGI wrappers · httpx · one background flush thread |
+| Node.js SDK | TypeScript, Node 22+, no runtime dependencies · Express / Fastify / Hono / Koa middleware, NestJS helper · `AsyncLocalStorage` · `fetch`; `reqly-node/edge` uses web APIs only (WebCrypto, `CompressionStream`) for Workers / Vercel / Next.js |
 | Collector | FastAPI · Uvicorn · asyncpg · APScheduler 3 · limits · Pydantic v2 · argon2-cffi · opentelemetry-proto · httpx · openai (any OpenAI-compatible API) · prometheus-client; dependencies hash-pinned in `requirements.txt` |
 | Database | TimescaleDB on PostgreSQL 16 (`timescale/timescaledb-ha`, with the Toolkit) · hypertables · continuous aggregates · UddSketch · retention policies |
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |
