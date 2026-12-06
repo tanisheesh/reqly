@@ -9,7 +9,7 @@ description: Instrument FastAPI, Flask, Django, Starlette, Litestar or any WSGI/
 pip install reqly
 ```
 
-Python 3.9–3.13. One runtime dependency (`httpx`). [PyPI](https://pypi.org/project/reqly/) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk/CHANGELOG.md)
+Python 3.10–3.13. One runtime dependency (`httpx`). [PyPI](https://pypi.org/project/reqly/) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk/CHANGELOG.md)
 
 ## Instrument your framework
 
@@ -174,7 +174,7 @@ With `sample_rate` below 1.0, request counts in the dashboard are the sampled vo
 
 | | Supported |
 |---|---|
-| Python | 3.9 – 3.13 |
+| Python | 3.10 – 3.13 |
 | FastAPI | 0.100+, including routes in `app.mount()`ed sub-apps |
 | Starlette | 0.27+, including `Mount` |
 | Litestar | 2.0+ |

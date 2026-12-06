@@ -9,7 +9,7 @@
 ## Prerequisites
 
 - Docker + Docker Compose 2.24 or newer (it loads `.env` into the collector)
-- Python 3.9+ (only needed if you want to run the SDK or collector outside Docker)
+- Python 3.10+ (only needed if you want to run the SDK or collector outside Docker)
 - Node.js 20+ (only needed to develop the dashboard or the Node SDK outside Docker)
 
 ---

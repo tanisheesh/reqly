@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every version pyproject.toml claims to support.
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -51,7 +51,6 @@ jobs:
           cache: pip
       - run: pip install -e "./sdk[dev]"
       - name: Real LLM clients, for the instrument_openai / instrument_anthropic tests
-        if: matrix.python-version != '3.9'
         run: pip install openai anthropic
       - run: pytest sdk/tests -v
 

@@ -127,7 +127,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 | Live demo | Dashboard shows real EventFlow traffic on first visit, without signing in |
 | SDK overhead | Under 50 µs per request p50 on every supported framework (benchmark in CI) |
 | Ask Reqly accuracy | ≥ 90% of the eval set passes after any prompt/model change |
-| Install | `pip install reqly` (Python 3.9–3.13) and `npm i reqly-node` (Node 20+) work; CI tests every version |
+| Install | `pip install reqly` (Python 3.10–3.13) and `npm i reqly-node` (Node 20+) work; CI tests every version |
 | Alert quality | Demo scenarios (bad deploy, bad pod, Monday incident) are each detected with the right lead |
 
 ---

@@ -29,7 +29,7 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
 
 | Folder | What | Language |
 |---|---|---|
-| `sdk/` | Python SDK, `pip install reqly` | Python 3.9+ |
+| `sdk/` | Python SDK, `pip install reqly` | Python 3.10+ |
 | `sdk-node/` | Node SDK, `npm install reqly-node` | TypeScript, Node 20+ |
 | `collector/` | Ingest, OTLP, metrics API, alerts, SLOs, Ask Reqly, auth | Python, FastAPI |
 | `collector/migrations/` | Schema, applied in order on start-up | SQL |

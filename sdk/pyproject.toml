@@ -7,7 +7,7 @@ name = "reqly"
 version = "0.8.0"
 description = "Self-hosted API monitoring for FastAPI, Flask, Django, Starlette and Litestar in two lines: latency percentiles, error rates and release tracking per route, with deploy-aware alerts and weekly AI anomaly reports."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Tanish Poddar" }]
@@ -21,7 +21,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -66,7 +65,7 @@ dev = [
 include = ["reqly*"]
 
 [tool.ruff]
-target-version = "py39"
+target-version = "py310"
 line-length = 120
 
 [tool.ruff.lint]
@@ -80,7 +79,7 @@ known-first-party = ["reqly"]
 
 [tool.mypy]
 files = ["reqly"]
-# The oldest mypy can check; ruff (target-version) still covers 3.9 syntax.
+# The oldest Python the SDK supports.
 python_version = "3.10"
 # Framework and driver packages ship partial or no stubs.
 ignore_missing_imports = true
