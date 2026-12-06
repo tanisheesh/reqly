@@ -4,6 +4,7 @@ import { hostname } from "node:os";
 import { ReqlyOptions, ResolvedConfig, resolveConfig } from "./config.js";
 import { LlmSummary, RequestInfo } from "./context.js";
 import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.js";
+import { fitEvent } from "./limits.js";
 import { pushOpenapi } from "./openapi-push.js";
 import { traceIdFromHeaders, wantsTraceId } from "./traces.js";
 
@@ -132,7 +133,7 @@ export class ReqlyClient {
         event_id: randomUUID(),
         timestamp: new Date().toISOString(),
         method: request.method.toUpperCase(),
-        route: route.slice(0, 512),
+        route,
         status_code: request.statusCode,
         duration_ms: Math.round(request.durationMs * 100) / 100,
         error,
@@ -154,7 +155,7 @@ export class ReqlyClient {
         }));
       }
       if (traceId) event.trace_id = traceId;
-      this.queue.push(event);
+      this.queue.push(fitEvent(event));
       this.stats.recorded += 1;
       if (this.queue.length > this.config.maxQueueSize) {
         const excess = this.queue.length - this.config.maxQueueSize;
@@ -184,7 +185,7 @@ export class ReqlyClient {
       const info = requestInfo();
       const value = consumer ? consumer(info) : info.headers[consumerHeader!];
       if (value === undefined || value === null || value === "") return null;
-      if (!hashConsumer) return String(value).slice(0, 128);
+      if (!hashConsumer) return String(value);
       const raw = String(value);
       let hashed = this.hashedConsumers.get(raw);
       if (hashed === undefined) {

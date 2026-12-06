@@ -27,7 +27,7 @@ function field(value: unknown, ...path: string[]): unknown {
 }
 
 function add(usage: LlmUsage | undefined, found: [string, number, number] | undefined): void {
-  if (usage && found) usage.add(found[0].slice(0, 255), found[1], found[2]);
+  if (usage && found) usage.add(found[0], found[1], found[2]);
 }
 
 /** Usage seen in a stream's chunks (OpenAI chat, Responses, Anthropic events). */

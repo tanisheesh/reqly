@@ -22,6 +22,7 @@
 
 import { traceIdFromHeaders, TRACE_SLOW_MS, wantsTraceId } from "./traces.js";
 import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.js";
+import { fitEvent, MAX_ENVIRONMENT_LEN, MAX_RELEASE_LEN, MAX_SERVICE_NAME_LEN } from "./limits.js";
 import { trimTrailingSlashes } from "./url.js";
 
 export const EDGE_SDK_VERSION = "0.6.0";
@@ -115,11 +116,11 @@ export class ReqlyEdgeClient {
   constructor(options: ReqlyEdgeOptions = {}) {
     this.options = {
       ...options,
-      serviceName: options.serviceName ?? processEnv("REQLY_SERVICE_NAME") ?? "unnamed-service",
+      serviceName: (options.serviceName ?? processEnv("REQLY_SERVICE_NAME") ?? "unnamed-service").slice(0, MAX_SERVICE_NAME_LEN),
       collectorUrl: trimTrailingSlashes(options.collectorUrl ?? processEnv("REQLY_COLLECTOR_URL") ?? "http://localhost:8000"),
       apiKey: options.apiKey ?? processEnv("REQLY_API_KEY"),
-      release: (options.release ?? RELEASE_ENV_VARS.map(processEnv).find((v) => v !== undefined))?.slice(0, 128),
-      environment: (options.environment ?? processEnv("REQLY_ENVIRONMENT") ?? processEnv("VERCEL_ENV"))?.slice(0, 32),
+      release: (options.release ?? RELEASE_ENV_VARS.map(processEnv).find((v) => v !== undefined))?.slice(0, MAX_RELEASE_LEN),
+      environment: (options.environment ?? processEnv("REQLY_ENVIRONMENT") ?? processEnv("VERCEL_ENV"))?.slice(0, MAX_ENVIRONMENT_LEN),
       consumerSalt: options.consumerSalt ?? processEnv("REQLY_CONSUMER_SALT"),
       hashConsumer: options.hashConsumer ?? true,
       sampleRate: Math.min(1, Math.max(0, options.sampleRate ?? 1)),
@@ -146,7 +147,7 @@ export class ReqlyEdgeClient {
     const event: WireEvent = {
       event_id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
-      method: request.method.toUpperCase().slice(0, 16),
+      method: request.method.toUpperCase(),
       route: route ? normalizeEdgeRoute(route) : UNMATCHED,
       status_code: status,
       duration_ms: Math.round(durationMs * 100) / 100,
@@ -161,7 +162,7 @@ export class ReqlyEdgeClient {
       const traceId = traceIdFromHeaders(headers);
       if (traceId) event.trace_id = traceId;
     }
-    return event;
+    return fitEvent(event);
   }
 
   private async consumerId(request: Request, url: URL, headers: Record<string, string | undefined>): Promise<string | null> {
@@ -172,7 +173,7 @@ export class ReqlyEdgeClient {
         ? consumer({ method: request.method, path: url.pathname, headers, raw: request })
         : headers[consumerHeader!.toLowerCase()];
       if (value === undefined || value === null || value === "") return null;
-      return hashConsumer ? await hmac16(String(value), consumerSalt ?? "") : String(value).slice(0, 128);
+      return hashConsumer ? await hmac16(String(value), consumerSalt ?? "") : String(value);
     } catch {
       return null; // a failing consumer function costs the id, not the event
     }

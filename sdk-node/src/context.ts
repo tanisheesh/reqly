@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { MAX_MODELS_PER_REQUEST, modelName } from "./limits.js";
+
 /** What a `consumer` function receives. Header names are lower-case. */
 export interface RequestInfo {
   method: string;
@@ -20,14 +22,12 @@ export interface LlmSummary extends LlmModelUsage {
   byModel?: LlmModelUsage[];
 }
 
-/** Models listed per request (the collector's cap). */
-export const MAX_MODELS_PER_REQUEST = 16;
-
 /** LLM tokens recorded while one request was served, per model. */
 export class LlmUsage {
   private readonly byModel = new Map<string, [number, number]>();
 
   add(model: string, inputTokens: number, outputTokens: number): void {
+    model = modelName(model);
     const totals = this.byModel.get(model) ?? [0, 0];
     totals[0] += inputTokens;
     totals[1] += outputTokens;
@@ -71,7 +71,7 @@ export function recordLlmUsage(model: string, inputTokens = 0, outputTokens = 0)
   try {
     const usage = requestStorage.getStore();
     if (!usage) return;
-    usage.add(String(model).slice(0, 255), count(inputTokens), count(outputTokens));
+    usage.add(String(model), count(inputTokens), count(outputTokens));
   } catch (err) {
     console.warn("reqly: recordLlmUsage() failed:", err);
   }

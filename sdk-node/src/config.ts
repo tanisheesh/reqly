@@ -1,4 +1,5 @@
 import type { RequestInfo } from "./context.js";
+import { MAX_ENVIRONMENT_LEN, MAX_RELEASE_LEN, MAX_SERVICE_NAME_LEN } from "./limits.js";
 import { TRACE_SLOW_MS } from "./traces.js";
 import { trimTrailingSlashes } from "./url.js";
 
@@ -111,11 +112,14 @@ export function resolveConfig(options: ReqlyOptions = {}): ResolvedConfig {
   const release = options.release ?? RELEASE_ENV_VARS.map(env).find((v) => v !== undefined);
   const sampleRate = options.sampleRate ?? envNumber("REQLY_SAMPLE_RATE") ?? 1;
   return {
-    serviceName: options.serviceName ?? env("REQLY_SERVICE_NAME") ?? env("npm_package_name") ?? "unnamed-service",
+    serviceName: (options.serviceName ?? env("REQLY_SERVICE_NAME") ?? env("npm_package_name") ?? "unnamed-service").slice(
+      0,
+      MAX_SERVICE_NAME_LEN,
+    ),
     collectorUrl: trimTrailingSlashes(options.collectorUrl ?? env("REQLY_COLLECTOR_URL") ?? "http://localhost:8000"),
     apiKey: options.apiKey ?? env("REQLY_API_KEY"),
-    release: release?.slice(0, 128),
-    environment: (options.environment ?? env("REQLY_ENVIRONMENT"))?.slice(0, 32),
+    release: release?.slice(0, MAX_RELEASE_LEN),
+    environment: (options.environment ?? env("REQLY_ENVIRONMENT"))?.slice(0, MAX_ENVIRONMENT_LEN),
     sampleRate: Math.min(1, Math.max(0, sampleRate)),
     // REQLY_FLUSH_INTERVAL_SECONDS is the Python SDK's name; accepted too, so
     // one environment configures both SDKs.
