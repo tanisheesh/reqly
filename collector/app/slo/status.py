@@ -43,6 +43,11 @@ async def upsert_slo(pool: asyncpg.Pool, slo: dict) -> dict:
     return dict(row)
 
 
+async def slo_service(pool: asyncpg.Pool, slo_id: int) -> str | None:
+    """The service an SLO belongs to, or None when there is no such SLO."""
+    return await pool.fetchval("SELECT service_name FROM slos WHERE id = $1", slo_id)
+
+
 async def delete_slo(pool: asyncpg.Pool, slo_id: int) -> bool:
     return (await pool.execute("DELETE FROM slos WHERE id = $1", slo_id)) == "DELETE 1"
 

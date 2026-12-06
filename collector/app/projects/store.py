@@ -204,6 +204,11 @@ async def list_keys(pool: asyncpg.Pool, project_id: int) -> list[dict]:
     return [_key_row(r) for r in rows]
 
 
+async def key_project(pool: asyncpg.Pool, key_id: int) -> int | None:
+    """The project a key belongs to, or None when there is no such key."""
+    return await pool.fetchval("SELECT project_id FROM api_keys WHERE id = $1", key_id)
+
+
 async def revoke_key(pool: asyncpg.Pool, key_id: int, project_id: int | None = None) -> bool:
     revoked = await pool.fetchval(
         """

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..alerts import actions
+from ..alerts import actions, store
 from ..auth import Principal, allowed_services, check_service, resolve, verify_read_key
 from ..db.pool import get_pool
 
@@ -23,36 +22,9 @@ async def list_alerts(
     principal: Principal = Depends(verify_read_key),
 ):
     """Open alerts (default) or the most recent ones, newest first."""
-    pool = get_pool()
-    rows = await pool.fetch(
-        """
-        SELECT a.id, a.kind, a.service_name, a.route, a.opened_at, a.first_hour, a.last_hour, a.resolved_at,
-               a.details, a.acknowledged_at, a.acknowledged_by, a.silenced_until,
-               coalesce(a.silenced_until > now(), false) AS silenced,
-               EXISTS (
-                   SELECT 1 FROM alert_mutes m
-                   WHERE m.service_name = a.service_name AND m.muted_until > now()
-                     AND (m.route IS NULL OR m.route = a.route) AND (m.kind IS NULL OR m.kind = a.kind)
-               ) AS muted
-        FROM alerts a
-        WHERE ($1::text IS NULL OR a.service_name = $1)
-          AND ($2 = 'all' OR a.resolved_at IS NULL)
-          AND ($4::text[] IS NULL OR a.service_name = ANY($4::text[]))
-        ORDER BY a.opened_at DESC
-        LIMIT $3
-        """,
-        service_name,
-        status,
-        limit,
-        None if (allowed := await allowed_services(principal)) is None else sorted(allowed),
-    )
-    alerts = []
-    for r in rows:
-        alert = dict(r)
-        if isinstance(alert["details"], str):
-            alert["details"] = json.loads(alert["details"])
-        alerts.append(alert)
-    return {"alerts": alerts}
+    allowed = await allowed_services(principal)
+    services = None if allowed is None else sorted(allowed)
+    return {"alerts": await store.list_alerts(get_pool(), service_name, status, limit, services)}
 
 
 # --- on-call actions --------------------------------------------------------------
@@ -74,7 +46,7 @@ def _actor(principal: Principal) -> str:
 
 
 async def _open_alert_service(alert_id: int, principal: Principal) -> str:
-    service = await get_pool().fetchval("SELECT service_name FROM alerts WHERE id = $1", alert_id)
+    service = await store.alert_service(get_pool(), alert_id)
     if service is None:
         raise HTTPException(status_code=404, detail="no such alert")
     await check_service(principal, service)
@@ -141,11 +113,9 @@ async def add_mute(body: MuteIn, principal: Principal = Depends(_on_call)):
 @actions_router.delete("/v1/alert-mutes/{mute_id}")
 async def remove_mute(mute_id: int, principal: Principal = Depends(_on_call)):
     pool = get_pool()
-    service = await pool.fetchval("SELECT service_name FROM alert_mutes WHERE id = $1", mute_id)
+    service = await store.mute_service(pool, mute_id)
     if service is None:
         raise HTTPException(status_code=404, detail="no such mute")
     await check_service(principal, service)
-    # Deleted, not ended at now(): the check compares with the collector's
-    # clock, which can trail the database's.
-    await pool.execute("DELETE FROM alert_mutes WHERE id = $1", mute_id)
+    await store.delete_mute(pool, mute_id)
     return {"removed": mute_id}

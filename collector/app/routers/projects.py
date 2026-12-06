@@ -102,7 +102,7 @@ async def create_key(project_id: int, body: KeyIn, principal: Principal = Depend
 
 @router.post("/v1/keys/{key_id}/revoke")
 async def revoke_key(key_id: int, principal: Principal = Depends(verify_admin)):
-    project_id = await get_pool().fetchval("SELECT project_id FROM api_keys WHERE id = $1", key_id)
+    project_id = await store.key_project(get_pool(), key_id)
     if project_id is None:
         raise HTTPException(status_code=404, detail="no such key")
     _require_project_admin(principal, project_id)

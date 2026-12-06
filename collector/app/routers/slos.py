@@ -52,7 +52,7 @@ async def put_slo(body: SloIn, principal: Principal = Depends(verify_admin)):
 
 @router.delete("/v1/slos/{slo_id}")
 async def delete_slo(slo_id: int, principal: Principal = Depends(verify_admin)):
-    service = await get_pool().fetchval("SELECT service_name FROM slos WHERE id = $1", slo_id)
+    service = await slo_status.slo_service(get_pool(), slo_id)
     if service is not None:
         await check_service(principal, service)
     if not await slo_status.delete_slo(get_pool(), slo_id):
