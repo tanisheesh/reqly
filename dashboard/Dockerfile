@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
@@ -12,7 +12,7 @@ ENV VITE_COLLECTOR_URL=$VITE_COLLECTOR_URL
 ENV VITE_READ_KEY=$VITE_READ_KEY
 RUN pnpm run build
 
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 RUN npm install -g serve@14.2.8
 # The collector the bundle was built for, allowed by the CSP when REQLY_COLLECTOR_URL is unset.

@@ -2,7 +2,7 @@
 # Build from the repository root:
 #   docker build -f deploy/all-in-one/Dockerfile -t reqly .
 
-FROM node:22-alpine AS dashboard
+FROM node:26-alpine AS dashboard
 WORKDIR /app
 RUN corepack enable
 COPY dashboard/package.json dashboard/pnpm-lock.yaml* dashboard/pnpm-workspace.yaml* ./
@@ -13,7 +13,7 @@ COPY dashboard/ ./
 ENV VITE_COLLECTOR_URL="" VITE_READ_KEY=""
 RUN pnpm run build
 
-FROM python:3.12-slim
+FROM python:3.14-slim
 WORKDIR /srv
 
 COPY collector/requirements.txt ./
