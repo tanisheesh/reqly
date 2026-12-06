@@ -19,7 +19,12 @@ const OPENAI_METHODS = [["chat", "completions"], ["responses"], ["completions"],
 const ANTHROPIC_METHODS = [["messages"]];
 const PATCHED = Symbol.for("reqly.instrumented");
 
-type Chunk = Record<string, any>;
+/** The value at `path` inside nested objects, or undefined. */
+function field(value: unknown, ...path: string[]): unknown {
+  let current = value;
+  for (const name of path) current = isObject(current) ? current[name] : undefined;
+  return current;
+}
 
 function add(usage: LlmUsage | undefined, found: [string, number, number] | undefined): void {
   if (usage && found) usage.add(found[0].slice(0, 255), found[1], found[2]);
@@ -32,16 +37,18 @@ class StreamTally {
   output = 0;
   seen = false;
 
-  observe(chunk: Chunk): void {
-    if (!chunk || typeof chunk !== "object") return;
+  observe(chunk: unknown): void {
+    if (!isObject(chunk)) return;
     if (chunk.type === "message_start") {
-      this.model = chunk.message?.model ?? this.model;
-      this.input = Number(chunk.message?.usage?.input_tokens ?? 0);
-      this.output = Number(chunk.message?.usage?.output_tokens ?? 0);
+      const model = field(chunk, "message", "model");
+      if (typeof model === "string") this.model = model;
+      this.input = Number(field(chunk, "message", "usage", "input_tokens") ?? 0);
+      this.output = Number(field(chunk, "message", "usage", "output_tokens") ?? 0);
       this.seen = true;
     } else if (chunk.type === "message_delta") {
-      if (chunk.usage?.output_tokens !== undefined) {
-        this.output = Number(chunk.usage.output_tokens);
+      const output = field(chunk, "usage", "output_tokens");
+      if (output !== undefined) {
+        this.output = Number(output);
         this.seen = true;
       }
     } else if (chunk.type === "response.completed") {
@@ -63,9 +70,23 @@ class StreamTally {
   }
 }
 
-function watchStream(stream: any, usage: LlmUsage | undefined): void {
-  const iterate = stream[Symbol.asyncIterator]?.bind(stream);
-  if (!iterate) return;
+type AnyFunction = (...args: unknown[]) => unknown;
+type Bag = Record<PropertyKey, unknown>;
+type Thenable = Bag & { then(onFulfilled: (value: unknown) => void, onRejected: (reason: unknown) => void): unknown };
+
+function isObject(value: unknown): value is Bag {
+  return (typeof value === "object" && value !== null) || typeof value === "function";
+}
+
+function isThenable(value: unknown): value is Thenable {
+  return isObject(value) && typeof value.then === "function";
+}
+
+function watchStream(stream: unknown, usage: LlmUsage | undefined): void {
+  if (!isObject(stream)) return;
+  const own = stream[Symbol.asyncIterator];
+  if (typeof own !== "function") return;
+  const iterate = own.bind(stream) as () => AsyncIterator<unknown>;
   stream[Symbol.asyncIterator] = async function* () {
     const tally = new StreamTally();
     try {
@@ -89,10 +110,11 @@ function watchStream(stream: any, usage: LlmUsage | undefined): void {
  * response again into a new stream object: the one they iterate. Watch that
  * one too. Only a stream that is iterated counts, so this never counts twice.
  */
-function watchUnwrapped(promise: any, usage: LlmUsage): void {
+function watchUnwrapped(promise: Bag, usage: LlmUsage): void {
   const unwrap = promise._thenUnwrap;
-  promise._thenUnwrap = function (this: unknown, transform: (value: any, props: any) => any) {
-    return unwrap.call(this, (value: any, props: any) => {
+  if (typeof unwrap !== "function") return;
+  promise._thenUnwrap = function (this: unknown, transform: (value: unknown, props: unknown) => unknown) {
+    return (unwrap as AnyFunction).call(this, (value: unknown, props: unknown) => {
       try {
         watchStream(value, usage);
       } catch {
@@ -103,13 +125,15 @@ function watchUnwrapped(promise: any, usage: LlmUsage): void {
   };
 }
 
-function wrap(create: (...args: any[]) => any): (...args: any[]) => any {
-  return function (this: unknown, ...args: any[]) {
+function wrap(create: AnyFunction): AnyFunction {
+  return function (this: unknown, ...args: unknown[]) {
     const usage = requestStorage.getStore(); // the request that made the call
     const result = create.apply(this, args);
-    if (usage && result && typeof result.then === "function") {
-      const streaming = Boolean(args[0]?.stream);
+    if (usage && isThenable(result)) {
+      const params = args[0];
+      const streaming = isObject(params) && Boolean(params.stream);
       if (streaming && typeof result._thenUnwrap === "function") watchUnwrapped(result, usage);
+      // Not awaited: the caller gets create()'s own promise back, unchanged.
       result.then(
         (value: unknown) => {
           try {
@@ -127,18 +151,17 @@ function wrap(create: (...args: any[]) => any): (...args: any[]) => any {
 }
 
 function instrument<T>(client: T, paths: string[][]): T {
-  const target = client as any;
-  if (!target || target[PATCHED]) return client;
+  if (!isObject(client) || client[PATCHED]) return client;
   let patched = 0;
   for (const path of paths) {
-    let resource = target;
-    for (const name of path) resource = resource?.[name];
-    if (!resource || typeof resource.create !== "function") continue;
-    resource.create = wrap(resource.create.bind(resource));
+    let resource: unknown = client;
+    for (const name of path) resource = isObject(resource) ? resource[name] : undefined;
+    if (!isObject(resource) || typeof resource.create !== "function") continue;
+    resource.create = wrap((resource.create as AnyFunction).bind(resource));
     patched += 1;
   }
   if (patched === 0) console.warn("reqly: this client has none of the create methods to instrument");
-  else target[PATCHED] = true;
+  else (client as Bag)[PATCHED] = true;
   return client;
 }
 
