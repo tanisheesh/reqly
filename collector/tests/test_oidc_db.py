@@ -19,7 +19,7 @@ from app.config import settings
 from app.db import pool as pool_module
 from app.main import app
 from app.routers import auth as auth_router
-from app.users import accounts, oidc
+from app.users import accounts, oidc, oidc_provider
 from tests.test_queries_db import _db_reachable
 
 pytestmark = pytest.mark.skipif(not _db_reachable(), reason="TimescaleDB not reachable")
@@ -83,14 +83,14 @@ def provider(monkeypatch):
         oidc_redirect_url=COLLECTOR + "/v1/auth/oidc/callback", cors_origins=["https://dash.acme.test"],
         oidc_allowed_domains=[], oidc_auto_create=False, oidc_name="Acme SSO",
     )
-    monkeypatch.setattr(oidc, "settings", configured)
-    monkeypatch.setattr(auth_router, "settings", configured)
-    monkeypatch.setattr(oidc, "_transport", httpx.MockTransport(fake.handler))
-    oidc.reset()
+    for module in (oidc, oidc_provider, auth_router):
+        monkeypatch.setattr(module, "settings", configured)
+    monkeypatch.setattr(oidc_provider, "_transport", httpx.MockTransport(fake.handler))
+    oidc_provider.reset()
     auth_router.limiter.reset()
     fake.configure = lambda **changes: [
         monkeypatch.setattr(module, "settings", dataclasses.replace(configured, **changes))
-        for module in (oidc, auth_router)
+        for module in (oidc, oidc_provider, auth_router)
     ]
     return fake
 
