@@ -303,7 +303,7 @@ def _instrument(client, paths):
     try:
         setattr(client, _PATCHED, True)
     except AttributeError:
-        pass
+        pass  # a client that refuses new attributes stays unmarked; it is instrumented all the same
     return client
 
 

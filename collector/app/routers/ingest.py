@@ -109,7 +109,7 @@ def _validate_events(raw_events: list[dict]) -> tuple[list[EventIn], int, list[s
     try:
         return _BATCH_ADAPTER.validate_python(raw_events), 0, []
     except ValidationError:
-        pass
+        pass  # some event is invalid: validate one by one below to drop only those
     valid: list[EventIn] = []
     rejected = 0
     reasons: list[str] = []

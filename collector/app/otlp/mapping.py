@@ -195,7 +195,7 @@ def _hex_id(value: str | None) -> str:
             int(value, 16)
             return value.lower()
         except ValueError:
-            pass
+            pass  # not hex after all: try it as base64 below
     try:
         return base64.b64decode(value, validate=True).hex()
     except (binascii.Error, ValueError):
