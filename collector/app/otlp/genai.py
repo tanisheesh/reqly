@@ -5,12 +5,10 @@ SDKs' record_llm_usage() attributes them to the current request."""
 
 from __future__ import annotations
 
+from ..event_limits import MAX_SHORT_TEXT_LEN, MAX_TOKENS
 from ..llm.splits import summarize_models
 from .spans import Resource, Span, first
 
-MAX_SHORT_TEXT_LEN = 255  # the llm_model and error_type columns
-
-_MAX_TOKENS = 10_000_000
 _MAX_ANCESTRY = 64
 
 
@@ -34,7 +32,7 @@ def _genai_usage(attrs: dict) -> tuple[str, int, int] | None:
         tokens_in, tokens_out = int(tokens_in or 0), int(tokens_out or 0)
     except (TypeError, ValueError):
         return None
-    if not (0 <= tokens_in <= _MAX_TOKENS and 0 <= tokens_out <= _MAX_TOKENS):
+    if not (0 <= tokens_in <= MAX_TOKENS and 0 <= tokens_out <= MAX_TOKENS):
         return None
     return str(model)[:MAX_SHORT_TEXT_LEN], tokens_in, tokens_out
 
@@ -76,8 +74,8 @@ def llm_usage_by_server_span(resources: list[Resource]) -> dict[tuple[str, str],
         top, tokens_in, tokens_out, per_model = summarize_models([(m, t[0], t[1]) for m, t in models.items()])
         out[server] = {
             "llm_model": top,
-            "llm_input_tokens": min(tokens_in, _MAX_TOKENS),
-            "llm_output_tokens": min(tokens_out, _MAX_TOKENS),
+            "llm_input_tokens": min(tokens_in, MAX_TOKENS),
+            "llm_output_tokens": min(tokens_out, MAX_TOKENS),
             "per_model": per_model,
         }
     return out

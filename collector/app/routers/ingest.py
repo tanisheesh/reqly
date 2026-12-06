@@ -13,6 +13,18 @@ from ..db.late_data import event_time_problem
 from ..db.late_data import tracker as late_data_tracker
 from ..db.pool import get_pool
 from ..db.queries import event_row, insert_events, insert_llm_splits, record_deployments, row_time
+from ..event_limits import (
+    MAX_BYTES,
+    MAX_CONSUMER_ID_LEN,
+    MAX_DURATION_MS,
+    MAX_ENVIRONMENT_LEN,
+    MAX_METHOD_LEN,
+    MAX_RELEASE_LEN,
+    MAX_ROUTE_LEN,
+    MAX_SERVICE_NAME_LEN,
+    MAX_SHORT_TEXT_LEN,
+    MAX_TOKENS,
+)
 from ..gzip_body import GzipRoute
 from ..llm.splits import MAX_MODELS_PER_REQUEST, split_rows, summarize_models
 from ..observability import INGEST_EVENTS
@@ -23,45 +35,33 @@ from ..traces import keep_trace_id, normalize_trace_id
 router = APIRouter(route_class=GzipRoute)
 
 _MAX_BATCH_SIZE = 1000
-_MAX_DURATION_MS = 300_000  # 5 minutes -- anything longer is clearly corrupt
-# Length caps keep a buggy or hostile client from writing unbounded strings
-# into indexed TEXT columns (route and service_name are in every aggregate).
-_MAX_SERVICE_NAME_LEN = 128
-_MAX_ROUTE_LEN = 512
-_MAX_METHOD_LEN = 16
-_MAX_SHORT_TEXT_LEN = 255
-_MAX_RELEASE_LEN = 128
-_MAX_ENVIRONMENT_LEN = 32
-_MAX_CONSUMER_ID_LEN = 128
-_MAX_BYTES = 10 * 1024**3  # 10 GiB -- larger is clearly corrupt
-_MAX_TOKENS = 10_000_000
 
 
 class LlmModelUsageIn(BaseModel):
-    model: str = Field(min_length=1, max_length=_MAX_SHORT_TEXT_LEN)
-    input_tokens: int = Field(default=0, ge=0, le=_MAX_TOKENS)
-    output_tokens: int = Field(default=0, ge=0, le=_MAX_TOKENS)
+    model: str = Field(min_length=1, max_length=MAX_SHORT_TEXT_LEN)
+    input_tokens: int = Field(default=0, ge=0, le=MAX_TOKENS)
+    output_tokens: int = Field(default=0, ge=0, le=MAX_TOKENS)
 
 
 class EventIn(BaseModel):
     event_id: uuid.UUID
     timestamp: AwareDatetime
-    method: str = Field(min_length=1, max_length=_MAX_METHOD_LEN)
-    route: str = Field(min_length=1, max_length=_MAX_ROUTE_LEN)
+    method: str = Field(min_length=1, max_length=MAX_METHOD_LEN)
+    route: str = Field(min_length=1, max_length=MAX_ROUTE_LEN)
     status_code: int = Field(ge=100, le=599)
     duration_ms: float
     error: bool
-    error_type: str | None = Field(default=None, max_length=_MAX_SHORT_TEXT_LEN)
-    host: str | None = Field(default=None, max_length=_MAX_SHORT_TEXT_LEN)
+    error_type: str | None = Field(default=None, max_length=MAX_SHORT_TEXT_LEN)
+    host: str | None = Field(default=None, max_length=MAX_SHORT_TEXT_LEN)
     # --- v2 (all optional; spec: https://reqly.tanisheesh.in/docs/reference/ingest-spec/) ---
-    release: str | None = Field(default=None, max_length=_MAX_RELEASE_LEN)
-    environment: str | None = Field(default=None, max_length=_MAX_ENVIRONMENT_LEN)
-    consumer_id: str | None = Field(default=None, max_length=_MAX_CONSUMER_ID_LEN)
-    request_bytes: int | None = Field(default=None, ge=0, le=_MAX_BYTES)
-    response_bytes: int | None = Field(default=None, ge=0, le=_MAX_BYTES)
-    llm_model: str | None = Field(default=None, max_length=_MAX_SHORT_TEXT_LEN)
-    llm_input_tokens: int | None = Field(default=None, ge=0, le=_MAX_TOKENS)
-    llm_output_tokens: int | None = Field(default=None, ge=0, le=_MAX_TOKENS)
+    release: str | None = Field(default=None, max_length=MAX_RELEASE_LEN)
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LEN)
+    consumer_id: str | None = Field(default=None, max_length=MAX_CONSUMER_ID_LEN)
+    request_bytes: int | None = Field(default=None, ge=0, le=MAX_BYTES)
+    response_bytes: int | None = Field(default=None, ge=0, le=MAX_BYTES)
+    llm_model: str | None = Field(default=None, max_length=MAX_SHORT_TEXT_LEN)
+    llm_input_tokens: int | None = Field(default=None, ge=0, le=MAX_TOKENS)
+    llm_output_tokens: int | None = Field(default=None, ge=0, le=MAX_TOKENS)
     # v3: each model's own tokens when the request called several. When
     # present it is the source of truth: llm_model / llm_*_tokens are
     # recomputed from it (main model, totals) so the two can't disagree.
@@ -73,7 +73,7 @@ class EventIn(BaseModel):
     @field_validator("duration_ms")
     @classmethod
     def clamp_duration(cls, v: float) -> float:
-        if v < 0 or v > _MAX_DURATION_MS:
+        if v < 0 or v > MAX_DURATION_MS:
             raise ValueError("duration_ms out of plausible range")
         return v
 
@@ -88,7 +88,7 @@ class EventIn(BaseModel):
             model, tokens_in, tokens_out, _ = summarize_models(
                 [(m.model, m.input_tokens, m.output_tokens) for m in self.llm_usage]
             )
-            if tokens_in > _MAX_TOKENS or tokens_out > _MAX_TOKENS:
+            if tokens_in > MAX_TOKENS or tokens_out > MAX_TOKENS:
                 raise ValueError("llm_usage token totals out of plausible range")
             self.llm_model, self.llm_input_tokens, self.llm_output_tokens = model, tokens_in, tokens_out
         return self
@@ -125,13 +125,13 @@ def _validate_events(raw_events: list[dict]) -> tuple[list[EventIn], int, list[s
 
 
 class IngestRequest(BaseModel):
-    service_name: str = Field(max_length=_MAX_SERVICE_NAME_LEN)
+    service_name: str = Field(max_length=MAX_SERVICE_NAME_LEN)
     sdk_version: str | None = None
     # Batch-level defaults (v2): an SDK knows its release/environment once
     # per process, so it sends them here instead of on every event. A value
     # on the event itself wins.
-    release: str | None = Field(default=None, max_length=_MAX_RELEASE_LEN)
-    environment: str | None = Field(default=None, max_length=_MAX_ENVIRONMENT_LEN)
+    release: str | None = Field(default=None, max_length=MAX_RELEASE_LEN)
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LEN)
     # Historical import: allows events older than the raw retention window.
     # The sender vouches that each hour it sends is complete, because those
     # hours are rebuilt in the aggregates from exactly what it sends.

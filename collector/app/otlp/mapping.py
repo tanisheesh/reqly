@@ -19,9 +19,19 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from ..db.queries import event_row
+from ..event_limits import (
+    MAX_BYTES,
+    MAX_DURATION_MS,
+    MAX_ENVIRONMENT_LEN,
+    MAX_METHOD_LEN,
+    MAX_RELEASE_LEN,
+    MAX_ROUTE_LEN,
+    MAX_SERVICE_NAME_LEN,
+    MAX_SHORT_TEXT_LEN,
+)
 from ..llm.splits import split_rows
 from ..traces import keep_trace_id, normalize_trace_id
-from .genai import MAX_SHORT_TEXT_LEN, llm_usage_by_server_span
+from .genai import llm_usage_by_server_span
 from .spans import Resource, Span, first, from_json, from_proto
 
 # Namespace for event ids derived from (traceId, spanId): exporters retry
@@ -32,13 +42,6 @@ _SPAN_NAMESPACE = uuid.UUID("0b9a3c1e-7f4d-4e2a-9c6b-5d8e1f2a3b4c")
 
 UNMATCHED_ROUTE = "__unmatched__"
 
-# Limits mirror the /v1/ingest validation (routers/ingest.py).
-_MAX_SERVICE_NAME_LEN = 128
-_MAX_ROUTE_LEN = 512
-_MAX_METHOD_LEN = 16
-_MAX_RELEASE_LEN = 128
-_MAX_ENVIRONMENT_LEN = 32
-_MAX_DURATION_MS = 300_000
 
 
 @dataclass
@@ -82,12 +85,12 @@ def _map(resources: list[Resource], consumer_salt: str | None) -> MappingResult:
     for item in resources:
         resource = item.attrs
         service_name = _truncate(
-            resource.get("service.name") or "unknown_service", _MAX_SERVICE_NAME_LEN
+            resource.get("service.name") or "unknown_service", MAX_SERVICE_NAME_LEN
         )
-        release = _truncate(resource.get("service.version"), _MAX_RELEASE_LEN)
+        release = _truncate(resource.get("service.version"), MAX_RELEASE_LEN)
         environment = _truncate(
             first(resource, "deployment.environment.name", "deployment.environment"),
-            _MAX_ENVIRONMENT_LEN,
+            MAX_ENVIRONMENT_LEN,
         )
         host = _truncate(
             first(resource, "k8s.pod.name", "host.name", "service.instance.id"),
@@ -147,7 +150,7 @@ def _map_span(span: Span, service_name, release, environment, host, result: Mapp
         result.reject(f"span {span_id}: missing timestamps")
         return
     duration_ms = (end_ns - start_ns) / 1e6
-    if duration_ms < 0 or duration_ms > _MAX_DURATION_MS:
+    if duration_ms < 0 or duration_ms > MAX_DURATION_MS:
         result.reject(f"span {span_id}: duration out of range")
         return
 
@@ -167,7 +170,7 @@ def _map_span(span: Span, service_name, release, environment, host, result: Mapp
     if error_type is not None and str(error_type).isdigit():
         error_type = None  # semconv sets error.type to the status code for HTTP errors
 
-    route = _truncate(attrs.get("http.route"), _MAX_ROUTE_LEN) or UNMATCHED_ROUTE
+    route = _truncate(attrs.get("http.route"), MAX_ROUTE_LEN) or UNMATCHED_ROUTE
     # The Express instrumentation reports http.route "/" for requests no
     # route matched (it comes from the always-on expressInit middleware), so
     # 404 scans would all pile onto "/". A static "/" route can only have
@@ -187,7 +190,7 @@ def _map_span(span: Span, service_name, release, environment, host, result: Mapp
             event_id=event_id,
             time=event_time,
             service_name=service_name,
-            method=str(method).upper()[:_MAX_METHOD_LEN],
+            method=str(method).upper()[:MAX_METHOD_LEN],
             route=route,
             status_code=status_code,
             duration_ms=duration_ms,
@@ -211,4 +214,4 @@ def _byte_count(attrs: dict, *names: str) -> int | None:
         value = int(value)
     except (TypeError, ValueError):
         return None
-    return value if 0 <= value <= 10 * 1024**3 else None
+    return value if 0 <= value <= MAX_BYTES else None

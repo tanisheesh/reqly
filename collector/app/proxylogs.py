@@ -24,11 +24,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from .event_limits import MAX_DURATION_MS
 from .openapi.drift import Operation, match_operation, normalize_path
 
 _LINE_NAMESPACE = uuid.UUID("6a0d2b8e-91c4-4f53-8b7e-3f1e2d4c5a69")
 MAX_LINES = 5000
-_MAX_DURATION_MS = 300_000
 
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$")
 _HEX = re.compile(r"^[0-9a-fA-F]{12,}$")
@@ -145,7 +145,7 @@ def parse_line(entry: dict[str, Any], received: datetime) -> LogRequest:
         raise LineError("no or invalid status")
     if duration is None:
         raise LineError("no duration (log request_time / duration, see the docs)")
-    if not 0 <= duration <= _MAX_DURATION_MS:
+    if not 0 <= duration <= MAX_DURATION_MS:
         raise LineError("duration out of range")
     return LogRequest(
         method=method.upper()[:16],
