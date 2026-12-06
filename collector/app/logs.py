@@ -12,6 +12,12 @@ from datetime import datetime, timezone
 _UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 
 
+def log_safe(value: object) -> str:
+    """A client-supplied value (a service name, a route) for a log message:
+    line breaks escaped, so it can't start a forged line in plain-text logs."""
+    return str(value).replace("\r", "\\r").replace("\n", "\\n")
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         entry: dict[str, object] = {

@@ -11,6 +11,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from ..consumers.queries import add_affected_consumers
 from ..db import queries
 from ..db.pool import get_pool
+from ..logs import log_safe
 from ..openapi.store import drift_report
 from .anomaly_detection import detect_anomalies
 from .deploys import add_release_context
@@ -68,14 +69,14 @@ async def run_insights_for_service(service_name: str) -> dict:
         except Exception:
             # Release context and hints are enrichments; the report is still
             # worth producing without them.
-            logger.exception("%s failed for service=%s", enrich.__name__, service_name)
+            logger.exception("%s failed for service=%s", enrich.__name__, log_safe(service_name))
     week_start = _current_week_start()
 
     drift = None
     try:
         drift = summarize_drift(await drift_report(pool, service_name))
     except Exception:
-        logger.exception("API drift summary failed for service=%s", service_name)
+        logger.exception("API drift summary failed for service=%s", log_safe(service_name))
 
     report_text = await generate_report(service_name, week_start.isoformat(), anomalies_dicts, drift)
 
@@ -100,7 +101,7 @@ async def run_insights_for_all_services() -> None:
         try:
             await run_insights_for_service(service_name)
         except Exception:
-            logger.exception("insights generation failed for service=%s", service_name)
+            logger.exception("insights generation failed for service=%s", log_safe(service_name))
 
 
 async def run_hourly_alerts() -> None:

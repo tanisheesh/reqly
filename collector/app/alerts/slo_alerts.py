@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
+from ..logs import log_safe
 from ..slo import status as slo_status
 from ..slo.model import BURNING_STATES
 from . import actions, notifier
@@ -112,5 +113,5 @@ async def run_slo_check(
                 await actions.deliver(pool, channels, *event, now=now)
                 sent += 1
         except Exception:
-            logger.exception("SLO check failed for %s/%s", slo["service_name"], slo["name"])
+            logger.exception("SLO check failed for %s/%s", log_safe(slo["service_name"]), log_safe(slo["name"]))
     return sent

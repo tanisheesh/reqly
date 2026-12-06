@@ -25,6 +25,7 @@ from ..consumers.queries import add_affected_consumers
 from ..insights.anomaly_detection import detect_anomalies
 from ..insights.deploys import add_release_context
 from ..insights.hints import add_hints
+from ..logs import log_safe
 from ..traces import add_trace_ids
 from . import actions, notifier
 
@@ -159,7 +160,7 @@ async def check_service(
         try:
             await enrich(pool, service_name, anomalies)
         except Exception:
-            logger.exception("alert enrichment %s failed for service=%s", enrich.__name__, service_name)
+            logger.exception("alert enrichment %s failed for service=%s", enrich.__name__, log_safe(service_name))
 
     events = await apply_detections(pool, service_name, hour, anomalies, now, renotify_after)
     for event, alert in events:
@@ -193,14 +194,14 @@ async def run_hourly_check(
         try:
             total += len(await check_service(pool, service_name, hour, now, channels, renotify_after))
         except Exception:
-            logger.exception("hourly alert check failed for service=%s", service_name)
+            logger.exception("hourly alert check failed for service=%s", log_safe(service_name))
         if client_error_statuses:
             try:
                 total += len(await client_errors.check_service(
                     pool, service_name, hour, now, channels, renotify_after, client_error_statuses
                 ))
             except Exception:
-                logger.exception("client error check failed for service=%s", service_name)
+                logger.exception("client error check failed for service=%s", log_safe(service_name))
         if llm_cost_min_usd is None:
             continue
         try:
@@ -208,6 +209,6 @@ async def run_hourly_check(
                 pool, service_name, hour, now, channels, renotify_after, llm_cost_min_usd
             ))
         except Exception:
-            logger.exception("LLM cost check failed for service=%s", service_name)
+            logger.exception("LLM cost check failed for service=%s", log_safe(service_name))
     logger.info("Reqly collector: hourly alert check for %s -> %d notifications", hour.isoformat(), total)
     return total
