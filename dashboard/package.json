@@ -9,7 +9,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "preview": "vite preview --host",
-    "lint": "oxlint --deny-warnings src tests playwright.config.ts",
+    "lint": "oxlint --deny-warnings src tests docker playwright.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

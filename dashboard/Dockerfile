@@ -14,11 +14,14 @@ RUN pnpm run build
 
 FROM node:22-alpine
 WORKDIR /app
-RUN npm install -g serve
+RUN npm install -g serve@14.2.8
+# The collector the bundle was built for, allowed by the CSP when REQLY_COLLECTOR_URL is unset.
+ARG VITE_COLLECTOR_URL=http://localhost:8000
+ENV REQLY_BUILD_COLLECTOR_URL=$VITE_COLLECTOR_URL
 COPY --from=build /app/dist ./dist
-COPY docker/entrypoint.mjs ./entrypoint.mjs
-# The entrypoint rewrites dist/config.js at start-up, as the unprivileged user.
-RUN chown -R node:node /app/dist
+COPY docker/entrypoint.mjs docker/serve-config.mjs ./
+# The entrypoint writes dist/config.js and serve.json at start-up, as the unprivileged user.
+RUN chown -R node:node /app
 USER node
 EXPOSE 5173
 CMD ["node", "entrypoint.mjs"]

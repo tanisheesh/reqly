@@ -5,6 +5,8 @@
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
+import { serveConfig } from "./serve-config.mjs";
+
 const config = {};
 if (process.env.REQLY_COLLECTOR_URL) config.collectorUrl = process.env.REQLY_COLLECTOR_URL;
 if (process.env.REQLY_READ_KEY) config.readKey = process.env.REQLY_READ_KEY;
@@ -12,7 +14,11 @@ if (process.env.REQLY_READ_KEY) config.readKey = process.env.REQLY_READ_KEY;
 const json = JSON.stringify(config).replace(/</g, "\\u003c");
 writeFileSync("/app/dist/config.js", `window.__REQLY_CONFIG__ = ${json};\n`);
 
+// Headers and rewrites; the CSP allows the collector the page will call.
+const collectorUrl = process.env.REQLY_COLLECTOR_URL || process.env.REQLY_BUILD_COLLECTOR_URL;
+writeFileSync("/app/serve.json", JSON.stringify(serveConfig(collectorUrl), null, 2));
+
 const port = process.env.PORT || "5173";
-const server = spawn("serve", ["-s", "dist", "-l", port], { stdio: "inherit" });
+const server = spawn("serve", ["-c", "/app/serve.json", "-l", port, "dist"], { stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
 server.on("exit", (code) => process.exit(code ?? 0));
