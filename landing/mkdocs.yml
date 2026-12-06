@@ -58,6 +58,8 @@ theme:
 
 extra_css:
   - assets/extra.css
+extra_javascript:
+  - assets/code-focus.js
 
 extra:
   homepage: https://reqly.tanisheesh.in/
@@ -81,7 +83,7 @@ markdown_extensions:
       permalink: true
   - pymdownx.details
   - pymdownx.highlight:
-      anchor_linenums: true
+      anchor_linenums: false
   - pymdownx.inlinehilite
   - pymdownx.superfences
   - pymdownx.tabbed:

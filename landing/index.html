@@ -887,21 +887,21 @@
               <button class="code-tab" role="tab" data-tab="node">Node.js</button>
               <button class="code-tab" role="tab" data-tab="otel">OpenTelemetry</button>
             </div>
-<div class="card-code" data-panel="py"><span class="kw">import</span> <span class="hl">reqly</span>
+<div class="card-code" data-panel="py" role="tabpanel" tabindex="0" aria-label="Python example"><span class="kw">import</span> <span class="hl">reqly</span>
 
 app = <span class="fn">FastAPI</span>()   <span class="cm"># or Flask, Starlette, Litestar</span>
 <span class="hl">reqly</span>.<span class="fn">instrument</span>(app, service_name=<span class="str">"checkout-api"</span>)
 
 <span class="cm"># Django: add "reqly.integrations.django.ReqlyMiddleware"</span>
 <span class="cm"># any WSGI/ASGI app: reqly.instrument_wsgi(app, route_resolver=...)</span></div>
-<div class="card-code" data-panel="node" hidden><span class="kw">import</span> { <span class="fn">reqlyExpress</span> } <span class="kw">from</span> <span class="str">"reqly-node"</span>;
+<div class="card-code" data-panel="node" role="tabpanel" tabindex="0" aria-label="Node.js example" hidden><span class="kw">import</span> { <span class="fn">reqlyExpress</span> } <span class="kw">from</span> <span class="str">"reqly-node"</span>;
 
 app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceName: <span class="str">"checkout-api"</span> }));
 
 <span class="cm">// Fastify: app.register(reqlyFastify({ ... }))</span>
 <span class="cm">// Hono:    app.use(reqlyHono({ ... }))</span>
 <span class="cm">// Koa:     app.use(reqlyKoa({ ... }))   NestJS: reqlyNest(app, { ... })</span></div>
-<div class="card-code" data-panel="otel" hidden><span class="cm"># any OpenTelemetry SDK — exporter settings only</span>
+<div class="card-code" data-panel="otel" role="tabpanel" tabindex="0" aria-label="OpenTelemetry example" hidden><span class="cm"># any OpenTelemetry SDK — exporter settings only</span>
 <span class="hl">OTEL_EXPORTER_OTLP_ENDPOINT</span>=<span class="str">https://reqly.example.com/otlp</span>
 <span class="hl">OTEL_EXPORTER_OTLP_HEADERS</span>=<span class="str">x-reqly-key=rqk_...</span>
 <span class="hl">OTEL_SERVICE_NAME</span>=<span class="str">checkout-api</span></div>
@@ -1070,7 +1070,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <span class="arch-dot" style="background:#10d9a0"></span>
           <span class="arch-bar-label">#alerts — example from the demo data</span>
         </div>
-        <div class="arch-body"><pre class="wrap"><span class="af-app">🔴 Anomaly — flask-demo /orders (Friday 15:00-16:00 UTC, z=5.37)</span>
+        <div class="arch-body" role="region" tabindex="0" aria-label="Example alert from the demo data"><pre class="wrap"><span class="af-app">🔴 Anomaly — flask-demo /orders (Friday 15:00-16:00 UTC, z=5.37)</span>
 <span class="af-dim">• error rate 30.0% vs 2.2% usual · p95 6588ms vs 1576ms usual</span>
 <span class="af-lmb">• running release v2 — vs v1: errors 2.6% → 33.1%, p95 2072ms → 4501ms</span>
 <span class="af-db">• 100% of errors came from host pod-3, which served 23% of requests</span></pre></div>
@@ -1121,7 +1121,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <span class="arch-dot" style="background:#10d9a0"></span>
           <span class="arch-bar-label">data flow</span>
         </div>
-        <div class="arch-body"><pre><span class="af-app">[Python app + reqly]</span>      <span class="af-arrow">──►</span>  POST /v1/ingest       <span class="af-dim">(batched, background)</span>
+        <div class="arch-body" role="region" tabindex="0" aria-label="Data flow"><pre><span class="af-app">[Python app + reqly]</span>      <span class="af-arrow">──►</span>  POST /v1/ingest       <span class="af-dim">(batched, background)</span>
 <span class="af-app">[Node app + reqly-node]</span>   <span class="af-arrow">──►</span>  POST /v1/ingest
 <span class="af-app">[Any app + OpenTelemetry]</span> <span class="af-arrow">──►</span>  POST /otlp/v1/traces   <span class="af-dim">(protobuf / JSON)</span>
                                  <span class="af-dim">│  X-Reqly-Key: ingest key or project key (rqk_…)</span>
