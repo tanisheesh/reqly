@@ -118,3 +118,49 @@ def test_alert_text_names_affected_consumers():
     }
     text = notifier.format_text(notifier.OPENED, "shop", "/orders", details)
     assert "• 4 of 12 consumers got errors — most: `a1b2` (40), `c3d4` (5)" in text
+
+
+GEMINI = Price(0.75, 3.75, changes=((datetime(2027, 1, 1).date(), 1.5, 7.5),))
+
+
+def test_a_dated_price_change_applies_from_its_day_on():
+    assert GEMINI.at(datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc)) == Price(0.75, 3.75)
+    assert GEMINI.at(datetime(2027, 1, 1, tzinfo=timezone.utc)) == Price(1.5, 7.5)
+    assert GEMINI.at(datetime(2027, 1, 1).date()) == Price(1.5, 7.5)
+    assert Price(2.5, 10).at(None) == Price(2.5, 10)  # no changes: itself
+
+
+def test_usage_on_both_sides_of_a_price_change_is_costed_at_each_day_s_price():
+    table = PriceTable({"gemini-3.8-flash": GEMINI})
+    before, after = datetime(2026, 12, 31, tzinfo=timezone.utc), datetime(2027, 1, 1, tzinfo=timezone.utc)
+    rows = [
+        {"route": "/chat", "llm_model": "gemini-3.8-flash", "day": before, "requests": 10,
+         "input_tokens": 1_000_000, "output_tokens": 0},
+        {"route": "/chat", "llm_model": "gemini-3.8-flash", "day": after, "requests": 10,
+         "input_tokens": 1_000_000, "output_tokens": 0},
+    ]
+    daily = [{"day": d, "llm_model": "gemini-3.8-flash", "input_tokens": 1_000_000, "output_tokens": 0}
+             for d in (before, after)]
+    out = summarize(rows, daily, table)
+    chat = out["routes"][0]
+    assert chat["cost_usd"] == pytest.approx(0.75 + 1.5)
+    assert chat["models"] == [{"model": "gemini-3.8-flash", "priced_as": "gemini-3.8-flash", "llm_requests": 20,
+                               "input_tokens": 2_000_000, "output_tokens": 0, "cost_usd": pytest.approx(2.25)}]
+    assert [d["cost_usd"] for d in out["daily"]] == [pytest.approx(0.75), pytest.approx(1.5)]
+
+
+def test_the_default_table_reads_dated_changes(tmp_path, monkeypatch):
+    override = tmp_path / "prices.yaml"
+    override.write_text("models:\n  m1: {input: 1, output: 2, from: {2027-01-01: {input: 3, output: 4}}}\n"
+                        "  m2: {input: 1, output: 2, from: {not-a-date: {input: 3, output: 4}}}\n")
+    monkeypatch.setenv("LLM_PRICES_FILE", str(override))
+    price_table.cache_clear()
+    try:
+        table = price_table()
+        assert table.lookup("m1")[1].at(datetime(2027, 6, 1).date()) == Price(3, 4)
+        assert table.lookup("m2") is None  # malformed: ignored, never half-read
+        assert table.lookup("gemini-3.8-flash")[1].at(datetime(2027, 1, 2).date()) == Price(1.5, 7.5)
+        assert table.lookup("claude-fable-5-2")[0] == "claude-fable-5-2"
+    finally:
+        monkeypatch.delenv("LLM_PRICES_FILE")
+        price_table.cache_clear()

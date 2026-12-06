@@ -6,7 +6,8 @@ from __future__ import annotations
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,8 +21,26 @@ PER_TOKENS = 1_000_000
 class Price:
     input: float  # USD per 1M input tokens
     output: float  # USD per 1M output tokens
+    # Announced price changes: (effective date, input, output), oldest first.
+    # Usage is costed at the price in force on its day, so a change applies
+    # from its date on and never rewrites the cost of earlier usage.
+    changes: tuple[tuple[date, float, float], ...] = field(default=())
+
+    def at(self, when: date | datetime | None = None) -> Price:
+        """The price in force on `when` (a day or a time; None: now)."""
+        if not self.changes:
+            return self
+        if when is None:
+            when = datetime.now(timezone.utc)
+        day = when.date() if isinstance(when, datetime) else when
+        current = Price(self.input, self.output)
+        for effective, input_price, output_price in self.changes:
+            if day >= effective:
+                current = Price(input_price, output_price)
+        return current
 
     def cost(self, input_tokens: int, output_tokens: int) -> float:
+        """At this entry's base price; use at(day).cost(...) for dated usage."""
         return (input_tokens * self.input + output_tokens * self.output) / PER_TOKENS
 
 
@@ -59,6 +78,17 @@ class PriceTable:
         return None
 
 
+def _changes(raw) -> tuple[tuple[date, float, float], ...]:
+    """`from: {2027-01-01: {input: 1.5, output: 7.5}}` as sorted (date, input, output)."""
+    if not raw:
+        return ()
+    out = []
+    for when, entry in raw.items():
+        day = when if isinstance(when, date) else date.fromisoformat(str(when))
+        out.append((day, float(entry["input"]), float(entry["output"])))
+    return tuple(sorted(out))
+
+
 def _read(path: Path) -> tuple[dict[str, Price], str | None]:
     import yaml
 
@@ -66,8 +96,10 @@ def _read(path: Path) -> tuple[dict[str, Price], str | None]:
     prices = {}
     for model, entry in (data.get("models") or {}).items():
         try:
-            prices[str(model)] = Price(input=float(entry["input"]), output=float(entry["output"]))
-        except (KeyError, TypeError, ValueError):
+            prices[str(model)] = Price(
+                input=float(entry["input"]), output=float(entry["output"]), changes=_changes(entry.get("from"))
+            )
+        except (KeyError, TypeError, ValueError, AttributeError):
             logger.warning("LLM prices: ignoring malformed entry %r in %s", model, path)
     as_of = data.get("as_of")
     return prices, str(as_of) if as_of is not None else None

@@ -32,14 +32,15 @@ _HOURLY = (
 
 
 async def _rows(pool, service: str, window: str, start: datetime):
-    """(route, model, requests, input, output) plus per-day cost rows."""
+    """(route, model, day, requests, input, output) plus per-day cost rows.
+    By day, so each day's tokens are costed at that day's price."""
     usage = " UNION ALL ".join(_RAW if window in RAW_WINDOWS else _HOURLY)
     rows = await pool.fetch(
         f"""
-        SELECT route, llm_model, sum(requests) AS requests,
+        SELECT route, llm_model, time_bucket('1 day', t) AS day, sum(requests) AS requests,
                sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens
         FROM ({usage}) usage
-        GROUP BY route, llm_model
+        GROUP BY route, llm_model, day
         """,
         service, start,
     )
@@ -57,7 +58,8 @@ async def _rows(pool, service: str, window: str, start: datetime):
 
 
 def summarize(rows, daily, prices: PriceTable) -> dict:
-    """Pure: per-route token and cost totals from (route, model) rows."""
+    """Pure: per-route token and cost totals from (route, model[, day]) rows;
+    a row's tokens are costed at the price in force on its day (now without one)."""
     routes: dict[str, dict] = {}
     unpriced: dict[str, int] = defaultdict(int)
     totals = {"requests": 0, "llm_requests": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
@@ -75,7 +77,7 @@ def summarize(rows, daily, prices: PriceTable) -> dict:
             continue
         tokens_in, tokens_out = int(r["input_tokens"]), int(r["output_tokens"])
         match = prices.lookup(model)
-        cost = match[1].cost(tokens_in, tokens_out) if match else None
+        cost = match[1].at(r.get("day")).cost(tokens_in, tokens_out) if match else None
         if match is None:
             unpriced[model] += tokens_in + tokens_out
         for target in (route, totals):
@@ -83,14 +85,19 @@ def summarize(rows, daily, prices: PriceTable) -> dict:
             target["input_tokens"] += tokens_in
             target["output_tokens"] += tokens_out
             target["cost_usd"] += cost or 0.0
-        route["models"][model] = {
+        entry = route["models"].setdefault(model, {
             "model": model,
             "priced_as": match[0] if match else None,
-            "llm_requests": requests,
-            "input_tokens": tokens_in,
-            "output_tokens": tokens_out,
-            "cost_usd": cost,
-        }
+            "llm_requests": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0 if match else None,
+        })
+        entry["llm_requests"] += requests
+        entry["input_tokens"] += tokens_in
+        entry["output_tokens"] += tokens_out
+        if cost is not None:
+            entry["cost_usd"] += cost
 
     out_routes = []
     for route in routes.values():
@@ -108,7 +115,10 @@ def summarize(rows, daily, prices: PriceTable) -> dict:
     per_day: dict = defaultdict(float)
     for d in daily:
         match = prices.lookup(d["llm_model"])
-        per_day[d["day"]] += match[1].cost(int(d["input_tokens"] or 0), int(d["output_tokens"] or 0)) if match else 0.0
+        if match:
+            per_day[d["day"]] += match[1].at(d["day"]).cost(int(d["input_tokens"] or 0), int(d["output_tokens"] or 0))
+        else:
+            per_day[d["day"]] += 0.0
 
     totals["cost_usd"] = round(totals["cost_usd"], 6)
     return {

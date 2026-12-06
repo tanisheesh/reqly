@@ -84,7 +84,7 @@ def _hours_by_route(rows, prices: PriceTable) -> dict[str, dict[datetime, _Hour]
         hour.output_tokens += tokens_out
         match = prices.lookup(model)
         if match is not None:  # unpriced models add tokens but no cost
-            cost = match[1].cost(tokens_in, tokens_out)
+            cost = match[1].at(r["bucket"]).cost(tokens_in, tokens_out)
             hour.cost += cost
             hour.model_cost[model] += cost
     return out

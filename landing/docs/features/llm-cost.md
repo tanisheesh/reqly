@@ -55,14 +55,16 @@ Call it anywhere while the request is being served; it's tied to the current req
 
 ## Prices
 
-Cost is computed **when you query it** from a price table, in USD per 1 million input and output tokens. Editing a price applies to past usage too.
+Cost is computed **when you query it** from a price table, in USD per 1 million input and output tokens. Editing a price applies to past usage too; a price change announced for a date (`from:` below) applies from that day on, and earlier usage keeps the old price.
 
-The built-in table, [`llm_prices.yaml`](https://github.com/tanisheesh/reqly/blob/main/collector/app/llm/llm_prices.yaml), has list prices for OpenAI, Anthropic, Google and Groq models, checked against the providers' pricing pages in October 2026. Prices change and contracts differ, so check the ones you use. To override or add models, point `LLM_PRICES_FILE` at your own YAML file in the same format:
+The built-in table, [`llm_prices.yaml`](https://github.com/tanisheesh/reqly/blob/main/collector/app/llm/llm_prices.yaml), has list prices for OpenAI, Anthropic, Google and Groq models, checked against the providers' pricing pages in December 2026. Prices change and contracts differ, so check the ones you use. To override or add models, point `LLM_PRICES_FILE` at your own YAML file in the same format:
 
 ```yaml
 models:
   gpt-4o-mini:   {input: 0.15, output: 0.60}
   my-finetune:   {input: 0.30, output: 1.20}
+  # a price change from a given day (collector 0.16+)
+  gemini-3.8-flash: {input: 0.75, output: 3.75, from: {2027-01-01: {input: 1.50, output: 7.50}}}
 ```
 
 A model name matches a table entry when it is that entry or a dated snapshot of it, case-insensitive, after dropping a provider prefix: `openai/gpt-4o-2024-08-06` and `anthropic.claude-opus-5-5` match `gpt-4o` and `claude-opus-5-5`. A different model that merely starts the same way (`gpt-4o-mini`, `gemini-2.5-flash-lite`, a future `gpt-5.7`) needs its own entry. Models with no match are listed as **unpriced**, never guessed.
