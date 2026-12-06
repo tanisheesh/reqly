@@ -111,11 +111,28 @@ docker compose logs load-generator -f
 - Collector health: `http://localhost:8000/v1/health` (and `/v1/ready`, which also checks the database)
 - Collector metrics (Prometheus): `http://localhost:8000/metrics`
 
-To run the tests, lint and the end-to-end test the way CI does, see [CONTRIBUTING](../CONTRIBUTING.md#workflow).
+---
+
+## 5. Run the tests
+
+CI runs all of these on every pull request; run the ones for the parts you touched. [CONTRIBUTING](../CONTRIBUTING.md#workflow) has the full workflow.
+
+| Part | Command | Needs |
+|---|---|---|
+| Lint and types (Python) | `ruff check collector sdk e2e` · `(cd collector && mypy) && (cd sdk && mypy)` | `pip install ruff mypy` |
+| Python SDK | `cd sdk && pip install -e ".[dev]" && pytest` | Python 3.10+ |
+| Node SDK | `cd sdk-node && pnpm install --frozen-lockfile && pnpm test` | Node 20+, pnpm |
+| Collector | `cd collector && pip install -e ".[dev]" && pytest tests` | Python 3.12; DB tests skip unless TimescaleDB answers at `DATABASE_URL` (`docker compose up timescaledb -d`) |
+| Dashboard | `cd dashboard && pnpm install --frozen-lockfile && pnpm run lint && pnpm test && pnpm run build` | Node 22 |
+| Helm chart | `helm lint deploy/helm/reqly` | Helm 3 |
+| End to end | `pytest e2e` | Collector and SDK installed, Node SDK built, TimescaleDB running |
+| Website | `cd landing && pnpm install --frozen-lockfile && sh build.sh && pnpm exec playwright install chromium && pnpm run test:e2e` | Python 3.12 (docs build), Node 22 |
+
+The website tests serve `landing/public/` the way Vercel does and check every page at 375 px and 1280 px: no console errors, no horizontal scroll, no serious or critical axe findings, plus robots.txt, the sitemap, a real 404, the social card and the footer.
 
 ---
 
-## 5. Use it
+## 6. Use it
 
 With the stack running, everything else is on the documentation site:
 
@@ -132,7 +149,7 @@ The local stack accepts the ingest key `demo-key` and the read key `demo-read-ke
 
 ---
 
-## 6. Deploy to production
+## 7. Deploy to production
 
 See [DEPLOY.md](DEPLOY.md) for how the live demo runs (Render, EC2, Vercel), production env vars, the prebuilt images (including the all-in-one `ghcr.io/tanisheesh/reqly`), releases, rollback and monitoring. Outside docker-compose the collector is locked down by default: it needs both keys, and the dashboard a sign-in, unless `REQLY_DEMO_MODE=true`.
 
@@ -143,6 +160,26 @@ See [DEPLOY.md](DEPLOY.md) for how the live demo runs (Render, EC2, Vercel), pro
 Reqly 0.16 moved local development to Postgres 18 (`timescale/timescaledb-ha:pg18`) on a new volume, `timescale_pg18_data`: `docker compose up -d` starts with an empty database and the load generator backfills it. Remove the old one with `docker volume rm reqly_timescale_ha_data` once you don't need it.
 
 Before that, the database image moved to `timescale/timescaledb-ha:pg16`, which runs as a different user and keeps its data in a different directory, so it uses a new volume (`timescale_ha_data`). After pulling, `docker compose up -d` starts with an empty database and the load generator backfills it again. The old volume is no longer used; remove it with `docker volume rm reqly_timescale_data` once you don't need it.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Collector exits with "REQLY_INGEST_KEY and REQLY_READ_KEY must be set (or REQLY_DEMO_MODE=true for the public demo keys)" (or just one of them) | Outside docker compose the collector refuses to start without keys | Set both keys (the error prints a command that makes one), or `REQLY_DEMO_MODE=true` for a local demo |
+| Collector exits with "OIDC sign-in: …" | An OIDC setting is missing or inconsistent | Fix the setting the message names, or unset `OIDC_ISSUER` ([Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/)) |
+| "DB not ready (attempt n/30)" then "Could not connect to database after 30 attempts" | TimescaleDB isn't up or `DATABASE_URL` is wrong | `docker compose ps`; check host, port, password; on EC2 add `?sslmode=require` |
+| `GET /v1/ready` answers 503 `{"database": "unreachable"}` | The collector is up but the database didn't answer within 2 s | Same as above; `/v1/health` stays 200 because it only checks the process |
+| Port 5432, 8000 or 5173 already in use | Another Postgres or dev server is running | Stop it, or change the published port in `docker-compose.yml` |
+| Dashboard asks to sign in | `PUBLIC_DASHBOARD` is off (the default outside demo mode) | Create a user: `docker compose exec collector python -m app.users create-user alice --admin` |
+| Dashboard shows network errors in the browser console | It is served from an origin the collector's CORS doesn't allow | Add the dashboard's origin to `CORS_ORIGINS` |
+| SDK logs "collector rejected batch with 401, dropping" | Wrong key, or a project key without the `ingest` scope | Use an ingest key (`REQLY_INGEST_KEY` or a project key with `ingest`) |
+| SDK logs "collector rejected batch with 403" | The service already belongs to another project | Use that project's key, or move the service in Settings |
+| SDK logs "dropped a batch of n events after 3 attempts" | Collector unreachable or answering 5xx/429 | Check `collector_url` and the collector's logs; `client.stats()` shows `shipped_events`, `dropped_events` and `dropped_batches` |
+| Events accepted but `rejected` > 0 with "timestamp older than 13 days" | Old data sent as a normal batch | Send history as a backfill batch with the collector's own key |
+| Charts are empty for the last minute | The aggregates end 1 minute before now | Wait a minute |
+| 7-day chart and weekly report are empty after the first start | The backfill is still being materialized | Give it a few minutes (see below) |
+| Ask Reqly answers 503 | No LLM configured | Set `GROQ_API_KEY`, or `LLM_BASE_URL` (+ `LLM_API_KEY`, `LLM_MODEL`) |
+| Website build fails on Python 3.14 | The docs dependencies don't install there yet; CI builds with 3.12 | Build in `python:3.12-slim`: `docker run --rm -v "$PWD:/repo" -w /repo/landing python:3.12-slim sh build.sh` |
 
 ## Known local-only limitations
 
