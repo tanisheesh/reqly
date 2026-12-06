@@ -2,6 +2,15 @@
 
 All notable changes to `reqly-node`.
 
+## Unreleased
+
+### Fixed
+- `instrumentOpenAI`: with `openai` 7.6x, streams started by `client.responses.stream()` reported
+  no token usage, because the helper re-parses `create()`'s response into a new stream object. That
+  stream is now watched as well (only an iterated stream counts, so nothing counts twice).
+- `collectorUrl` trailing slashes are trimmed in linear time; edge route normalization stays linear
+  on unclosed brackets.
+
 ## 0.6.0 — 2026-10-23
 
 ### Added

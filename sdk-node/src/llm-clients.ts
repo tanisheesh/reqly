@@ -83,12 +83,33 @@ function watchStream(stream: any, usage: LlmUsage | undefined): void {
   };
 }
 
+/**
+ * The clients' stream helpers (openai 7.6x `responses.stream()`, for one)
+ * take create()'s promise and call `_thenUnwrap()` on it, which parses the
+ * response again into a new stream object: the one they iterate. Watch that
+ * one too. Only a stream that is iterated counts, so this never counts twice.
+ */
+function watchUnwrapped(promise: any, usage: LlmUsage): void {
+  const unwrap = promise._thenUnwrap;
+  promise._thenUnwrap = function (this: unknown, transform: (value: any, props: any) => any) {
+    return unwrap.call(this, (value: any, props: any) => {
+      try {
+        watchStream(value, usage);
+      } catch {
+        // never into the app
+      }
+      return transform(value, props);
+    });
+  };
+}
+
 function wrap(create: (...args: any[]) => any): (...args: any[]) => any {
   return function (this: unknown, ...args: any[]) {
     const usage = requestStorage.getStore(); // the request that made the call
     const result = create.apply(this, args);
     if (usage && result && typeof result.then === "function") {
       const streaming = Boolean(args[0]?.stream);
+      if (streaming && typeof result._thenUnwrap === "function") watchUnwrapped(result, usage);
       result.then(
         (value: unknown) => {
           try {

@@ -175,7 +175,7 @@ or before `process.exit()`, `await reqly.client.shutdown()` first.
 
 | | |
 |---|---|
-| Runtimes | Node.js 20+, Bun. Edge runtimes (Cloudflare Workers): use [OpenTelemetry](https://reqly.tanisheesh.in/docs/instrument/opentelemetry/) |
+| Runtimes | Node.js 20+, Bun. Edge runtimes (Cloudflare Workers, Vercel, Next.js route handlers, Deno, Netlify): `reqly-node/edge`, see [Serverless & edge](https://reqly.tanisheesh.in/docs/instrument/edge/) |
 | Frameworks | Express 4/5 · Fastify 4/5 · Hono · Koa 2/3 · NestJS · node:http |
 | Modules | ESM and CommonJS, TypeScript types included |
 | Collector | consumer and LLM views need 0.8.0+, `pushOpenapi` 0.7.0+, gzip and per-model LLM cost 0.13.0+ (older ones get plain JSON), trace ids 0.14.0+ |
