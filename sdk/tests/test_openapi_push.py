@@ -140,12 +140,13 @@ def test_upload_failures_never_reach_the_app(caplog):
 
 def test_litestar_spec_is_uploaded(spec_collector):
     litestar = pytest.importorskip("litestar")
+    from litestar.params import FromPath
     from litestar.testing import TestClient as LitestarClient
 
     url, uploads = spec_collector
 
     @litestar.get("/items/{item_id:int}")
-    async def get_item(item_id: int) -> dict:
+    async def get_item(item_id: FromPath[int]) -> dict:
         return {"id": item_id}
 
     app = litestar.Litestar([get_item])

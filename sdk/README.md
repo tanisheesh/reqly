@@ -146,7 +146,7 @@ Every option, explained: [Python SDK docs](https://reqly.tanisheesh.in/docs/inst
 
 | | |
 |---|---|
-| Python | 3.10 – 3.13 |
+| Python | 3.11 – 3.14 |
 | FastAPI | 0.100+, including `app.mount()`ed sub-apps |
 | Starlette · Litestar · Flask | 0.27+ · 2.0+ · 2.3+ |
 | Django | 4.2+, sync and async views; DRF and Django Ninja |

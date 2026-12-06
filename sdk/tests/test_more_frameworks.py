@@ -89,10 +89,11 @@ def test_subclassed_fastapi_app_is_detected_as_fastapi():
 
 def test_litestar_records_path_templates_and_errors(fake_collector):
     from litestar import Litestar, get
+    from litestar.params import FromPath
     from litestar.testing import TestClient
 
     @get("/items/{item_id:int}")
-    async def item(item_id: int) -> dict:
+    async def item(item_id: FromPath[int]) -> dict:
         return {"id": item_id}
 
     @get("/boom")
