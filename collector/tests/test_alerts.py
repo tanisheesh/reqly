@@ -83,6 +83,28 @@ def test_one_failing_channel_does_not_stop_the_others():
     assert seen == ["hooks.slack.test", "example.test"]
 
 
+def test_failed_delivery_logs_no_webhook_secret(caplog):
+    def handler(request):
+        if request.url.host == "hooks.slack.test":
+            return httpx.Response(404)
+        raise httpx.ConnectError("refused", request=request)
+
+    channels = notifier.Channels(
+        slack_webhook_url="https://hooks.slack.test/services/T0/B0/slack-secret",
+        webhook_url="https://example.test/hook/other-secret",
+    )
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await notifier.send(channels, notifier.OPENED, ALERT, client=client)
+
+    with caplog.at_level("WARNING", logger=notifier.logger.name):
+        assert asyncio.run(run()) == 0
+    logged = caplog.text
+    assert "HTTP 404" in logged and "ConnectError" in logged
+    assert "slack-secret" not in logged and "other-secret" not in logged
+
+
 def test_ingested_values_cannot_inject_mentions_or_links():
     evil_route = "/x` <!channel> <https://evil.test|Reset your password> `"
     details = {**DETAILS, "hints": [{"text": "100% of errors from host <!here>"}]}

@@ -365,6 +365,17 @@ async def _send_email(email: Email, message: EmailMessage, client: httpx.AsyncCl
         await asyncio.to_thread(_send_smtp, email, message)
 
 
+def _describe(exc: Exception) -> str:
+    """A delivery error for the log, without the URL: webhook URLs carry their
+    secret in the path (Slack, Discord, Teams), and httpx puts the full URL in
+    the text of a status error."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    if isinstance(exc, httpx.HTTPError):
+        return type(exc).__name__
+    return f"{type(exc).__name__}: {exc}"
+
+
 async def send(channels: Channels, event: str, alert: dict, client: httpx.AsyncClient | None = None) -> int:
     """Delivers to every configured channel; returns how many succeeded. A
     failing channel is logged and doesn't stop the others."""
@@ -381,13 +392,13 @@ async def send(channels: Channels, event: str, alert: dict, client: httpx.AsyncC
                 response.raise_for_status()
                 delivered += 1
             except httpx.HTTPError as exc:
-                logger.warning("alert delivery failed (%s): %s", url.split("/")[2], exc)
+                logger.warning("alert delivery failed (%s): %s", url.split("/")[2], _describe(exc))
         if channels.email is not None:
             try:
                 await _send_email(channels.email, build_email(channels.email, event, alert, channels.dashboard_url), client)
                 delivered += 1
             except (httpx.HTTPError, OSError, smtplib.SMTPException) as exc:
-                logger.warning("alert email failed: %s", exc)
+                logger.warning("alert email failed: %s", _describe(exc))
     finally:
         if own_client:
             await client.aclose()
