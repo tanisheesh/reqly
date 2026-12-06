@@ -35,9 +35,11 @@ NODE_SERVICE = f"e2e-node-{RUN}"
 ODD_PY_SERVICE = f"e2e-odd-py-{RUN}-" + "x" * 300
 ODD_NODE_SERVICE = f"e2e-odd-node-{RUN}-" + "x" * 300
 RELEASE = f"e2e-{RUN}"
+# Refreshed by the test instead of waiting for the policies. Not the real-time
+# rollups (consumers, LLM usage): they read the hour in progress from raw rows,
+# and refreshing it would hide later events behind their watermark.
 AGGREGATES = (
-    "api_latency_1min", "route_latency_1min", "route_errors_1hour",
-    "route_status_distribution_1hour", "consumer_usage_1hour", "llm_usage_1hour",
+    "api_latency_1min", "route_latency_1min", "route_errors_1hour", "route_status_distribution_1hour",
 )
 
 

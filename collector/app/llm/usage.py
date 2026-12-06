@@ -10,20 +10,13 @@ import asyncpg
 from .prices import PriceTable, price_table
 
 WINDOWS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
-RAW_WINDOWS = ("24h", "7d")
-
 
 # Each source: (time column, request count, input tokens, output tokens).
 # The splits move tokens between the models of multi-model requests and
-# count no requests (see migrations/011_llm_usage_splits.sql).
-_RAW = (
-    """SELECT time AS t, route, llm_model, 1 AS requests,
-              coalesce(llm_input_tokens, 0) AS input_tokens, coalesce(llm_output_tokens, 0) AS output_tokens
-       FROM request_events WHERE service_name = $1 AND time > $2""",
-    """SELECT time AS t, route, llm_model, 0, input_tokens, output_tokens
-       FROM llm_usage_splits WHERE service_name = $1 AND time > $2""",
-)
-_HOURLY = (
+# count no requests (see migrations/011_llm_usage_splits.sql). Both rollups
+# answer in real time (migration 016): the hours not materialized yet are
+# read from the raw rows, so even a 24h window is current.
+_SOURCES = (
     """SELECT bucket AS t, route, llm_model, request_count AS requests, input_tokens, output_tokens
        FROM llm_usage_1hour WHERE service_name = $1 AND bucket > $2""",
     """SELECT bucket AS t, route, llm_model, 0, input_tokens, output_tokens
@@ -31,10 +24,10 @@ _HOURLY = (
 )
 
 
-async def _rows(pool, service: str, window: str, start: datetime):
+async def _rows(pool, service: str, start: datetime):
     """(route, model, day, requests, input, output) plus per-day cost rows.
     By day, so each day's tokens are costed at that day's price."""
-    usage = " UNION ALL ".join(_RAW if window in RAW_WINDOWS else _HOURLY)
+    usage = " UNION ALL ".join(_SOURCES)
     rows = await pool.fetch(
         f"""
         SELECT route, llm_model, time_bucket('1 day', t) AS day, sum(requests) AS requests,
@@ -134,5 +127,5 @@ async def llm_usage(pool: asyncpg.Pool, service: str, window: str, now: datetime
     if window not in WINDOWS:
         raise ValueError(f"unsupported window: {window!r}")
     now = now or datetime.now(timezone.utc)
-    rows, daily = await _rows(pool, service, window, now - WINDOWS[window])
+    rows, daily = await _rows(pool, service, now - WINDOWS[window])
     return {"service_name": service, "window": window, **summarize(rows, daily, price_table())}

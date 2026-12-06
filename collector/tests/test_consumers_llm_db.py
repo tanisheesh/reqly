@@ -51,7 +51,7 @@ def _rows(service):
 STREAM = 3 * 24 * 6  # requests per stream
 
 
-def test_consumers_llm_and_drift():
+def test_consumers_llm_and_drift(aggregate_mode):
     service = f"test-cons-{uuid.uuid4().hex[:8]}"
     spec = {"openapi": "3.0.0", "paths": {"/orders": {"post": {}}, "/products": {"get": {"deprecated": True}},
                                           "/chat": {"post": {}}}}
@@ -101,7 +101,11 @@ def test_consumers_llm_and_drift():
         assert [(c["consumer_id"], c["requests"], c["errors"], c["routes"]) for c in top["top"]] == [
             ("acme", 2 * STREAM, 6, 2), ("globex", STREAM, 0, 1)]
         assert top["top"][0]["share_of_requests"] == pytest.approx(0.4)
-    assert out["raw"]["top"][0]["p95_ms"] == 50 and out["rollup"]["top"][0]["p95_ms"] is None
+    if aggregate_mode == "sketches":  # consumer_totals_1hour: every window, p95 from its sketch
+        assert out["raw"]["top"][0]["p95_ms"] == pytest.approx(50, rel=0.01)
+        assert out["rollup"]["top"][0]["p95_ms"] == pytest.approx(50, rel=0.01)
+    else:  # raw events up to 7 days (exact), the per-route rollup beyond (no p95)
+        assert out["raw"]["top"][0]["p95_ms"] == 50 and out["rollup"]["top"][0]["p95_ms"] is None
 
     for key in ("detail", "detail_rollup"):
         # both routes have the same request count, so their order is arbitrary
@@ -139,3 +143,30 @@ def test_consumers_llm_and_drift():
     assert out["tool_llm"]["routes"][0]["route"] == "/chat" and out["tool_llm"]["total_cost_usd"] > 0
     breakdown = {v["value"]: v for v in out["tool_breakdown"]["values"]}
     assert breakdown["acme"]["share_of_errors"] == 1 and breakdown["globex"]["errors"] == 0
+
+
+def test_requests_from_the_last_minutes_count_before_any_refresh(aggregate_mode):
+    """The 24h consumers and LLM views read hourly rollups that answer in real
+    time: rows the refresh policies haven't reached yet still count."""
+    service = f"test-fresh-{uuid.uuid4().hex[:8]}"
+    now = datetime.now(timezone.utc)
+
+    async def run():
+        pool = await pool_module.create_pool()
+        try:
+            await _refresh_all(pool)  # as the policies left it: the newest rows not materialized
+            await queries.insert_events(pool, [queries.event_row(
+                event_id=str(uuid.uuid4()), time=now - timedelta(minutes=2), service_name=service,
+                method="POST", route="/chat", status_code=200, duration_ms=20.0, is_error=False,
+                error_type=None, host="h", consumer_id="fresh", llm_model="gpt-4o-mini",
+                llm_input_tokens=10, llm_output_tokens=5,
+            )])
+            return (await consumers.top_consumers(pool, service, "24h", now),
+                    await llm_usage(pool, service, "24h", now))
+        finally:
+            await pool.execute("DELETE FROM request_events WHERE service_name = $1", service)
+            await pool_module.close_pool()
+
+    top, usage = asyncio.run(run())
+    assert [(c["consumer_id"], c["requests"]) for c in top["top"]] == [("fresh", 1)]
+    assert usage["totals"]["input_tokens"] == 10 and usage["totals"]["requests"] == 1

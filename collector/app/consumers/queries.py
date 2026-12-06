@@ -1,8 +1,9 @@
 """Consumer analytics: who calls the API, how much, and who a problem hit.
 
 Consumer ids arrive already hashed by the SDK (HMAC with the app's salt),
-so the collector never sees an API key. Windows up to 7 days read the raw
-events (exact p95, current to the second); 30 days read the hourly rollup.
+so the collector never sees an API key. The top consumers come from an
+hourly rollup (see top.py for where each window is read from); one
+consumer's routes and the consumers behind an incident from raw events.
 """
 
 from __future__ import annotations
@@ -11,9 +12,11 @@ from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
+from ..db.queries import catalog
+from . import top
+
 WINDOWS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
 RAW_WINDOWS = ("24h", "7d")
-TOP_CONSUMERS = 50
 TOP_AFFECTED = 5
 
 
@@ -31,47 +34,12 @@ def _rate(errors, requests):
 async def top_consumers(pool: asyncpg.Pool, service: str, window: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     start = window_start(window, now)
-    if window in RAW_WINDOWS:
-        totals = await pool.fetchrow(
-            """
-            SELECT count(*) AS requests, count(consumer_id) AS with_consumer,
-                   count(DISTINCT consumer_id) AS consumers
-            FROM request_events WHERE service_name = $1 AND time > $2
-            """,
-            service, start,
-        )
-        rows = await pool.fetch(
-            f"""
-            SELECT consumer_id, count(*) AS requests, count(*) FILTER (WHERE is_error) AS errors,
-                   count(DISTINCT route) AS routes, max(time) AS last_seen,
-                   percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_ms
-            FROM request_events
-            WHERE service_name = $1 AND time > $2 AND consumer_id IS NOT NULL
-            GROUP BY consumer_id ORDER BY requests DESC LIMIT {TOP_CONSUMERS}
-            """,
-            service, start,
-        )
+    if await catalog.sketches_available(pool):  # Toolkit: consumer_totals_1hour exists too
+        totals, rows = await top.from_totals(pool, service, start)
+    elif window in RAW_WINDOWS:
+        totals, rows = await top.from_raw(pool, service, start)
     else:
-        totals = await pool.fetchrow(
-            """
-            SELECT coalesce(sum(request_count), 0) AS requests,
-                   coalesce(sum(request_count) FILTER (WHERE consumer_id IS NOT NULL), 0) AS with_consumer,
-                   count(DISTINCT consumer_id) AS consumers
-            FROM consumer_usage_1hour WHERE service_name = $1 AND bucket > $2
-            """,
-            service, start,
-        )
-        rows = await pool.fetch(
-            f"""
-            SELECT consumer_id, sum(request_count) AS requests, sum(error_count) AS errors,
-                   count(DISTINCT route) AS routes, max(bucket) + interval '1 hour' AS last_seen,
-                   NULL::float AS p95_ms
-            FROM consumer_usage_1hour
-            WHERE service_name = $1 AND bucket > $2 AND consumer_id IS NOT NULL
-            GROUP BY consumer_id ORDER BY requests DESC LIMIT {TOP_CONSUMERS}
-            """,
-            service, start,
-        )
+        totals, rows = await top.from_usage(pool, service, start)
     requests = int(totals["requests"])
     return {
         "service_name": service,

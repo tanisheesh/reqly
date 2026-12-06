@@ -44,23 +44,15 @@ async def _refresh_all(pool):
     from app.db.late_data import existing_aggregates
 
     async with pool.acquire() as conn:
+        real_time = {r["view_name"] for r in await conn.fetch(
+            "SELECT view_name FROM timescaledb_information.continuous_aggregates WHERE NOT materialized_only"
+        )}
         for view, _ in await existing_aggregates(conn, include_legacy=True):
-            await conn.execute(f"CALL refresh_continuous_aggregate('{view}', NULL, NULL)")
-
-
-@pytest.fixture(params=["sketches", "percentile_cont"])
-def aggregate_mode(request, monkeypatch):
-    """Runs a test against both query paths: the Toolkit sketch aggregate and
-    the percentile_cont fallback used when the Toolkit isn't installed."""
-    if request.param == "percentile_cont":
-        async def no_sketches(pool):
-            return False
-
-        # Both lookups: callers use queries.sketches_available, the query
-        # modules the one in catalog.
-        monkeypatch.setattr(queries, "sketches_available", no_sketches)
-        monkeypatch.setattr(queries.catalog, "sketches_available", no_sketches)
-    return request.param
+            # Real-time views read the hour in progress from raw rows; refreshing
+            # it (as the policies never do) would hide later events behind the
+            # watermark, so they stop at the start of this hour.
+            end = "date_trunc('hour', now())" if view in real_time else "NULL"
+            await conn.execute(f"CALL refresh_continuous_aggregate('{view}', NULL, {end})")
 
 
 def test_top_routes_error_rate_is_not_weighted_by_active_minutes(aggregate_mode):

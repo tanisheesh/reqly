@@ -51,7 +51,7 @@ Change the limit with `CONSUMER_LIMIT_PER_DAY` (`0` turns the cap off). It's per
 
 ## Where the data comes from
 
-Consumer ids have unbounded cardinality, so they stay out of the per-minute aggregates. Windows up to 7 days read the raw events; 30 days read an hourly rollup per service, consumer, route and method.
+Consumer ids have unbounded cardinality, so they stay out of the per-minute aggregates. The top consumers come from an hourly rollup per service and consumer with a latency sketch, for every window; it answers in real time, so the last minutes count too. Without the TimescaleDB Toolkit (the plain `timescale/timescaledb` image), windows up to 7 days read the raw events and 30 days an hourly rollup per service, consumer, route and method, without p95. One consumer's routes read the raw events up to 7 days.
 
 ## API
 

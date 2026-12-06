@@ -10,7 +10,7 @@ from app.ask import tools
 from app.db import pool as pool_module
 from app.db import queries
 from app.openapi import store
-from tests.test_queries_db import _db_reachable, _refresh_all, aggregate_mode  # noqa: F401
+from tests.test_queries_db import _db_reachable, _refresh_all
 
 pytestmark = pytest.mark.skipif(not _db_reachable(), reason="TimescaleDB not reachable")
 

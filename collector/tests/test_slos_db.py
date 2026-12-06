@@ -12,7 +12,7 @@ from app.db import pool as pool_module
 from app.db import queries
 from app.slo import status as slo_status
 from app.slo.model import FAST_BURN, OK
-from tests.test_queries_db import _db_reachable, _refresh_all, aggregate_mode  # noqa: F401
+from tests.test_queries_db import _db_reachable, _refresh_all
 
 pytestmark = pytest.mark.skipif(not _db_reachable(), reason="TimescaleDB not reachable")
 

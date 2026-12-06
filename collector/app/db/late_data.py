@@ -58,8 +58,8 @@ REFRESH_SLICE = timedelta(days=7)
 
 # (view, end_offset of its refresh policy). Buckets newer than the end
 # offset are left to the policy, matching how the views are defined.
-# api_latency_1min only exists when the TimescaleDB Toolkit is installed
-# (migration 003); views that don't exist are skipped, and so is
+# api_latency_1min and consumer_totals_1hour only exist when the TimescaleDB
+# Toolkit is installed (migrations 003, 016); views that don't exist are skipped, and so is
 # route_latency_1min when api_latency_1min replaces it (migration 010).
 AGGREGATES: tuple[tuple[str, timedelta], ...] = (
     ("route_latency_1min", timedelta(minutes=1)),
@@ -67,6 +67,7 @@ AGGREGATES: tuple[tuple[str, timedelta], ...] = (
     ("route_status_distribution_1hour", timedelta(hours=1)),
     ("api_latency_1min", timedelta(minutes=1)),
     ("consumer_usage_1hour", timedelta(hours=1)),
+    ("consumer_totals_1hour", timedelta(hours=1)),
     ("llm_usage_1hour", timedelta(hours=1)),
     ("llm_usage_splits_1hour", timedelta(hours=1)),
 )
