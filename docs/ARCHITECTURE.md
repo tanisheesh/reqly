@@ -55,7 +55,7 @@ Middleware records each request when the response finishes: method, the framewor
 
 One FastAPI service:
 
-- **Ingest:** `POST /v1/ingest/logs` (reverse proxy access logs: Caddy / Traefik / Nginx / Envoy JSON lines; raw paths become route templates from the service's OpenAPI spec, else by collapsing id-like segments) and `POST /v1/deployments` (deploy markers from the CLI or the GitHub Action), besides `POST /v1/ingest` (SDK batches, plain or gzipped, one bulk `unnest()` insert, per-event validation only when the batch fails as a whole) and `POST /otlp/v1/traces` (OTLP/HTTP; HTTP server spans become events, and GenAI spans under them add the request's LLM model and tokens). Both refuse events older than 13 days (unless the batch is a backfill) or in the future, and enforce which project a service belongs to.
+- **Ingest:** `POST /v1/ingest/logs` (reverse proxy access logs: Caddy / Traefik / Nginx / Envoy JSON lines; raw paths become route templates from the service's OpenAPI spec, else by collapsing id-like segments) and `POST /v1/deployments` (deploy markers from the CLI or the GitHub Action), besides `POST /v1/ingest` (SDK batches, plain or gzipped, one bulk `unnest()` insert, per-event validation only when the batch fails as a whole) and `POST /otlp/v1/traces` (OTLP/HTTP; HTTP server spans become events, and GenAI spans under them add the request's LLM model and tokens). OTLP/gRPC (`TraceService/Export` on `OTLP_GRPC_PORT`, 4317 in the images; `app/otlp/grpc_server.py`) maps and stores through the same code (`app/otlp/ingest.py`), with the key in `x-reqly-key` metadata and the same rate limits. Both refuse events older than 13 days (unless the batch is a backfill) or in the future, and enforce which project a service belongs to.
 - **Reads:** metrics summary, services, routes, releases, alerts, SLOs, consumers, LLM usage, OpenAPI drift, latest report — reading from the continuous aggregates, raw events only where freshness or detail requires it.
 - **Configuration:** SLOs, OpenAPI specs, projects, API keys, members (admin).
 - **AI:** Ask Reqly and on-demand weekly reports.
@@ -98,6 +98,8 @@ A service's spec (`api_specs`, one per service, uploaded with the ingest key or 
 
 `POST /v1/ask {service_name, question}` answers questions like "why was /orders slow yesterday afternoon?" with LLM tool calling (`app/ask/`). The model never writes SQL: it chooses among nine read-only tools — `get_stats` (totals or per route/hour/day, from the sketch aggregate), `compare_periods`, `get_breakdown` (by host, environment, release, status code, error type, method or consumer, from raw events), `list_releases`, `get_alerts`, `get_slos`, `get_api_drift`, `get_consumers` and `get_llm_costs` — whose arguments are validated and whose time ranges are clamped to retention. Results are rounded aggregates, never raw events. The system prompt carries the current UTC time, the dates of the last 8 days, the service's routes and its recent releases, so relative times ("last Monday") and deploys resolve without a lookup. At most 6 tool calls per question; after that the model must answer from what it has. The response includes every tool call and its result, and the dashboard shows them under the answer. Every number in the answer is then looked up in those results (as written, as a percentage, ms as seconds, a ratio as a percent change, at the written precision); the ones not found come back as `unverified_numbers` and the dashboard flags them, since models occasionally mis-copy digits. The read key is public to dashboard viewers, so the endpoint is limited to 5 questions a minute per IP and `ASK_DAILY_LIMIT` (default 200) per collector per day. An eval set over the load generator's scenarios lives in `collector/tests/ask_eval/` (run by hand; it needs an LLM).
 
+The same tools are an MCP server at `POST /mcp` (`app/mcp_server.py`, the official `mcp` SDK, Streamable HTTP in stateless JSON mode, so any instance answers; both the initialize handshake and the 2026-07-28 per-request protocol). Each tool takes a `service`, checked against the caller's readable services (a read-scoped key or a session), plus `list_services`. The caller's own coding agent is the model, so there is no LLM call or Ask budget; the endpoint is limited to 120 requests a minute per IP and refuses browser `Origin`s outside `CORS_ORIGINS`.
+
 ### AI Insights Pipeline
 
 1. APScheduler triggers weekly, Sunday 23:00 UTC (or on demand: `POST /v1/insights/generate`, cached for 10 minutes).
@@ -117,6 +119,7 @@ A service's spec (`api_specs`, one per service, uploaded with the ingest key or 
 ```
 [App + Reqly SDK] --batch every 5 s--> POST /v1/ingest ---+
 [App + OTel SDK]  --OTLP/HTTP-------> POST /otlp/v1/traces +--> validate, age check, project check
+[App + OTel SDK]  --OTLP/gRPC-------> :4317 TraceService ---+
                                                                 --> INSERT request_events (+ deployments)
                                                                         |
                          continuous aggregates (policies + late-data refresher)
@@ -124,6 +127,7 @@ A service's spec (`api_specs`, one per service, uploaded with the ingest key or 
                                                                         |
 [Dashboard] --GET /v1/metrics/summary, /consumers, /llm-usage, ...------+--> charts, tables, panels
 [Dashboard] --POST /v1/ask--> LLM tool calls --> read-only queries --> answer + verified numbers
+[MCP client] --POST /mcp----> tools/call ----------^  (no LLM on the collector)
 
 [Scheduler] :15 hourly   --> last hour vs 8 weekday-hours (errors, p95, 4xx, LLM cost) --> alerts table --> ack/silence/mute --> Slack / Discord / Teams / PagerDuty / Opsgenie / email / webhook
             every 5 min  --> SLO burn rates               --> alerts table --> same channels
@@ -210,7 +214,7 @@ The LLM call has a 30 s timeout. On any exception (timeout, rate limit, provider
 | `POST` | `/v1/keys/{id}/revoke` | Project admin | Revoke a key |
 | `GET` / `POST` / `DELETE` | `/v1/projects/{id}/members[/{user_id}]` | Admin of all projects | Who can read the project |
 | `POST` | `/v1/ingest` | Ingest key | Batch ingest of request events (≤ 1 000 per call); partial-batch acceptance |
-| `POST` | `/otlp/v1/traces` | Ingest key | OTLP/HTTP trace receiver (protobuf or JSON, gzip) — HTTP server spans become request events; see [OpenTelemetry](https://reqly.tanisheesh.in/docs/instrument/opentelemetry/) |
+| `POST` | `/otlp/v1/traces` | Ingest key | OTLP/HTTP trace receiver (protobuf or JSON, gzip) — HTTP server spans become request events; see [OpenTelemetry](https://reqly.tanisheesh.in/docs/instrument/opentelemetry/). OTLP/gRPC: `TraceService/Export` on port 4317 |
 | `GET` | `/v1/services` | Read key or session | List all service names with recorded traffic |
 | `GET` | `/v1/services/{service_name}/routes` | Read key or session | List all route templates for a service |
 | `GET` | `/v1/services/{service_name}/environments` | Read key or session | Environments the service reported (90 days) |
@@ -229,6 +233,7 @@ The LLM call has a 30 s timeout. On any exception (timeout, rate limit, provider
 | `GET` | `/v1/services/{svc}/consumers` | Read key or session | Top consumers (`window=24h\|7d\|30d`): requests, share, error rate, p95, routes |
 | `GET` | `/v1/services/{svc}/consumers/{id}` | Read key or session | One consumer's routes and daily requests |
 | `GET` | `/v1/services/{svc}/llm-usage` | Read key or session | LLM tokens and estimated cost per route, model and day |
+| `POST` | `/mcp` | Read key or session | MCP server (Streamable HTTP): the Ask Reqly tools plus `list_services`, for coding agents (120/min per IP) |
 | `POST` | `/v1/ask` | Read key or session | Ask Reqly: answers a question about one service from its data (5/min per IP, `ASK_DAILY_LIMIT` per day) |
 | `POST` | `/v1/insights/generate` | Read key or session | Trigger insights generation on demand (rate-limited 5/min) |
 
