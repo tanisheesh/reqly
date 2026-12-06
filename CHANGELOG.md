@@ -6,6 +6,38 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
 
 ---
 
+## [Unreleased] — 0.16
+
+### ✨ Added
+- **MCP server:** `POST /mcp` gives Claude Code, Cursor, VS Code and other MCP clients the Ask Reqly
+  tools plus `list_services`, over Streamable HTTP (stateless; the initialize handshake and the MCP
+  2026-07-28 protocol). A read-scoped key or a session; every call checked against the caller's services.
+  No LLM on the collector's side, so no Ask budget
+- **OTLP/gRPC:** a trace receiver on port 4317 (`OTLP_GRPC_PORT`; on in the Docker images and the Helm
+  chart), with the same mapping, checks and limits as OTLP/HTTP
+- **Single sign-on:** OIDC sign-in for the dashboard with any OpenID Connect provider (authorization
+  code + PKCE, ID tokens checked against the provider's keys). Users are linked by email or created at
+  first sign-in (`OIDC_AUTO_CREATE`), limited by `OIDC_ALLOWED_DOMAINS`; `create-user --sso` makes a user
+  without a password. Migration `015_oidc.sql`
+- **Postgres 18** for new installs (`timescaledb-ha:pg18`). Existing installs keep Postgres 16 (Compose:
+  `TIMESCALEDB_TAG=pg16`; Helm keeps the image a release already runs); the move is a dump and restore,
+  in the new [Upgrading Postgres](https://reqly.tanisheesh.in/docs/self-hosting/upgrading-postgres/) guide.
+  CI tests both
+- **LLM prices that change on a date** (`from:` in the price table); usage is costed per day at the
+  price in force. The table is checked as of December 2026: new OpenAI, Anthropic (`claude-fable-5-2`),
+  Gemini 4 and Groq prices, and the Gemini Flash price change on 2027-01-01
+
+### 🔨 Changed
+- Rate limits run on `limits` directly; slowapi is gone (it used the deprecated
+  `asyncio.iscoroutinefunction`)
+- The docs site builds with Zensical, from the same `mkdocs.yml`
+
+### 🐛 Fixed
+- Node SDK: `instrumentOpenAI()` counts `client.responses.stream()` with openai 7.6x, which iterates a
+  stream it parses again from `create()`'s promise ([Node SDK changelog](sdk-node/CHANGELOG.md))
+
+---
+
 ## [0.15.0] — 2026-10-23
 
 Collector 0.15.0 · Helm chart 0.15.0 · Python SDK 0.8.0 · Node SDK 0.6.0
