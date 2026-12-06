@@ -170,6 +170,37 @@ Add the release to the root [CHANGELOG.md](../CHANGELOG.md) as well.
 - [ ] With an LLM configured, Ask Reqly answers a question
 - [ ] [reqly.tanisheesh.in](https://reqly.tanisheesh.in) and [/docs/](https://reqly.tanisheesh.in/docs/) load with no console errors
 
+### Smoke checks (curl)
+
+Run after every collector or website deploy. Each line prints the status code it got next to the one it expects:
+
+```bash
+C=https://reqly-eventflow-collector.onrender.com
+W=https://reqly.tanisheesh.in
+NO_SUCH_KEY=not-a-real-key
+check() {
+  want=$1; url=$2; shift 2
+  got=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$@" "$url")
+  printf '%-45s %s (want %s)\n' "$url" "$got" "$want"
+}
+
+check 200 "$C/v1/health"                    # process up (a sleeping instance takes ~1 min to wake)
+check 200 "$C/v1/ready"                     # database answers; 503 means it doesn't
+check 200 "$C/openapi.json"                 # API reference is served
+check 401 "$C/v1/services"                  # reads need a key: fails closed
+check 401 "$C/v1/ingest" -X POST -d '{"service_name":"smoke","events":[]}' \
+  -H 'Content-Type: application/json' -H "X-Reqly-Key: $NO_SUCH_KEY"   # unknown key refused, nothing written
+check 200 "$C/v1/services" -H "X-Reqly-Key: $READ_KEY"                 # with the read key
+
+check 200 "$W/"
+check 200 "$W/docs/"
+check 200 "$W/robots.txt"
+check 200 "$W/sitemap.xml"
+check 404 "$W/definitely-not-a-page/"
+curl -sI "$W/" | grep -i '^strict-transport-security'     # HSTS header present
+curl -s "$C/v1/ready"                                       # {"status":"ready","database":"ok"}
+```
+
 ---
 
 ## 8. Rollback
@@ -194,6 +225,61 @@ After rolling back, note it in a commit or PR so the next push doesn't silently 
 - **Uptime:** none yet. Point a checker at `/v1/ready` (it fails when the database doesn't answer)
 - **Reqly on Reqly:** the demo's own traffic shows up in the dashboard, so a quiet dashboard is the first sign something is off
 - **Dependencies:** Renovate opens weekly update PRs, they are merged automatically once CI passes, and a maintenance report is emailed every Monday (see `.github/workflows/`)
+
+---
+
+## 10. Incident runbooks
+
+Start every incident with the smoke checks above: they tell the process, the database and the website apart in a minute. Record what happened, and any rollback SHA, in a commit or PR.
+
+### Collector down (`/v1/health` fails or times out)
+
+1. Render → collector → Events: did a deploy just finish? If yes, roll back (section 8) and debug from the logs afterwards.
+2. Render → Logs. A start-up `RuntimeError` names the missing setting ("… must be set", "OIDC sign-in: …"): fix the env var and redeploy.
+3. "Could not connect to database after 30 attempts": it's the database, see the next runbook.
+4. SDKs keep up to 2000 events per process in memory and retry each batch 3 times, so a short outage loses little; a long one drops batches (counted in `client.stats()`), never app requests.
+
+### Database unreachable (`/v1/ready` 503, `/v1/health` 200)
+
+1. AWS console: is the EC2 instance running and its status checks green? Start it if it was stopped.
+2. SSH in: `docker ps` (is `timescaledb` up?), `docker logs timescaledb --tail 100`, `df -h` (a full disk stops Postgres).
+3. Restart it: `docker restart timescaledb`. Data lives on the EBS volume, so a container restart loses nothing.
+4. Disk full: raw events are kept 14 days and dropped by the retention policy, so growth means more traffic; resize the EBS volume, or shorten retention in a new migration.
+5. Check `/v1/ready` again. Batches the SDKs retried during the outage keep their original timestamps; the late-data refresher adds them to the aggregates.
+
+### Ingest refused (SDK logs 401 / 403 / 429)
+
+| Status | Meaning | Action |
+|---|---|---|
+| 401 | Unknown or revoked key, or a key without `ingest` | Give the service a valid ingest key |
+| 403 | The service belongs to another project, or a project key sent a backfill | Use that project's key; backfills need `REQLY_INGEST_KEY` |
+| 413 | Body over 16 MB (32 MB unzipped), or OTLP over 8 MiB | Smaller batches (the SDK's own limit is 200 events) |
+| 429 | Over `RATE_LIMIT_PER_MINUTE` per project key, `RATE_LIMIT_ENV_KEY_PER_MINUTE` on the env key, or the per-IP cap | Raise the limit, or give the busiest services their own project keys |
+
+`/metrics` counts accepted and rejected events per source; a jump in rejected with no 4xx means bad events (the response's `reasons` say why).
+
+### Alerts not arriving
+
+1. `ALERTS_ENABLED` on, and at least one channel set (`ALERT_SLACK_WEBHOOK_URL`, `ALERT_DISCORD_WEBHOOK_URL`, `ALERT_TEAMS_WEBHOOK_URL`, `ALERT_PAGERDUTY_ROUTING_KEY`, `ALERT_OPSGENIE_API_KEY`, `ALERT_EMAIL_TO`, `ALERT_WEBHOOK_URL`).
+2. Is the alert open in the dashboard? If yes, delivery failed: the collector logs each failed send; check the webhook URL. If it's acknowledged, silenced or its route muted, reminders stop by design.
+3. If no alert exists, the job didn't run or found nothing: hourly checks run at :15, SLO burn every 5 minutes. `SELECT * FROM scheduled_runs ORDER BY claimed_at DESC LIMIT 5;` shows the last claimed runs.
+
+### LLM provider failing (Ask Reqly errors, reports plain text)
+
+1. Render logs show "ask: model call failed" with the provider's error.
+2. Model retired or renamed: set `LLM_MODEL` to a current one and redeploy. Quota or key problem: fix it at the provider.
+3. Nothing else is affected: alerts, SLOs and charts don't use the LLM, and weekly reports fall back to plain text.
+
+### A key leaked
+
+1. Project key: Settings → API keys → revoke. It stops working within 60 s (the key cache).
+2. `REQLY_INGEST_KEY` or `REQLY_READ_KEY`: generate a new one, set it on Render, redeploy, then update the SDKs, the dashboard build (`VITE_READ_KEY`) and any CI secret that holds it (deploy markers).
+3. Sessions: changing a user's password ends all their sessions.
+
+### Website down or broken
+
+1. Vercel → Deployments: promote the last good deployment (section 8).
+2. A failed build: the build log shows `build.sh`'s step; most failures are the docs build (`zensical build --strict` fails on any warning, such as a broken link).
 
 ---
 
