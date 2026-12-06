@@ -40,6 +40,64 @@ Both ask for the password in the terminal; in a script, pass it in `REQLY_NEW_PA
 
 Passwords are hashed with argon2id. A sign-in is a bearer session (7 days by default, `SESSION_TTL_HOURS`); changing a password ends all of that user's sessions.
 
+## Single sign-on (OIDC)
+
+Collector 0.16+ can sign users in through any OpenID Connect provider: Google Workspace, Microsoft
+Entra ID, Okta, Auth0, Keycloak, authentik and others. The dashboard then shows **Sign in with …** above
+the password form; passwords keep working.
+
+**1. Register Reqly with the provider** as a web application (confidential client) with the redirect URI
+
+```
+https://<your-collector>/v1/auth/oidc/callback
+```
+
+It's the collector's address, not the dashboard's, even when they differ. The scopes Reqly asks for are
+`openid email profile`.
+
+**2. Configure the collector:**
+
+```bash
+OIDC_ISSUER=https://accounts.google.com            # the provider's issuer URL
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+OIDC_REDIRECT_URL=https://reqly.example.com/v1/auth/oidc/callback
+OIDC_NAME=Google                                   # the button says "Sign in with Google"
+OIDC_ALLOWED_DOMAINS=example.com                   # who may sign in, by email domain
+```
+
+| Provider | `OIDC_ISSUER` |
+|---|---|
+| Google | `https://accounts.google.com` |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant id>/v2.0` |
+| Okta | `https://<your org>.okta.com` (or an authorization server's URL) |
+| Auth0 | `https://<tenant>.auth0.com` (or your custom domain) |
+| Keycloak | `https://<host>/realms/<realm>` |
+
+**3. Decide who gets in.** A first sign-in is matched to the Reqly user whose username is the person's
+email, and linked to their identity at the provider from then on. Create those users ahead, without a
+password:
+
+```bash
+docker compose exec collector python -m app.users create-user alice@example.com --sso   # add --admin for an admin
+```
+
+Then add them to projects under **Settings → Members**. With `OIDC_AUTO_CREATE=true`, anyone the provider
+signs in (and `OIDC_ALLOWED_DOMAINS` allows) gets a user at their first sign-in: a member of no project,
+who sees nothing until an admin adds them to one. Without `OIDC_ALLOWED_DOMAINS`, a provider like Google
+signs in *any* Google account, so set it.
+
+How it works: the authorization code flow with PKCE. The sign-in is bound to the browser that started it
+(an HttpOnly cookie on the collector), the code is traded for tokens on the collector over TLS, and the ID
+token's signature (against the provider's published keys; asymmetric algorithms only), issuer, audience,
+expiry and nonce are checked. An email the provider marks unverified is refused. The dashboard then trades
+a one-time code (valid 60 seconds, in the URL fragment) for an ordinary Reqly session, so no session token
+is ever in a URL. Sessions last `SESSION_TTL_HOURS` as with passwords; removing a user ends their access,
+whatever the provider says.
+
+The dashboard's address must be the collector's own origin (all-in-one) or listed in `CORS_ORIGINS`: the
+collector only returns to those.
+
 ## Manage it from the dashboard
 
 Signed-in admins have **Settings** in the header:

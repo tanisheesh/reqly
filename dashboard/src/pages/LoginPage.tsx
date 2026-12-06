@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { authApi, HttpError } from "../api/client";
 import { saveSession, SessionUser } from "../api/auth";
+import { ssoReturnAddress } from "../api/sso";
 
 function ReqlyMark() {
   return (
@@ -10,10 +11,20 @@ function ReqlyMark() {
   );
 }
 
-export function LoginPage({ onSignedIn, onCancel }: { onSignedIn: (user: SessionUser) => void; onCancel?: () => void }) {
+export function LoginPage({
+  onSignedIn,
+  onCancel,
+  sso = null,
+  initialError = null,
+}: {
+  onSignedIn: (user: SessionUser) => void;
+  onCancel?: () => void;
+  sso?: { name: string } | null;
+  initialError?: string | null;
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -41,6 +52,23 @@ export function LoginPage({ onSignedIn, onCancel }: { onSignedIn: (user: Session
         </div>
         <h1 className="mb-1 text-sm font-semibold text-slate-200">Sign in</h1>
         <p className="mb-5 text-xs text-slate-500">Use the account your Reqly admin created for you.</p>
+
+        {sso && (
+          <>
+            <button
+              type="button"
+              onClick={() => window.location.assign(authApi.ssoStartUrl(ssoReturnAddress()))}
+              className="mb-4 w-full rounded-md bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-100 ring-1 ring-slate-700 transition-colors hover:bg-slate-700"
+            >
+              Sign in with {sso.name}
+            </button>
+            <div className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-widest text-slate-600">
+              <span className="h-px flex-1 bg-slate-800" />
+              or
+              <span className="h-px flex-1 bg-slate-800" />
+            </div>
+          </>
+        )}
 
         <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-slate-500" htmlFor="username">
           Username

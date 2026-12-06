@@ -3,8 +3,14 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 _logger = logging.getLogger("reqly.collector")
+
+
+def _https_or_local(url: str) -> bool:
+    parts = urlsplit(url)
+    return parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1", "::1"))
 
 
 def _env_flag(name: str, default: bool) -> bool:
@@ -125,6 +131,15 @@ class Settings:
     admin_username: str
     admin_password: str | None
     session_ttl_hours: float
+    oidc_issuer: str | None
+    oidc_client_id: str | None
+    oidc_client_secret: str | None
+    oidc_redirect_url: str | None
+    oidc_scopes: str
+    oidc_username_claim: str
+    oidc_allowed_domains: list[str]
+    oidc_auto_create: bool
+    oidc_name: str
     log_format: str
     metrics_enabled: bool
     metrics_token: str | None
@@ -239,6 +254,22 @@ class Settings:
             admin_username=os.environ.get("REQLY_ADMIN_USERNAME") or "admin",
             admin_password=os.environ.get("REQLY_ADMIN_PASSWORD") or None,
             session_ttl_hours=float(os.environ.get("SESSION_TTL_HOURS", "168")),
+            # OIDC sign-in (app/users/oidc.py): on when OIDC_ISSUER is set.
+            oidc_issuer=(os.environ.get("OIDC_ISSUER") or "").rstrip("/") or None,
+            oidc_client_id=os.environ.get("OIDC_CLIENT_ID") or None,
+            oidc_client_secret=os.environ.get("OIDC_CLIENT_SECRET") or None,
+            # The collector's own callback, as registered with the provider:
+            # https://<collector>/v1/auth/oidc/callback
+            oidc_redirect_url=os.environ.get("OIDC_REDIRECT_URL") or None,
+            oidc_scopes=os.environ.get("OIDC_SCOPES") or "openid email profile",
+            oidc_username_claim=os.environ.get("OIDC_USERNAME_CLAIM") or "email",
+            oidc_allowed_domains=[
+                d.strip().lower().lstrip("@") for d in os.environ.get("OIDC_ALLOWED_DOMAINS", "").split(",") if d.strip()
+            ],
+            # true: a first sign-in creates a member (who reads nothing until
+            # added to a project). false: only users an admin created can sign in.
+            oidc_auto_create=_env_flag("OIDC_AUTO_CREATE", False),
+            oidc_name=os.environ.get("OIDC_NAME") or "single sign-on",
             # "json": one JSON object per log line; anything else: plain text.
             log_format=(os.environ.get("LOG_FORMAT") or "text").strip().lower(),
             # Prometheus metrics at /metrics; with METRICS_TOKEN set, scrapes
@@ -249,6 +280,21 @@ class Settings:
             # All-in-one: serve the built dashboard from this directory.
             dashboard_dir=os.environ.get("DASHBOARD_DIR") or None,
         )
+
+    @property
+    def oidc_enabled(self) -> bool:
+        return self.oidc_issuer is not None
+
+    def oidc_problems(self) -> list[str]:
+        """What's missing or wrong in an OIDC setup (start-up refuses it)."""
+        if not self.oidc_enabled:
+            return []
+        problems = [f"{name} must be set with OIDC_ISSUER" for name, value in (
+            ("OIDC_CLIENT_ID", self.oidc_client_id), ("OIDC_REDIRECT_URL", self.oidc_redirect_url)) if not value]
+        for name, url in (("OIDC_ISSUER", self.oidc_issuer), ("OIDC_REDIRECT_URL", self.oidc_redirect_url)):
+            if url and not _https_or_local(url):
+                problems.append(f"{name} must be an https:// URL (http:// only for localhost)")
+        return problems
 
     def missing_keys(self) -> list[str]:
         """Settings the collector can't run without (outside demo mode)."""

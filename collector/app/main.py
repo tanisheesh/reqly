@@ -51,6 +51,8 @@ async def lifespan(app: FastAPI):
             f"{' and '.join(missing)} must be set (or REQLY_DEMO_MODE=true for the public demo keys). "
             "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
         )
+    if problems := settings.oidc_problems():
+        raise RuntimeError("OIDC sign-in: " + "; ".join(problems))
     pool = await create_pool()
     logger.info("Reqly collector: db pool ready")
     await bootstrap_admin(pool, settings.admin_username, settings.admin_password)

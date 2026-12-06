@@ -460,6 +460,8 @@ export const accountApi = {
 export interface AuthConfig {
   public_dashboard: boolean;
   login: boolean;
+  /** Single sign-on through the collector's OIDC provider (collector 0.16+). */
+  sso?: { name: string } | null;
 }
 
 export interface LoginResult {
@@ -490,6 +492,21 @@ export const authApi = {
       const fallback = response.status === 429 ? "Too many attempts; wait a minute." : "Sign-in failed.";
       throw new HttpError(await errorDetail(response, fallback), response.status);
     }
+    return response.json();
+  },
+
+  /** Where the browser goes to sign in with SSO; it comes back to `returnTo`. */
+  ssoStartUrl: (returnTo: string): string =>
+    `${COLLECTOR_URL}/v1/auth/oidc/start?return_to=${encodeURIComponent(returnTo)}`,
+
+  /** Trades the one-time code from the SSO callback for a session. */
+  ssoExchange: async (code: string): Promise<LoginResult> => {
+    const response = await fetch(`${COLLECTOR_URL}/v1/auth/oidc/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (!response.ok) throw new HttpError(await errorDetail(response, "Sign-in failed."), response.status);
     return response.json();
   },
 

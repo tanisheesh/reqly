@@ -31,7 +31,6 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 - **Logs** — Reqly stores no log lines; it links to nothing outside its own data.
 - **Request bodies, query strings, headers** — never captured. Consumer ids are hashed in the SDK; the collector never sees API keys.
 - **Hosted SaaS and billing** — Reqly is self-hosted; projects and keys exist for teams sharing one collector, not for customers.
-- **SSO / OIDC sign-in** — username and password only; OIDC would come when a real deployment needs it.
 - **Horizontal scaling of the collector** — scheduled jobs are claimed in Postgres, so a second collector never repeats them, but rate limits and the Ask Reqly budget are per process: one collector is the supported setup.
 - **Real-time push to the dashboard** — polling every 30–60 s is enough for this use case.
 
@@ -79,7 +78,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 - Service and route selection, 1h / 6h / 24h / 7d windows; latency (p50/p95/p99), error rate, status codes, top routes, requests/min, release markers and a releases table.
 - Panels that appear when their data exists: alerts, SLOs, consumers, LLM cost, API surface (drift), Ask Reqly, weekly insights.
-- Sign-in page when the dashboard isn't public; settings for password, projects, services, API keys and members.
+- Sign-in page when the dashboard isn't public, with password or single sign-on through any OIDC provider; settings for password, projects, services, API keys and members.
 
 ### 6.4 Detection and alerts
 
@@ -146,7 +145,8 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 ## 10. v2 Candidates
 
 - **Go SDK**.
-- **OIDC sign-in**, and shared rate limits for multi-instance collectors.
+- **Shared rate limits** for multi-instance collectors.
+- **SAML and SCIM** — OIDC sign-in covers most identity providers; user provisioning is still by hand or at first sign-in.
 
 ---
 

@@ -19,6 +19,14 @@ Outside demo mode the collector is locked down by default (collector 0.14+): it 
 | `PUBLIC_DASHBOARD` | `false` (demo: `true`) | `true`: anyone with the dashboard can read (a public demo). `false`: [sign-in required](access.md) and the read key is refused |
 | `REQLY_ADMIN_USERNAME` / `REQLY_ADMIN_PASSWORD` | `admin` / empty | First admin, created at start-up when there are no users. Password 12+ characters |
 | `SESSION_TTL_HOURS` | `168` | How long a sign-in lasts |
+| `OIDC_ISSUER` | empty | Turns on [single sign-on](access.md#single-sign-on-oidc) with this OpenID Connect provider |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty | The client registered with the provider. Required with `OIDC_ISSUER` (the secret unless it's a public client) |
+| `OIDC_REDIRECT_URL` | empty | `https://<collector>/v1/auth/oidc/callback`, as registered. Required with `OIDC_ISSUER` |
+| `OIDC_NAME` | `single sign-on` | The button's "Sign in with …" text |
+| `OIDC_ALLOWED_DOMAINS` | empty | Comma-separated email domains allowed to sign in. Empty: any account the provider signs in |
+| `OIDC_AUTO_CREATE` | `false` | `true`: a first sign-in creates a member of no project. `false`: only users created ahead can sign in |
+| `OIDC_USERNAME_CLAIM` | `email` | The ID token claim matched to Reqly usernames (`preferred_username`, `upn`) |
+| `OIDC_SCOPES` | `openid email profile` | |
 | `CORS_ORIGINS` | empty (demo: `*`) | Comma-separated dashboard origins allowed to call the collector. Not needed when the collector serves the dashboard itself ([all-in-one](deploy.md)) |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Behind a proxy, the proxy's IP (or `*` if the collector is only reachable through it), so rate limits see real client IPs |
 | `OTLP_GRPC_PORT` | `4317` in the Docker images, else `0` | Port of the [OTLP/gRPC](../instrument/opentelemetry.md#otlpgrpc) receiver (plaintext gRPC). `0` turns it off |
