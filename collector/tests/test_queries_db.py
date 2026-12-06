@@ -56,7 +56,10 @@ def aggregate_mode(request, monkeypatch):
         async def no_sketches(pool):
             return False
 
+        # Both lookups: callers use queries.sketches_available, the query
+        # modules the one in catalog.
         monkeypatch.setattr(queries, "sketches_available", no_sketches)
+        monkeypatch.setattr(queries.catalog, "sketches_available", no_sketches)
     return request.param
 
 

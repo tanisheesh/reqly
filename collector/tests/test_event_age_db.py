@@ -23,7 +23,7 @@ def _event(service, ts):
 
 async def _request_count(pool, service):
     """Requests in the latency aggregate the late-data refresh keeps current."""
-    view = queries._latency_view(await queries.sketches_available(pool))
+    view = queries.latency_view(await queries.sketches_available(pool))
     return await pool.fetchval(
         f"SELECT coalesce(sum(request_count), 0) FROM {view} WHERE service_name = $1", service
     )
