@@ -108,7 +108,57 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ---
 
-## 7. Non-Functional Requirements
+## 7. Acceptance Criteria
+
+**Ingest**
+- **Given** a batch of 10 events where one has no `route`, **when** the SDK posts it to `/v1/ingest`, **then** the response is `200 {"accepted": 9, "rejected": 1, "reasons": [...]}` and the 9 events are stored.
+- **Given** an event older than 13 days in a normal batch, **when** it is posted, **then** it is rejected with "timestamp older than 13 days (send it as a backfill batch)" and the rest of the batch is kept.
+- **Given** the same batch posted twice (an SDK retry after a timeout), **when** both arrive, **then** each event is stored once.
+- **Given** a key that doesn't exist or lacks the `ingest` scope, **when** it posts events, **then** the collector answers `401`; **given** a valid project key, **when** it writes a service another project owns, **then** `403`.
+- **Given** a request body over 16 MB (or 32 MB after gzip), **when** it is sent, **then** the collector answers `413` before reading the rest.
+
+**SDKs**
+- **Given** the collector is down, **when** the host app serves requests, **then** every response is unchanged and no exception reaches the app; batches are retried 3 times, then dropped and counted.
+- **Given** a request to a path no route matches, **when** it is recorded, **then** its route is `__unmatched__`, never the raw path.
+
+**Alerts**
+- **Given** 8 weeks of history for a route, **when** the last complete hour's errors pass the Poisson tail test at z ≥ 4 with the minimum effect size, **then** one `anomaly` alert opens with release context, root-cause hints, consumers and trace ids, and the configured channels are notified.
+- **Given** an open alert, **when** the next hours are anomalous too, **then** the same alert is updated (no second alert) and re-notified at most every 6 hours; **when** 2 clean hours follow, **then** it resolves.
+- **Given** a request with only the read key, **when** it tries to acknowledge, silence or mute, **then** `403`.
+
+**Ask Reqly and reports**
+- **Given** no LLM is configured, **when** someone asks a question, **then** `503` with how to enable it; the weekly report falls back to plain text.
+- **Given** the day's `ASK_DAILY_LIMIT` (200) questions are used, **when** another arrives, **then** `429` "daily question limit reached; try again tomorrow".
+- **Given** an answer with a number not found in any tool result, **when** it is returned, **then** that number is flagged as unverified.
+
+**Access**
+- **Given** `REQLY_DEMO_MODE` is off and either key is unset, **when** the collector starts, **then** it refuses to start.
+- **Given** `OIDC_ALLOWED_DOMAINS=example.com`, **when** someone signs in with an `other.com` address, **then** sign-in fails with a reason and no user is created.
+
+---
+
+## 8. Edge Cases
+
+| Case | Behaviour |
+|---|---|
+| Empty `events` list, or more than 1000 | `422` from the request model |
+| `service_name` missing | `422 "service_name is required"` |
+| Event timestamp more than 15 min in the future | Rejected per event: "timestamp is in the future" |
+| History older than 13 days | Only as a `backfill` batch, and only with the collector's own `REQLY_INGEST_KEY` (`403` for project keys) |
+| More than `CONSUMER_LIMIT_PER_DAY` (1000) distinct consumer ids per service and UTC day | Later new ids are recorded as `__other__`, so an SDK sending a request id as the consumer can't flood the consumer tables |
+| A request calls several LLM models | Each model's tokens are stored as a split and priced at its own rate; up to 16 models per request |
+| A model missing from the price table | Reported as unpriced, never matched to a similar name |
+| Route with under 100 requests in the hour | p95 isn't tested (errors still are) |
+| New route, or fewer than 3 matching weekday-hours of history | No anomaly test until 3 baseline samples exist; client-error spikes also need ≥ 20 of the status in the hour |
+| Two collectors on one database | Each scheduled run is claimed once in `scheduled_runs`; rate limits and the Ask budget double |
+| OTLP exporter retries a failed export | Event ids come from `(traceId, spanId)`, so the retry is deduplicated |
+| OTLP request with over 10,000 server spans | Refused as a whole |
+| Weekly report regenerated twice within 10 min | The stored report is returned; no second LLM call |
+| Demo collector unreachable | The website footer shows "Live demo status unknown"; database down (`/v1/ready` 503) shows "System Degraded" |
+
+---
+
+## 9. Non-Functional Requirements
 
 - **SDK overhead:** measured on every SDK change (`bench/`); currently ~5–15 µs per request on ASGI/Fastify/Hono and ~19–33 µs on Flask and Express (p50).
 - **Fail-open:** no SDK error may reach the host app's request path.
@@ -120,7 +170,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ---
 
-## 8. Success Metrics
+## 10. Success Metrics
 
 | Metric | Target |
 |---|---|
@@ -132,7 +182,25 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ---
 
-## 9. Risks & Open Questions
+## 11. Quotas & Unit Economics
+
+What one unit of use costs and what caps it. Prices are the `llm_prices.yaml` list prices for the default model (`openai/gpt-oss-120b` on Groq: $0.33 input, $0.71 output per 1M tokens); hosting is the estimate in [infra/DEPLOY.md](../infra/DEPLOY.md#estimated-aws-cost).
+
+| Unit | Cap | Cost ceiling |
+|---|---|---|
+| Ask Reqly question | 5 / min per IP, `ASK_DAILY_LIMIT` = 200 / day; ≤ 5 model rounds, ≤ 6 tool calls, `max_tokens` 2000 per call | Output ≤ 10,000 tokens ≈ $0.007 (one retry per round on a malformed tool call can double it); input grows with the tool results |
+| A full day of Ask at the cap | 200 questions | Output ≤ about $1.42 (2.84 with every retry) |
+| Weekly report | 1 per service per week; regeneration at most every 10 min, 5 / min per IP | Output ≤ 2000 tokens ≈ $0.0014 per report |
+| MCP tool call | `RATE_LIMIT_PER_MINUTE` (600) per IP | No LLM on the collector: database reads only |
+| Ingested event | 600 requests / min per project key (6000 on the env key), ≤ 1000 events each | Database storage only; raw rows expire after 14 days, aggregates after 90–180 |
+| Self-hosted collector + dashboard | One process each | The host's price (the demo's `render.yaml` uses Render's starter plan) |
+| Database for the demo | One EC2 instance with 20 GB gp3 | About $17 / month running, about $1.60 stopped |
+
+Without an LLM configured, every AI cost is zero: Ask Reqly is off and reports are plain text.
+
+---
+
+## 12. Risks & Open Questions
 
 - **LLM price table** — checked against the providers' pricing pages in 2026-10; prices change, so it needs re-checking with new models (`LLM_PRICES_FILE` overrides it). Unknown models are unpriced, never matched to a similar name.
 - **Public read key** — with `PUBLIC_DASHBOARD` on, anyone with the dashboard URL can read every project; it's meant for demos only.
@@ -142,7 +210,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ---
 
-## 10. v2 Candidates
+## 13. v2 Candidates
 
 - **Go SDK**.
 - **Shared rate limits** for multi-instance collectors.
