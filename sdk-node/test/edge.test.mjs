@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 
 import { normalizeEdgeRoute, reqlyFetch } from "../dist/esm/edge.js";
+import { trimTrailingSlashes } from "../dist/esm/url.js";
 import { fakeCollector, hmac16 } from "./helpers.mjs";
 
 let collector;
@@ -88,8 +89,17 @@ test("route normalization stays linear on unclosed brackets", () => {
   assert.ok(performance.now() - start < 500, "normalizeEdgeRoute took too long");
 });
 
+test("collector URLs lose their trailing slashes, in linear time", () => {
+  assert.equal(trimTrailingSlashes("https://reqly.example.com///"), "https://reqly.example.com");
+  assert.equal(trimTrailingSlashes("http://localhost:8000"), "http://localhost:8000");
+  assert.equal(trimTrailingSlashes("///"), "");
+  const start = performance.now();
+  trimTrailingSlashes(`http://x${"/".repeat(200_000)}a`);
+  assert.ok(performance.now() - start < 500, "trimTrailingSlashes took too long");
+});
+
 test("the edge build imports no node: modules", () => {
-  for (const file of ["../dist/esm/edge.js", "../dist/esm/traces.js", "../dist/cjs/edge.js", "../dist/cjs/traces.js"]) {
+  for (const file of ["../dist/esm/edge.js", "../dist/esm/traces.js", "../dist/esm/url.js", "../dist/cjs/edge.js", "../dist/cjs/traces.js", "../dist/cjs/url.js"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     const imports = [...source.matchAll(/(?:from\s+|require\()\s*["']([^"']+)["']/g)].map((m) => m[1]);
     assert.deepEqual(imports.filter((m) => !m.startsWith("./")), [], `${file} imports ${imports}`);

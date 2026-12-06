@@ -35,7 +35,8 @@ const sink = createServer((req, res) => {
   req.on("end", () => {
     const raw = Buffer.concat(chunks); // batches above 1 KB arrive gzipped (SDK 0.4+)
     const body = req.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw;
-    shipped += JSON.parse(body.toString()).events.length;
+    const { events } = JSON.parse(body.toString());
+    shipped += Array.isArray(events) ? events.length : 0;
     res.writeHead(202).end("{}");
   });
 });

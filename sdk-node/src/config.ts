@@ -1,5 +1,6 @@
 import type { RequestInfo } from "./context.js";
 import { TRACE_SLOW_MS } from "./traces.js";
+import { trimTrailingSlashes } from "./url.js";
 
 export interface ReqlyOptions {
   /** Service name shown in Reqly. Default: REQLY_SERVICE_NAME, else npm_package_name, else "unnamed-service". */
@@ -111,7 +112,7 @@ export function resolveConfig(options: ReqlyOptions = {}): ResolvedConfig {
   const sampleRate = options.sampleRate ?? envNumber("REQLY_SAMPLE_RATE") ?? 1;
   return {
     serviceName: options.serviceName ?? env("REQLY_SERVICE_NAME") ?? env("npm_package_name") ?? "unnamed-service",
-    collectorUrl: (options.collectorUrl ?? env("REQLY_COLLECTOR_URL") ?? "http://localhost:8000").replace(/\/+$/, ""),
+    collectorUrl: trimTrailingSlashes(options.collectorUrl ?? env("REQLY_COLLECTOR_URL") ?? "http://localhost:8000"),
     apiKey: options.apiKey ?? env("REQLY_API_KEY"),
     release: release?.slice(0, 128),
     environment: (options.environment ?? env("REQLY_ENVIRONMENT"))?.slice(0, 32),

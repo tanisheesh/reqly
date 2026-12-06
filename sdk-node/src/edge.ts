@@ -21,6 +21,7 @@
  */
 
 import { traceIdFromHeaders, TRACE_SLOW_MS, wantsTraceId } from "./traces.js";
+import { trimTrailingSlashes } from "./url.js";
 
 export const EDGE_SDK_VERSION = "0.6.0";
 
@@ -138,7 +139,7 @@ export class ReqlyEdgeClient {
     this.options = {
       ...options,
       serviceName: options.serviceName ?? processEnv("REQLY_SERVICE_NAME") ?? "unnamed-service",
-      collectorUrl: (options.collectorUrl ?? processEnv("REQLY_COLLECTOR_URL") ?? "http://localhost:8000").replace(/\/+$/, ""),
+      collectorUrl: trimTrailingSlashes(options.collectorUrl ?? processEnv("REQLY_COLLECTOR_URL") ?? "http://localhost:8000"),
       apiKey: options.apiKey ?? processEnv("REQLY_API_KEY"),
       release: (options.release ?? RELEASE_ENV_VARS.map(processEnv).find((v) => v !== undefined))?.slice(0, 128),
       environment: (options.environment ?? processEnv("REQLY_ENVIRONMENT") ?? processEnv("VERCEL_ENV"))?.slice(0, 32),
