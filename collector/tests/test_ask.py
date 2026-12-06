@@ -166,10 +166,10 @@ def test_answers_use_plain_hyphens_and_spaces(fake_db):
 
 
 def test_numbers_are_rounded_for_the_model():
-    assert tools._num(0.0912345678) == 0.09123
-    assert tools._num(1234.0) == 1234
-    assert tools._num(None) is None
-    assert tools._num(float("nan")) is None
+    assert tools.num(0.0912345678) == 0.09123
+    assert tools.num(1234.0) == 1234
+    assert tools.num(None) is None
+    assert tools.num(float("nan")) is None
 
 
 def test_every_tool_has_a_schema():
