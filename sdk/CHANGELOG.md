@@ -2,6 +2,12 @@
 
 All notable changes to the `reqly` Python SDK.
 
+## Unreleased
+
+### Changed
+- Python 3.10 or newer is required. Python 3.9 reached end of life in October 2025; pip keeps
+  installing 0.8.0 on 3.9.
+
 ## 0.8.0 — 2026-10-23
 
 ### Added

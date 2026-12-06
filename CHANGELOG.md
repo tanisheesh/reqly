@@ -38,6 +38,15 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
 - Rate limits run on `limits` directly; slowapi is gone (it used the deprecated
   `asyncio.iscoroutinefunction`)
 - The docs site builds with Zensical, from the same `mkdocs.yml`
+- Python SDK: Python 3.10 or newer is required (3.9 reached end of life in October 2025; pip keeps
+  installing 0.8.0 there) ([Python SDK changelog](sdk/CHANGELOG.md))
+- `/docs` and `/openapi.json` describe the API and name its contact and licence
+- Website: the footer reports the demo from `/v1/ready` ("All Systems Functional" only when its
+  database answers), HSTS with preload, AA link contrast in the docs, and keyboard-scrollable code
+  blocks; Playwright + axe checks of every page at 375 px and 1280 px run in CI
+- Docs: acceptance criteria, edge cases and unit economics in the PRD; Mermaid diagrams, caching and
+  idempotency, and scale ceilings in ARCHITECTURE; options and revisit triggers for every decision;
+  troubleshooting and test commands in SETUP; curl smoke checks and incident runbooks in DEPLOY
 
 ### 🐛 Fixed
 - Node SDK: `instrumentOpenAI()` counts `client.responses.stream()` with openai 7.6x, which iterates a

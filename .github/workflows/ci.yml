@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every version pyproject.toml claims to support.
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -51,7 +51,6 @@ jobs:
           cache: pip
       - run: pip install -e "./sdk[dev]"
       - name: Real LLM clients, for the instrument_openai / instrument_anthropic tests
-        if: matrix.python-version != '3.9'
         run: pip install openai anthropic
       - run: pytest sdk/tests -v
 
@@ -194,6 +193,42 @@ jobs:
         working-directory: dashboard
         run: pnpm run build
 
+  landing:
+    name: Website smoke, layout and accessibility (Playwright + axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: landing/pnpm-lock.yaml
+      - name: Install dependencies
+        working-directory: landing
+        run: pnpm install --frozen-lockfile
+      - name: Build the site (landing page + docs), as Vercel does
+        working-directory: landing
+        run: sh build.sh
+      - name: Install Chromium
+        working-directory: landing
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Smoke, 375px + 1280px layout, axe, robots, sitemap, 404, social card, footer
+        working-directory: landing
+        run: pnpm run test:e2e
+      - name: Upload the Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: landing-playwright-report
+          path: landing/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
   e2e:
     name: End to end (SDKs -> collector -> TimescaleDB -> API)
     runs-on: ubuntu-latest
@@ -275,7 +310,7 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.txt
           nohup python -m uvicorn app.main:app --port 8000 > ../collector.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:8000/v1/ready && exit 0; sleep 2; done
+          for _ in $(seq 1 60); do curl -sf localhost:8000/v1/ready && exit 0; sleep 2; done
           cat ../collector.log; exit 1
       - name: Spec to upload
         run: |
@@ -299,7 +334,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [lint, sdk, sdk-node, sdk-node-bun, collector, helm, dashboard, e2e, action]
+    needs: [lint, sdk, sdk-node, sdk-node-bun, collector, helm, dashboard, landing, e2e, action]
     runs-on: ubuntu-latest
     steps:
       - name: Every CI job passed

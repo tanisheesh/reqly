@@ -3,8 +3,12 @@
   --md-primary-fg-color: #0891b2;
   --md-primary-fg-color--light: #22d3ee;
   --md-primary-fg-color--dark: #0e7490;
-  --md-accent-fg-color: #06b6d4;
-  --md-typeset-a-color: #0891b2;
+}
+/* Light scheme links and hover in cyan-700: #0891b2 on white is 3.7:1, below WCAG AA's 4.5:1.
+   Set on the scheme (body), not :root, because the palette sets these on body too. */
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #0e7490;
+  --md-typeset-a-color: #0e7490;
 }
 [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #0d1826;

@@ -887,21 +887,21 @@
               <button class="code-tab" role="tab" data-tab="node">Node.js</button>
               <button class="code-tab" role="tab" data-tab="otel">OpenTelemetry</button>
             </div>
-<div class="card-code" data-panel="py"><span class="kw">import</span> <span class="hl">reqly</span>
+<div class="card-code" data-panel="py" role="tabpanel" tabindex="0" aria-label="Python example"><span class="kw">import</span> <span class="hl">reqly</span>
 
 app = <span class="fn">FastAPI</span>()   <span class="cm"># or Flask, Starlette, Litestar</span>
 <span class="hl">reqly</span>.<span class="fn">instrument</span>(app, service_name=<span class="str">"checkout-api"</span>)
 
 <span class="cm"># Django: add "reqly.integrations.django.ReqlyMiddleware"</span>
 <span class="cm"># any WSGI/ASGI app: reqly.instrument_wsgi(app, route_resolver=...)</span></div>
-<div class="card-code" data-panel="node" hidden><span class="kw">import</span> { <span class="fn">reqlyExpress</span> } <span class="kw">from</span> <span class="str">"reqly-node"</span>;
+<div class="card-code" data-panel="node" role="tabpanel" tabindex="0" aria-label="Node.js example" hidden><span class="kw">import</span> { <span class="fn">reqlyExpress</span> } <span class="kw">from</span> <span class="str">"reqly-node"</span>;
 
 app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceName: <span class="str">"checkout-api"</span> }));
 
 <span class="cm">// Fastify: app.register(reqlyFastify({ ... }))</span>
 <span class="cm">// Hono:    app.use(reqlyHono({ ... }))</span>
 <span class="cm">// Koa:     app.use(reqlyKoa({ ... }))   NestJS: reqlyNest(app, { ... })</span></div>
-<div class="card-code" data-panel="otel" hidden><span class="cm"># any OpenTelemetry SDK — exporter settings only</span>
+<div class="card-code" data-panel="otel" role="tabpanel" tabindex="0" aria-label="OpenTelemetry example" hidden><span class="cm"># any OpenTelemetry SDK — exporter settings only</span>
 <span class="hl">OTEL_EXPORTER_OTLP_ENDPOINT</span>=<span class="str">https://reqly.example.com/otlp</span>
 <span class="hl">OTEL_EXPORTER_OTLP_HEADERS</span>=<span class="str">x-reqly-key=rqk_...</span>
 <span class="hl">OTEL_SERVICE_NAME</span>=<span class="str">checkout-api</span></div>
@@ -1070,7 +1070,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <span class="arch-dot" style="background:#10d9a0"></span>
           <span class="arch-bar-label">#alerts — example from the demo data</span>
         </div>
-        <div class="arch-body"><pre class="wrap"><span class="af-app">🔴 Anomaly — flask-demo /orders (Friday 15:00-16:00 UTC, z=5.37)</span>
+        <div class="arch-body" role="region" tabindex="0" aria-label="Example alert from the demo data"><pre class="wrap"><span class="af-app">🔴 Anomaly — flask-demo /orders (Friday 15:00-16:00 UTC, z=5.37)</span>
 <span class="af-dim">• error rate 30.0% vs 2.2% usual · p95 6588ms vs 1576ms usual</span>
 <span class="af-lmb">• running release v2 — vs v1: errors 2.6% → 33.1%, p95 2072ms → 4501ms</span>
 <span class="af-db">• 100% of errors came from host pod-3, which served 23% of requests</span></pre></div>
@@ -1121,7 +1121,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <span class="arch-dot" style="background:#10d9a0"></span>
           <span class="arch-bar-label">data flow</span>
         </div>
-        <div class="arch-body"><pre><span class="af-app">[Python app + reqly]</span>      <span class="af-arrow">──►</span>  POST /v1/ingest       <span class="af-dim">(batched, background)</span>
+        <div class="arch-body" role="region" tabindex="0" aria-label="Data flow"><pre><span class="af-app">[Python app + reqly]</span>      <span class="af-arrow">──►</span>  POST /v1/ingest       <span class="af-dim">(batched, background)</span>
 <span class="af-app">[Node app + reqly-node]</span>   <span class="af-arrow">──►</span>  POST /v1/ingest
 <span class="af-app">[Any app + OpenTelemetry]</span> <span class="af-arrow">──►</span>  POST /otlp/v1/traces   <span class="af-dim">(protobuf / JSON)</span>
                                  <span class="af-dim">│  X-Reqly-Key: ingest key or project key (rqk_…)</span>
@@ -1180,7 +1180,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
         <table class="stack-table">
           <thead><tr><th>Layer</th><th>Technology &amp; reason</th></tr></thead>
           <tbody>
-            <tr><td>SDKs</td><td>Python 3.9+ — pure ASGI/WSGI middleware, httpx, background thread, a CLI · Node.js 20+ — TypeScript, zero dependencies, ESM + CJS, and a web-APIs-only edge build for Workers and Vercel · OTLP/HTTP or proxy access logs for everything else</td></tr>
+            <tr><td>SDKs</td><td>Python 3.10+ — pure ASGI/WSGI middleware, httpx, background thread, a CLI · Node.js 20+ — TypeScript, zero dependencies, ESM + CJS, and a web-APIs-only edge build for Workers and Vercel · OTLP/HTTP or proxy access logs for everything else</td></tr>
             <tr><td>Collector</td><td>FastAPI · asyncpg · APScheduler · Pydantic v2 · argon2 — async throughout, no ORM; native ingest (gzip, one bulk insert per batch) plus an OTLP receiver; Prometheus metrics and JSON logs for itself</td></tr>
             <tr><td>Database</td><td>TimescaleDB (Postgres 18, Toolkit) — hypertables, continuous aggregates, UddSketch percentiles</td></tr>
             <tr><td>Dashboard</td><td>React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query</td></tr>
@@ -1258,23 +1258,27 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
   const y = new Date().getFullYear();
   document.querySelectorAll('.year').forEach(el => { el.textContent = y; });
 
-  /* ── live demo status: the demo collector's liveness endpoint (free tier, may be asleep); liveness only, not the database ── */
+  /* ── live demo status: the demo collector's readiness endpoint, which also checks its database
+        (free tier, so it may be asleep: no answer is "unknown", not "down") ── */
   (async () => {
     const el = document.getElementById('demo-status');
     if (!el) return;
     const text = el.querySelector('.status-text');
+    let res;
     try {
-      const res = await fetch('https://reqly-eventflow-collector.onrender.com/v1/health', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      const body = res.ok ? await res.json() : null;
-      if (body && body.status === 'ok') {
-        el.classList.add('up');
-        text.textContent = 'Live demo online';
-        return;
-      }
-      throw new Error('HTTP ' + res.status);
+      res = await fetch('https://reqly-eventflow-collector.onrender.com/v1/ready', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     } catch {
       el.classList.add('down');
       text.textContent = 'Live demo status unknown — it may be waking up';
+      return;
+    }
+    const body = res.ok ? await res.json().catch(() => null) : null;
+    if (body && body.status === 'ready') {
+      el.classList.add('up');
+      text.textContent = 'All Systems Functional';
+    } else {
+      el.classList.add('down');
+      text.textContent = 'System Degraded';
     }
   })();
 

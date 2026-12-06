@@ -29,7 +29,7 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
 
 | Folder | What | Language |
 |---|---|---|
-| `sdk/` | Python SDK, `pip install reqly` | Python 3.9+ |
+| `sdk/` | Python SDK, `pip install reqly` | Python 3.10+ |
 | `sdk-node/` | Node SDK, `npm install reqly-node` | TypeScript, Node 20+ |
 | `collector/` | Ingest, OTLP, metrics API, alerts, SLOs, Ask Reqly, auth | Python, FastAPI |
 | `collector/migrations/` | Schema, applied in order on start-up | SQL |
@@ -83,6 +83,10 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
    # End to end: both SDKs -> a collector process -> TimescaleDB -> the API
    # (collector and SDK installed, Node SDK built with pnpm run build)
    pytest e2e
+
+   # Website: build it (needs Python 3.12), then smoke, layout and accessibility checks
+   cd landing && pnpm install --frozen-lockfile && sh build.sh
+   pnpm exec playwright install chromium && pnpm run test:e2e
    ```
 
    Changed the collector's dependencies in `pyproject.toml`? Recompile its lock, `collector/requirements.txt`, with the `uv pip compile` command at the top of that file; the Docker image installs exactly what it pins, and CI fails when the two disagree.
