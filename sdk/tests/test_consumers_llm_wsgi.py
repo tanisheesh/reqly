@@ -2,20 +2,14 @@
 
 import hashlib
 import hmac
-import time
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from support import shipped_events
 
 import reqly
 from reqly.core.request_context import LLMUsage
-
-
-def _events(client, batches):
-    client._buffer.flush()
-    time.sleep(0.1)
-    return [e for b in batches for e in b["events"]]
 
 
 def _hash(value, salt="s3cret"):
@@ -42,7 +36,7 @@ def test_consumer_header_is_hashed_with_the_salt(fake_collector):
     http = TestClient(app)
     http.get("/items/1", headers={"X-API-Key": "key_live_abc"})
     http.get("/items/2")  # no header: no consumer
-    events = _events(client, batches)
+    events = shipped_events(client, batches)
     assert [e["consumer_id"] for e in events] == [_hash("key_live_abc"), None]
     assert "key_live_abc" not in str(events)
     client.shutdown()
@@ -60,7 +54,7 @@ def test_consumer_callable_and_unhashed_ids(fake_collector):
     client = reqly.instrument(app, service_name="s", collector_url=url, flush_interval_seconds=999,
                               consumer=tenant, hash_consumer=False)
     TestClient(app).get("/items/1", headers={"X-Tenant": "acme"})
-    assert [e["consumer_id"] for e in _events(client, batches)] == ["acme"]
+    assert [e["consumer_id"] for e in shipped_events(client, batches)] == ["acme"]
     client.shutdown()
 
 
@@ -74,7 +68,7 @@ def test_failing_consumer_callable_costs_only_the_consumer(fake_collector):
     client = reqly.instrument(app, service_name="s", collector_url=url, flush_interval_seconds=999,
                               consumer=broken, consumer_salt="x")
     assert TestClient(app).get("/items/1").status_code == 200
-    events = _events(client, batches)
+    events = shipped_events(client, batches)
     assert len(events) == 1 and events[0]["consumer_id"] is None
     assert client.stats()["disabled"] is False
     client.shutdown()
@@ -87,7 +81,7 @@ def test_consumer_env_vars(fake_collector, monkeypatch):
     app = _fastapi_app()
     client = reqly.instrument(app, service_name="s", collector_url=url, flush_interval_seconds=999)
     TestClient(app).get("/items/1", headers={"Authorization": "Bearer t0k"})
-    assert [e["consumer_id"] for e in _events(client, batches)] == [_hash("Bearer t0k")]
+    assert [e["consumer_id"] for e in shipped_events(client, batches)] == [_hash("Bearer t0k")]
     client.shutdown()
 
 
@@ -124,7 +118,7 @@ def test_llm_usage_from_async_and_sync_endpoints(fake_collector):
     http.post("/summarize")
     http.post("/agent")
     http.get("/plain")
-    events = {e["route"]: e for e in _events(client, batches)}
+    events = {e["route"]: e for e in shipped_events(client, batches)}
     assert (events["/chat"]["llm_model"], events["/chat"]["llm_input_tokens"], events["/chat"]["llm_output_tokens"]) == ("gpt-4o-mini", 200, 50)
     assert (events["/summarize"]["llm_model"], events["/summarize"]["llm_input_tokens"]) == ("claude-haiku", 900)
     assert events["/plain"]["llm_model"] is None and events["/plain"]["llm_input_tokens"] is None
@@ -182,7 +176,7 @@ def test_flask_consumer_and_llm(fake_collector):
     client = reqly.instrument(app, service_name="f", collector_url=url, flush_interval_seconds=999,
                               consumer_header="X-API-Key", consumer_salt="s3cret")
     app.test_client().post("/ask", headers={"X-API-Key": "k1"})
-    [event] = _events(client, batches)
+    [event] = shipped_events(client, batches)
     assert event["consumer_id"] == _hash("k1")
     assert (event["llm_model"], event["llm_input_tokens"], event["llm_output_tokens"]) == ("gpt-4o", 50, 10)
     client.shutdown()
@@ -219,7 +213,7 @@ def test_instrument_wsgi(fake_collector):
     with pytest.raises(RuntimeError):
         http.get("/boom")
 
-    events = _events(app.client, batches)
+    events = shipped_events(app.client, batches)
     by_status = {e["status_code"]: e for e in events}
     ok = by_status[200]
     assert ok["route"] == "/users/{id}" and ok["response_bytes"] == 11
@@ -251,7 +245,7 @@ def test_instrument_asgi(fake_collector):
     from starlette.testclient import TestClient as ASGIClient
 
     ASGIClient(app).post("/things")
-    [event] = _events(app.client, batches)
+    [event] = shipped_events(app.client, batches)
     assert (event["route"], event["status_code"], event["response_bytes"]) == ("/things", 201, 7)
     app.client.shutdown()
 
@@ -271,6 +265,6 @@ def test_a_failing_route_resolver_never_reaches_the_app(fake_collector):
     from starlette.testclient import TestClient as ASGIClient
 
     assert ASGIClient(app).get("/x").text == "ok"
-    [event] = _events(app.client, batches)
+    [event] = shipped_events(app.client, batches)
     assert event["route"] == "__unmatched__"  # recorded, without a route
     app.client.shutdown()
