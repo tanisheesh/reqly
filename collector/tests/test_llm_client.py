@@ -9,7 +9,7 @@ import httpx
 import pytest
 from openai import AsyncOpenAI
 
-from app import config
+from app import env as app_env
 from app.insights import llm_report
 
 _LLM_VARS = ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "GROQ_API_KEY", "GROQ_MODEL")
@@ -23,26 +23,26 @@ def env(monkeypatch):
 
 
 def test_nothing_set_means_no_llm(env):
-    assert config._llm_from_env()[0] is None
+    assert app_env.llm_from_env()[0] is None
 
 
 def test_groq_key_alone_keeps_working(env):
     env.setenv("GROQ_API_KEY", "gsk")
     env.setenv("GROQ_MODEL", "llama-x")
-    assert config._llm_from_env() == (config.GROQ_BASE_URL, "gsk", "llama-x")
+    assert app_env.llm_from_env() == (app_env.GROQ_BASE_URL, "gsk", "llama-x")
 
 
 def test_llm_api_key_alone_means_openai(env):
     env.setenv("LLM_API_KEY", "sk")
     env.setenv("LLM_MODEL", "gpt-4.1-mini")
-    assert config._llm_from_env() == (config.OPENAI_BASE_URL, "sk", "gpt-4.1-mini")
+    assert app_env.llm_from_env() == (app_env.OPENAI_BASE_URL, "sk", "gpt-4.1-mini")
 
 
 def test_a_local_server_needs_no_key_and_never_gets_the_groq_key(env):
     env.setenv("LLM_BASE_URL", "http://localhost:11434/v1/")
     env.setenv("LLM_MODEL", "qwen3:8b")
     env.setenv("GROQ_API_KEY", "gsk")
-    assert config._llm_from_env() == ("http://localhost:11434/v1", None, "qwen3:8b")
+    assert app_env.llm_from_env() == ("http://localhost:11434/v1", None, "qwen3:8b")
 
 
 def test_report_goes_through_the_chat_completions_api(monkeypatch):

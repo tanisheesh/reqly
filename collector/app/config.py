@@ -3,85 +3,17 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+
+from .env import (
+    database_url_from_env,
+    env_flag,
+    https_or_local,
+    llm_from_env,
+    positive_or_none,
+    status_codes,
+)
 
 _logger = logging.getLogger("reqly.collector")
-
-
-def _https_or_local(url: str) -> bool:
-    parts = urlsplit(url)
-    return parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1", "::1"))
-
-
-def _env_flag(name: str, default: bool) -> bool:
-    raw = os.environ.get(name)
-    if raw is None or raw.strip() == "":
-        return default
-    return raw.strip().lower() in ("1", "true", "yes", "on")
-
-
-def _positive_or_none(raw: str) -> float | None:
-    try:
-        value = float(raw)
-    except ValueError:
-        _logger.warning("ignoring non-numeric value %r, using the default", raw)
-        return 1.0
-    return value if value > 0 else None
-
-
-def _status_codes(raw: str) -> tuple[int, ...]:
-    codes = []
-    for part in raw.split(","):
-        part = part.strip()
-        if part.isdigit() and 400 <= int(part) <= 499:
-            codes.append(int(part))
-        elif part:
-            _logger.warning("ignoring %r in CLIENT_ERROR_ALERT_STATUSES (4xx codes only)", part)
-    return tuple(codes)
-
-
-def _database_url() -> str:
-    """DATABASE_URL, else one built from the libpq variables (PGHOST, PGPORT,
-    PGUSER, PGPASSWORD, PGDATABASE) that platform templates hand out, else
-    the local default."""
-    url = os.environ.get("DATABASE_URL")
-    if url:
-        return url
-    host = os.environ.get("PGHOST")
-    if not host:
-        return "postgresql://reqly:localdev@localhost:5432/reqly"
-    from urllib.parse import quote
-
-    user = quote(os.environ.get("PGUSER", "reqly"), safe="")
-    password = os.environ.get("PGPASSWORD")
-    auth = f"{user}:{quote(password, safe='')}" if password else user
-    query = f"?sslmode={os.environ['PGSSLMODE']}" if os.environ.get("PGSSLMODE") else ""
-    return f"postgresql://{auth}@{host}:{os.environ.get('PGPORT', '5432')}/{quote(os.environ.get('PGDATABASE', 'reqly'), safe='')}{query}"
-
-
-GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-OPENAI_BASE_URL = "https://api.openai.com/v1"
-_DEFAULT_LLM_MODEL = "openai/gpt-oss-120b"
-
-
-def _llm_from_env() -> tuple[str | None, str | None, str]:
-    """(base_url, api_key, model) of the OpenAI-compatible LLM; base_url is
-    None when none is configured. LLM_BASE_URL picks any provider (Ollama
-    needs no key); LLM_API_KEY alone means OpenAI; GROQ_API_KEY alone means
-    Groq, as before 0.13. The Groq key only ever goes to Groq."""
-    base_url = os.environ.get("LLM_BASE_URL") or None
-    api_key = os.environ.get("LLM_API_KEY") or None
-    groq_key = os.environ.get("GROQ_API_KEY") or None
-    if base_url is None and api_key:
-        base_url = OPENAI_BASE_URL
-    elif base_url is None and groq_key:
-        base_url, api_key = GROQ_BASE_URL, groq_key
-    model = os.environ.get("LLM_MODEL") or os.environ.get("GROQ_MODEL") or None
-    if model is None:
-        if base_url and base_url.rstrip("/") != GROQ_BASE_URL:
-            _logger.warning("LLM_MODEL is not set; using %r, which %s may not serve", _DEFAULT_LLM_MODEL, base_url)
-        model = _DEFAULT_LLM_MODEL
-    return (base_url.rstrip("/") if base_url else None), api_key, model
 
 
 @dataclass(frozen=True)
@@ -156,7 +88,7 @@ class Settings:
         # set, the dashboard needs a sign-in and no other origin may call the
         # API. Demo mode (docker-compose, the load generator) brings back the
         # public demo-key / demo-read-key, PUBLIC_DASHBOARD=true and CORS "*".
-        demo_mode = _env_flag("REQLY_DEMO_MODE", False)
+        demo_mode = env_flag("REQLY_DEMO_MODE", False)
         # Empty when unset outside demo mode: the collector refuses to start
         # (main.py) and no key can match an empty one.
         ingest_key = os.environ.get("REQLY_INGEST_KEY") or ("demo-key" if demo_mode else "")
@@ -179,10 +111,10 @@ class Settings:
 
         cors_raw = os.environ.get("CORS_ORIGINS", "*" if demo_mode else "")
         cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
-        llm_base_url, llm_api_key, llm_model = _llm_from_env()
+        llm_base_url, llm_api_key, llm_model = llm_from_env()
 
         return cls(
-            database_url=_database_url(),
+            database_url=database_url_from_env(),
             ingest_key=ingest_key,
             read_key=read_key,
             llm_base_url=llm_base_url,
@@ -202,13 +134,13 @@ class Settings:
             rate_limit_env_key_per_minute=int(os.environ.get("RATE_LIMIT_ENV_KEY_PER_MINUTE", "6000")),
             rate_limit_ingest_per_ip_per_minute=int(os.environ.get("RATE_LIMIT_INGEST_PER_IP_PER_MINUTE", "6000")),
             # false turns off the weekly insights report.
-            insights_scheduler_enabled=_env_flag("INSIGHTS_SCHEDULER_ENABLED", True),
+            insights_scheduler_enabled=env_flag("INSIGHTS_SCHEDULER_ENABLED", True),
             late_data_refresh_seconds=float(os.environ.get("LATE_DATA_REFRESH_SECONDS", "60")),
             # OTLP/gRPC receiver; 0 (the default outside the Docker image) leaves it off.
             otlp_grpc_port=int(os.environ.get("OTLP_GRPC_PORT") or "0"),
             # Hourly anomaly alerts. The check always runs (open alerts show on
             # the dashboard); notifications only go to channels that are set.
-            alerts_enabled=_env_flag("ALERTS_ENABLED", True),
+            alerts_enabled=env_flag("ALERTS_ENABLED", True),
             alert_slack_webhook_url=os.environ.get("ALERT_SLACK_WEBHOOK_URL") or None,
             alert_discord_webhook_url=os.environ.get("ALERT_DISCORD_WEBHOOK_URL") or None,
             alert_webhook_url=os.environ.get("ALERT_WEBHOOK_URL") or None,
@@ -226,14 +158,14 @@ class Settings:
             smtp_port=int(os.environ.get("SMTP_PORT", "587")),
             smtp_username=os.environ.get("SMTP_USERNAME") or None,
             smtp_password=os.environ.get("SMTP_PASSWORD") or None,
-            smtp_starttls=_env_flag("SMTP_STARTTLS", True),
+            smtp_starttls=env_flag("SMTP_STARTTLS", True),
             resend_api_key=os.environ.get("RESEND_API_KEY") or None,
             alert_renotify_hours=float(os.environ.get("ALERT_RENOTIFY_HOURS", "6")),
             # LLM cost alerts: the smallest extra spend per route-hour, in USD,
             # worth an alert. 0 or negative turns them off.
-            llm_cost_alert_min_usd=_positive_or_none(os.environ.get("LLM_COST_ALERT_MIN_USD", "1.0")),
+            llm_cost_alert_min_usd=positive_or_none(os.environ.get("LLM_COST_ALERT_MIN_USD", "1.0")),
             # 4xx status codes whose spikes open alerts; empty turns them off.
-            client_error_alert_statuses=_status_codes(os.environ.get("CLIENT_ERROR_ALERT_STATUSES", "401,403,422,429")),
+            client_error_alert_statuses=status_codes(os.environ.get("CLIENT_ERROR_ALERT_STATUSES", "401,403,422,429")),
             # Trace ids are kept for 4xx/5xx responses and requests at least
             # this slow; the template turns one into a link in alerts, e.g.
             # https://grafana.example.com/explore?...{trace_id}...
@@ -249,7 +181,7 @@ class Settings:
             # true: the read key (public in the dashboard bundle) can read
             # everything -- a public demo. false: reading needs a signed-in
             # user (the read key is refused).
-            public_dashboard=_env_flag("PUBLIC_DASHBOARD", demo_mode),
+            public_dashboard=env_flag("PUBLIC_DASHBOARD", demo_mode),
             # First admin, created at start-up when there are no users yet.
             admin_username=os.environ.get("REQLY_ADMIN_USERNAME") or "admin",
             admin_password=os.environ.get("REQLY_ADMIN_PASSWORD") or None,
@@ -268,13 +200,13 @@ class Settings:
             ],
             # true: a first sign-in creates a member (who reads nothing until
             # added to a project). false: only users an admin created can sign in.
-            oidc_auto_create=_env_flag("OIDC_AUTO_CREATE", False),
+            oidc_auto_create=env_flag("OIDC_AUTO_CREATE", False),
             oidc_name=os.environ.get("OIDC_NAME") or "single sign-on",
             # "json": one JSON object per log line; anything else: plain text.
             log_format=(os.environ.get("LOG_FORMAT") or "text").strip().lower(),
             # Prometheus metrics at /metrics; with METRICS_TOKEN set, scrapes
             # need "Authorization: Bearer <token>".
-            metrics_enabled=_env_flag("METRICS_ENABLED", True),
+            metrics_enabled=env_flag("METRICS_ENABLED", True),
             metrics_token=os.environ.get("METRICS_TOKEN") or None,
             demo_mode=demo_mode,
             # All-in-one: serve the built dashboard from this directory.
@@ -292,7 +224,7 @@ class Settings:
         problems = [f"{name} must be set with OIDC_ISSUER" for name, value in (
             ("OIDC_CLIENT_ID", self.oidc_client_id), ("OIDC_REDIRECT_URL", self.oidc_redirect_url)) if not value]
         for name, url in (("OIDC_ISSUER", self.oidc_issuer), ("OIDC_REDIRECT_URL", self.oidc_redirect_url)):
-            if url and not _https_or_local(url):
+            if url and not https_or_local(url):
                 problems.append(f"{name} must be an https:// URL (http:// only for localhost)")
         return problems
 
