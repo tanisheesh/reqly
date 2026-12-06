@@ -11,9 +11,12 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 
 from .config import settings
+from .security_headers import DASHBOARD_CSP
 
 # Paths that belong to the API: an unknown one is a 404, not the dashboard.
 _API_PREFIXES = ("v1/", "otlp/", "metrics", "docs", "redoc", "openapi.json", "mcp")
+# A private monitoring UI: locked down, and kept out of search results.
+_PAGE_HEADERS = {"Content-Security-Policy": DASHBOARD_CSP, "X-Robots-Tag": "noindex, nofollow"}
 
 
 def _config_js() -> str:
@@ -43,6 +46,6 @@ def mount_dashboard(app: FastAPI, directory: str) -> None:
         if path and target.is_file() and target.is_relative_to(root):
             # Vite fingerprints everything under assets/, so it never changes.
             cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
-            return FileResponse(target, headers={"Cache-Control": cache})
+            return FileResponse(target, headers={"Cache-Control": cache, **_PAGE_HEADERS})
         # Client-side routes (and the root) get the app shell.
-        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        return FileResponse(index, headers={"Cache-Control": "no-cache", **_PAGE_HEADERS})

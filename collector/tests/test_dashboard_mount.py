@@ -36,6 +36,14 @@ def test_files_the_app_shell_and_the_api(site):
     assert site.get("/metrics-ish").status_code == 404
 
 
+def test_dashboard_pages_are_locked_down_and_not_indexed(site):
+    for path in ("/", "/settings", "/assets/app-1a2b.js"):
+        res = site.get(path)
+        csp = res.headers["content-security-policy"]
+        assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp and "connect-src 'self'" in csp
+        assert res.headers["x-robots-tag"] == "noindex, nofollow"
+
+
 def test_no_way_out_of_the_directory(site):
     for path in ("/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt"):
         assert "nope" not in site.get(path).text

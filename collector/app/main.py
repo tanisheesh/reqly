@@ -35,6 +35,7 @@ from .routers import (
     slos,
     usage,
 )
+from .security_headers import SecurityHeadersMiddleware
 from .users.accounts import bootstrap_admin
 
 configure_logging(settings.log_format)
@@ -121,6 +122,8 @@ app.add_middleware(
 )
 # Outside the others, so it also counts what they answer themselves (413, CORS).
 app.add_middleware(MetricsMiddleware)
+# Outermost: every response, a 413 or a CORS preflight included, gets the baseline headers.
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(auth.router, tags=["Auth"])
 app.include_router(ingest.router, tags=["Ingest"])
