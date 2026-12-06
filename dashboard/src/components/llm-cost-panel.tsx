@@ -4,6 +4,8 @@ import { useLlmUsage } from "../hooks/use-metrics";
 import { Card } from "./card";
 import { WindowTabs } from "./window-tabs";
 import { formatUsd as usd } from "../format";
+import { isNotFound } from "../error-text";
+import { PanelError } from "./panel-states";
 
 const ROWS = 8;
 
@@ -13,12 +15,15 @@ function compact(n: number) {
 
 export function LlmCostPanel({ serviceName }: { serviceName: string }) {
   const [range, setRange] = useState<UsageWindow>("7d");
-  const { data, isError } = useLlmUsage(serviceName, range);
+  const { data, error, refetch } = useLlmUsage(serviceName, range);
   // Hidden until the app records LLM usage (reqly.record_llm_usage).
   const [seen, setSeen] = useState(false);
   const hasData = !!data && data.totals.llm_requests > 0;
   if (hasData && !seen) setSeen(true);
-  if (isError || (!hasData && !seen)) return null;
+  if (error && !isNotFound(error)) {
+    return <PanelError title="LLM cost by route" error={error} onRetry={() => void refetch()} />;
+  }
+  if (!hasData && !seen) return null;
 
   const maxCost = Math.max(...(data?.routes.map((r) => r.cost_usd) ?? [0]), 0);
 

@@ -4,19 +4,24 @@ import { formatMs, formatPercent } from "../format";
 import { useConsumers } from "../hooks/use-metrics";
 import { Card } from "./card";
 import { WindowTabs } from "./window-tabs";
+import { isNotFound } from "../error-text";
+import { PanelError } from "./panel-states";
 
 const ROWS = 8;
 const ERROR_THRESHOLD = 0.05;
 
 export function ConsumersPanel({ serviceName }: { serviceName: string }) {
   const [range, setRange] = useState<UsageWindow>("7d");
-  const { data, isError } = useConsumers(serviceName, range);
+  const { data, error, refetch } = useConsumers(serviceName, range);
   // Opt-in: hidden until the SDK sends consumer ids (consumer_header / consumer=).
   // A window without consumers keeps the card once it has been shown.
   const [seen, setSeen] = useState(false);
   const hasData = !!data && data.requests_with_consumer > 0;
   if (hasData && !seen) setSeen(true);
-  if (isError || (!hasData && !seen)) return null;
+  if (error && !isNotFound(error)) {
+    return <PanelError title="Top consumers" error={error} onRetry={() => void refetch()} />;
+  }
+  if (!hasData && !seen) return null;
 
   return (
     <Card title="Top consumers" action={<WindowTabs value={range} onChange={setRange} />}>

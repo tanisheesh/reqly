@@ -3,11 +3,16 @@ import { useAlerts } from "../hooks/use-metrics";
 import { AlertActions } from "./alert-actions";
 import { TraceLinks } from "./trace-links";
 import { formatMs, formatPercent, formatUsd } from "../format";
+import { isNotFound } from "../error-text";
+import { PanelError } from "./panel-states";
 
 export function AlertsBanner({ serviceName }: { serviceName: string }) {
-  const { data } = useAlerts(serviceName);
+  const { data, error, refetch } = useAlerts(serviceName);
   const alerts = data?.alerts ?? [];
-  if (alerts.length === 0) return null;
+  if (error && !isNotFound(error)) {
+    return <PanelError title="Open alerts" error={error} onRetry={() => void refetch()} />;
+  }
+  if (alerts.length === 0) return null; // nothing open: no banner
 
   return (
     <div className="rounded-xl border border-red-500/25 bg-red-500/[0.06] px-5 py-4">

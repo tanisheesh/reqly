@@ -1,6 +1,8 @@
 import { Slo } from "../api/client";
 import { useSlos } from "../hooks/use-metrics";
 import { Card } from "./card";
+import { isNotFound } from "../error-text";
+import { PanelError } from "./panel-states";
 
 const STATE_STYLE: Record<string, { label: string; cls: string }> = {
   ok: { label: "on track", cls: "bg-emerald-500/10 text-emerald-400 ring-emerald-500/20" },
@@ -30,9 +32,13 @@ function BudgetBar({ remaining }: { remaining: number | null }) {
 }
 
 export function SloPanel({ serviceName }: { serviceName: string }) {
-  const { data, isError } = useSlos(serviceName);
+  const { data, error, refetch } = useSlos(serviceName);
   const slos = data?.slos ?? [];
-  if (isError || slos.length === 0) return null; // SLOs are opt-in; no empty card
+  if (error && !isNotFound(error)) {
+    return <PanelError title="SLOs & error budgets" error={error} onRetry={() => void refetch()} />;
+  }
+  // SLOs are opt-in (PUT /v1/slos): no card until one exists, or while loading.
+  if (slos.length === 0) return null;
 
   return (
     <Card title="SLOs & error budgets">

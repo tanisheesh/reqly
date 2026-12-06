@@ -1,22 +1,25 @@
 import { useReleases } from "../hooks/use-metrics";
 import { Card } from "./card";
 import { formatMs, formatPercent } from "../format";
+import { isNotFound } from "../error-text";
+import { ErrorLine, PanelSkeleton } from "./panel-states";
 
 const ERROR_THRESHOLD_RAW = 0.05; // keep in sync with TopRoutesTable / ErrorRateChart
 
 export function ReleasesTable({ serviceName }: { serviceName: string }) {
-  const { data, isLoading, isError } = useReleases(serviceName);
+  const { data, isLoading, isError, error, refetch } = useReleases(serviceName);
   const releases = data?.releases ?? [];
 
   return (
     <Card title="Releases">
-      {isLoading && <div className="h-16 animate-pulse rounded bg-slate-800/60" />}
+      {isLoading && <PanelSkeleton />}
 
-      {isError && (
+      {isError && isNotFound(error) && (
         <p className="text-xs text-slate-500">
           Release data needs collector 0.3 or later.
         </p>
       )}
+      {isError && !isNotFound(error) && <ErrorLine error={error} onRetry={() => void refetch()} />}
 
       {!isLoading && !isError && releases.length === 0 && (
         <p className="py-6 text-center text-xs leading-relaxed text-slate-600">

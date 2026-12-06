@@ -1,7 +1,13 @@
 import { FormEvent, useState } from "react";
-import { AskStep, HttpError } from "../api/client";
+import { AskStep } from "../api/client";
+import { describeError } from "../error-text";
 import { useAsk } from "../hooks/use-insights";
 import { Card } from "./card";
+
+const ASK_HINTS = {
+  503: "Ask Reqly isn't enabled on this collector: it needs an LLM (GROQ_API_KEY or LLM_BASE_URL).",
+  429: "Rate limited: questions are capped at 5 per minute. Try again shortly.",
+};
 
 const SUGGESTIONS = [
   "Why did errors go up in the last 24 hours?",
@@ -9,16 +15,6 @@ const SUGGESTIONS = [
   "Which route is slowest this week, and is it getting worse?",
   "Are we on track for our SLOs?",
 ];
-
-function describeError(error: unknown): string {
-  if (error instanceof HttpError) {
-    if (error.status === 401) return "The collector rejected the dashboard's read key (401). Check VITE_READ_KEY.";
-    if (error.status === 503) return "Ask Reqly isn't enabled on this collector — it needs an LLM (GROQ_API_KEY or LLM_BASE_URL).";
-    if (error.status === 429) return `Rate limited: ${error.message}. Questions are capped at 5 per minute.`;
-    return error.message;
-  }
-  return error instanceof Error ? error.message : "Unexpected error.";
-}
 
 // Models sometimes emphasise with **bold** despite being asked for plain
 // text; show it as bold instead of literal asterisks (no HTML injection).
@@ -111,7 +107,7 @@ export function AskPanel({ serviceName }: { serviceName: string }) {
 
       {ask.isError && (
         <p className="mt-3 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
-          {describeError(ask.error)}
+          {describeError(ask.error, ASK_HINTS)}
         </p>
       )}
 

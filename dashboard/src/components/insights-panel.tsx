@@ -2,17 +2,11 @@ import { useState } from "react";
 import { useGenerateInsight, useLatestInsight } from "../hooks/use-insights";
 import { Card } from "./card";
 import { formatMs, formatPercent } from "../format";
-import { HttpError, ReleaseContext } from "../api/client";
+import { ReleaseContext } from "../api/client";
+import { describeError, isNotFound } from "../error-text";
+import { ErrorLine } from "./panel-states";
 
-function describeError(error: unknown): string {
-  if (error instanceof HttpError && error.status === 401) {
-    return "The collector rejected the dashboard's read key (401). Check VITE_READ_KEY.";
-  }
-  if (error instanceof HttpError && error.status === 429) {
-    return "Rate limited — report generation is capped at 5 per minute. Try again shortly.";
-  }
-  return error instanceof Error ? error.message : "Unexpected error.";
-}
+const INSIGHT_HINTS = { 429: "Rate limited: report generation is capped at 5 per minute. Try again shortly." };
 
 function ReleaseCell({ context }: { context?: ReleaseContext | null }) {
   if (!context) return <span className="text-slate-600">—</span>;
@@ -40,8 +34,8 @@ function ReleaseCell({ context }: { context?: ReleaseContext | null }) {
 }
 
 export function InsightsPanel({ serviceName }: { serviceName: string }) {
-  const { data, isLoading, isError, error } = useLatestInsight(serviceName);
-  const noReportYet = error instanceof HttpError && error.status === 404;
+  const { data, isLoading, isError, error, refetch } = useLatestInsight(serviceName);
+  const noReportYet = isNotFound(error);
   const generate = useGenerateInsight(serviceName);
   const [showData, setShowData] = useState(false);
 
@@ -74,15 +68,11 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
 
       {generate.isError && (
         <p className="mb-3 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
-          Couldn't generate a report: {describeError(generate.error)}
+          Couldn't generate a report: {describeError(generate.error, INSIGHT_HINTS)}
         </p>
       )}
 
-      {isError && !isLoading && !noReportYet && (
-        <p className="rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-400">
-          Couldn't load the latest report: {describeError(error)}
-        </p>
-      )}
+      {isError && !isLoading && !noReportYet && <ErrorLine error={error} onRetry={() => void refetch()} />}
 
       {noReportYet && !isLoading && (
         <div className="rounded-lg border border-dashed border-slate-800 py-8 text-center">

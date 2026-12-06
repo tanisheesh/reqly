@@ -3,6 +3,8 @@ import { DriftReport } from "../api/client";
 import { formatPercent } from "../format";
 import { useApiDrift } from "../hooks/use-metrics";
 import { Card } from "./card";
+import { isNotFound } from "../error-text";
+import { PanelError } from "./panel-states";
 
 const PREVIEW_ROWS = 6;
 type Tab = "undocumented" | "deprecated" | "dead";
@@ -87,10 +89,13 @@ function Empty({ text }: { text: string }) {
 }
 
 export function ApiSurfacePanel({ serviceName }: { serviceName: string }) {
-  const { data: report, isError } = useApiDrift(serviceName);
+  const { data: report, error, refetch } = useApiDrift(serviceName);
   const [tab, setTab] = useState<Tab>("undocumented");
   const [all, setAll] = useState(false);
-  if (isError || !report) return null; // opt-in: hidden until a spec is uploaded
+  if (error && !isNotFound(error)) {
+    return <PanelError title="API surface vs traffic" error={error} onRetry={() => void refetch()} />;
+  }
+  if (!report) return null; // opt-in: hidden until a spec is uploaded (a 404), or while loading
 
   const counts: Record<Tab, number> = {
     undocumented: report.undocumented.length,
