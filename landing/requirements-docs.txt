@@ -1,4 +1,5 @@
 # Docs site (landing/mkdocs.yml). Pinned so Vercel builds are reproducible.
-mkdocs==1.6.1
-mkdocs-material==9.7.7
-pymdown-extensions==12.1
+# Zensical, which the Material for MkDocs team now develops in its place,
+# builds the same site from mkdocs.yml.
+zensical==0.1.5
+pymdown-extensions==13.1.2

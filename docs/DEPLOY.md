@@ -13,7 +13,7 @@ For local development, see [SETUP.md](SETUP.md). Command-by-command AWS steps (E
 | Collector | Render web service | FastAPI on uvicorn, port 8000. Applies migrations on start-up. Run **one** instance: rate limits, the Ask budget and caches are per process (scheduled jobs are claimed in the database, so a second instance doesn't repeat them) |
 | Dashboard | Render | React SPA built with `VITE_COLLECTOR_URL` / `VITE_READ_KEY` |
 | Database | AWS EC2 t3.micro | `timescale/timescaledb-ha:pg18` in Docker (includes the Toolkit), TLS with a self-signed certificate, set up by `infra/ec2-userdata.sh` |
-| Website and docs | Vercel | `landing/build.sh` puts `landing/index.html` at `/` and builds the MkDocs site from `landing/docs/` into `/docs/`. The project's root directory is `landing/`, so nothing else in the repo is served |
+| Website and docs | Vercel | `landing/build.sh` puts `landing/index.html` at `/` and builds the docs site from `landing/docs/` into `/docs/` with Zensical. The project's root directory is `landing/`, so nothing else in the repo is served |
 | Packages | PyPI, npm, GHCR | `reqly`, `reqly-node`, `ghcr.io/tanisheesh/reqly-collector`, `reqly-dashboard`, the all-in-one `reqly`, and the Helm chart (see section 6) |
 | DNS | GoDaddy | `reqly.tanisheesh.in` → CNAME to Vercel |
 
@@ -98,7 +98,7 @@ Images are built for linux/amd64 and arm64. Pin a version instead of `latest`.
 
 1. [vercel.com/new](https://vercel.com/new) → import `tanisheesh/reqly`
 2. Framework preset: **Other** · Root directory: `landing`
-3. Deploy. `landing/vercel.json` runs `build.sh` (landing page plus the MkDocs docs site, output in `public/`), sets security headers, and skips builds for commits that don't touch `landing/`
+3. Deploy. `landing/vercel.json` runs `build.sh` (landing page plus the docs site, output in `public/`), sets security headers, and skips builds for commits that don't touch `landing/`
 
 ---
 

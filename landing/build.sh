@@ -12,4 +12,5 @@ echo "Using $PY ($("$PY" --version 2>&1))"
 
 # The docs tools go into /tmp, not the project; no virtualenv needed.
 "$PY" -m pip install --quiet --disable-pip-version-check --target /tmp/reqly-docs-deps -r requirements-docs.txt
-PYTHONPATH=/tmp/reqly-docs-deps "$PY" -m mkdocs build --strict --site-dir public/docs
+# site_dir in mkdocs.yml is public/docs
+PYTHONPATH=/tmp/reqly-docs-deps "$PY" -m zensical build --strict --clean -f mkdocs.yml
