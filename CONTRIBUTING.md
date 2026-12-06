@@ -65,7 +65,7 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
    # Python SDK
    cd sdk && pip install -e ".[dev]" && pytest
 
-   # Node SDK
+   # Node SDK (pnpm: `corepack enable pnpm` once, or `npm install -g pnpm`)
    cd sdk-node && pnpm install --frozen-lockfile && pnpm test
 
    # Collector (DB tests run when TimescaleDB is reachable)

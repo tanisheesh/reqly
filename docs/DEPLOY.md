@@ -121,7 +121,7 @@ Automatic. On start-up the collector runs every file in `collector/migrations/` 
 
 Manual fallback: add the domain in the Vercel project, then create a GoDaddy CNAME `reqly` → `cname.vercel-dns.com`. HTTPS certificates are issued automatically once DNS resolves (2–10 min). The collector and dashboard use their `onrender.com` addresses.
 
-After a deploy that changes pages, submit the sitemap to IndexNow, Bing and Google Search Console (pushes to `main` ping IndexNow and Bing on their own through `seo-ping.yml`):
+After a deploy that changes pages, submit the sitemap to IndexNow, Bing and Google Search Console with [setup-toolkit](https://github.com/tanisheesh/setup-toolkit)'s script, from the toolkit's folder with its `.env` loaded (each successful Production deploy also pings IndexNow and Bing on its own through `seo-ping.yml`):
 
 ```powershell
 .\scripts\setup-search-indexing.ps1 -SiteUrl "https://reqly.tanisheesh.in"

@@ -1258,7 +1258,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
   const y = new Date().getFullYear();
   document.querySelectorAll('.year').forEach(el => { el.textContent = y; });
 
-  /* ── live demo status: the demo collector's liveness endpoint (free tier, may be asleep) ── */
+  /* ── live demo status: the demo collector's liveness endpoint (free tier, may be asleep); liveness only, not the database ── */
   (async () => {
     const el = document.getElementById('demo-status');
     if (!el) return;
@@ -1268,13 +1268,13 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
       const body = res.ok ? await res.json() : null;
       if (body && body.status === 'ok') {
         el.classList.add('up');
-        text.textContent = 'All Systems Functional';
+        text.textContent = 'Live demo online';
         return;
       }
       throw new Error('HTTP ' + res.status);
     } catch {
       el.classList.add('down');
-      text.textContent = 'Live demo waking up — try again shortly';
+      text.textContent = 'Live demo status unknown — it may be waking up';
     }
   })();
 

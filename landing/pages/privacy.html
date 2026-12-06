@@ -30,7 +30,8 @@
 
     <h2>Self-hosted Reqly</h2>
     <ul>
-      <li>The collector, dashboard and SDKs send data only to the collector <em>you</em> configure. There is no telemetry, usage reporting or "phone home" to the Reqly project.</li>
+      <li>The SDKs send monitoring data only to the collector <em>you</em> configure. There is no telemetry, usage reporting or "phone home" to the Reqly project.</li>
+      <li>If you configure <a href="/docs/features/alerts/">alert channels</a> (Slack, Discord, Teams, PagerDuty, Opsgenie, email or webhooks), the collector sends alert details (service, route, error rates, release) to them.</li>
       <li>What is recorded about your API traffic (routes, status codes, latencies, releases, hashed consumer ids, LLM token counts) is described in the <a href="/docs/instrument/python/#what-is-recorded">SDK docs</a>. It is kept under TimescaleDB retention policies in your own database (raw events 14 days, aggregates 90–180 days), which you can change there.</li>
       <li>Ask Reqly and the weekly report send query results to the LLM provider <em>you</em> configure, and only when you turn them on.</li>
     </ul>

@@ -6,7 +6,8 @@
 #
 # Runs on pull_request: GitHub restricts pull_request_target on public repos
 # by default (gh.io/securely-using-pull_request_target). Same-repo PRs get a
-# write token and are labelled; fork PRs get a read-only token and skip it.
+# write token and are labelled; fork and Dependabot PRs get a read-only token,
+# so the job is skipped for them.
 
 name: PR Labeler
 
@@ -21,6 +22,8 @@ permissions:
 
 jobs:
   labeler:
+    # Fork and Dependabot PRs get a read-only token, which can't add labels: skip them.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v7

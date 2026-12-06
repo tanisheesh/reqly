@@ -34,7 +34,7 @@ We aim to conform to **WCAG 2.1 Level AA** across the website, the docs and the 
 
 | Area | Limitation | Planned Mitigation / Workaround |
 |---|---|---|
-| Dashboard charts (latency, error rate, status codes) | Recharts SVG charts can't be read point by point by screen readers | The same numbers are in the tables beside them (top routes, releases); a data-table view per chart is planned |
+| Dashboard charts (latency, error rate, status codes) | Recharts SVG charts can't be read point by point by screen readers | Only partly covered: the top-routes and releases tables give per-route and per-release p95 and error rate, but p50/p99, the values over time and status-code counts are only in the charts until a data-table view per chart lands |
 | Dashboard focus styles | No custom `focus-visible` ring; focus relies on the browser default, which can be faint on the dark theme | Add a high-contrast `focus-visible` style to the dashboard |
 | Dashboard ARIA | Few `aria-*` attributes: icon-only controls and live status changes (alerts loading, Ask Reqly answers) aren't announced | Label icon-only controls and add `aria-live="polite"` regions for async results |
 | Dashboard on small screens | Built for desktop; dense tables need horizontal scrolling below ~`768px` | The website and docs are responsive; the dashboard is a desktop tool |

@@ -21,11 +21,12 @@ npm install reqly-node     # Node.js SDK (Express, Fastify, Hono, Koa, NestJS; r
 
 | Caller | How |
 |---|---|
-| SDKs, OTLP/HTTP, CLI, GitHub Action, scripts | `X-Reqly-Key: <key>` header: the ingest key (`REQLY_INGEST_KEY`), the read key, or a project key (`rqk_…`) with the `ingest`, `read` or `admin` scope |
+| Sending data: SDKs, OTLP/HTTP, proxy logs, deploy markers (CLI, GitHub Action) | `X-Reqly-Key: <key>` header with the ingest key (`REQLY_INGEST_KEY`) or a project key (`rqk_…`) with the `ingest` scope. The read key and read-only keys are refused with `401` |
+| Reading: scripts, dashboards, `/mcp` | `X-Reqly-Key` with the read key (while `PUBLIC_DASHBOARD=true`) or a key with the `read` scope, or a session |
 | OTLP/gRPC | `x-reqly-key` metadata (`OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<key>`) |
 | Dashboard users | `Authorization: Bearer <token>` from `POST /v1/auth/login` (username + password) or OIDC single sign-on |
 
-`401` means an unknown or missing key; `403` a valid key without the right scope or project. See [Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/).
+`401` means an unknown or missing key, and on ingest also a key without the `ingest` scope; `403` means a valid key without the right scope or project for a read or admin endpoint. See [Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/).
 
 ---
 
@@ -85,9 +86,9 @@ curl -X POST https://reqly.example.com/v1/deployments \
 ### Send OpenTelemetry traces
 
 ```bash
-OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector>:4317
-OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<ingest key>
+export OTEL_EXPORTER_OTLP_PROTOCOL="grpc"
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://<collector>:4317"
+export OTEL_EXPORTER_OTLP_HEADERS="x-reqly-key=<ingest key>"
 ```
 
 ---
@@ -96,21 +97,21 @@ OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<ingest key>
 
 - **Ingest rate limit:** 600 requests/min per project key (`RATE_LIMIT_PER_MINUTE`), 6,000 for the shared `REQLY_INGEST_KEY`, under a 6,000/min cap per client IP; `429` when exceeded.
 - **Other limits:** Ask Reqly 5/min per IP plus `ASK_DAILY_LIMIT` per day; generating a weekly report 5/min; sign-in 10/min per IP.
-- **Payloads:** request bodies over 16 MB are refused with `413` (chunked bodies included); gzip bodies are capped at 32 MB decompressed. Batches: ≤ 1,000 events (`/v1/ingest`), ≤ 5,000 log lines (`/v1/ingest/logs`).
+- **Payloads:** request bodies over 16 MB are refused with `413` (chunked bodies included); gzip bodies are capped at 32 MB decompressed. OTLP traces (HTTP and gRPC) are capped at 8 MiB. Batches: ≤ 1,000 events (`/v1/ingest`), ≤ 5,000 log lines (`/v1/ingest/logs`).
 - **Retries:** ingest is deduplicated on `(timestamp, event_id)`, so resending a batch never double-counts.
 
 ---
 
 ## 6. Error Reference
 
-Errors are JSON: `{"detail": "..."}`.
+Errors are JSON: `{"detail": "..."}`, except `429`, which is `{"error": "Rate limit exceeded: ..."}`.
 
 | Code | Meaning | How to Fix |
 |---|---|---|
 | `400` / `415` | A gzip body that doesn't decompress, or an unsupported `Content-Encoding` | Resend as plain JSON |
-| `401` | Missing or unknown key / session | Check `X-Reqly-Key` or sign in again |
+| `401` | Missing or unknown key / session; on ingest, also a key without the `ingest` scope | Check `X-Reqly-Key` (and its scope) or sign in again |
 | `403` | Valid key without the right scope, or a service in another project | Use a key with the right scope for that project |
-| `413` | Body over 16 MB (or 32 MB decompressed) | Send smaller batches |
+| `413` | Body over 16 MB (32 MB decompressed; 8 MiB for OTLP traces) | Send smaller batches |
 | `422` | Invalid batch envelope (e.g. missing `service_name`, > 1,000 events) | Fix the payload; don't retry as is |
 | `429` | Rate limit exceeded | Back off and retry |
 | `408` / `5xx` | Transient: collector restarting, proxy error | Retry with exponential backoff |
@@ -119,7 +120,7 @@ Errors are JSON: `{"detail": "..."}`.
 
 ## 7. Configuration Reference
 
-SDK options; every one can also be set by its environment variable (Node option names in camelCase).
+Python and Node.js SDK options and the environment variables they read. Node uses camelCase names (`serviceName`, `sampleRate`, …) and `flushIntervalMs` in milliseconds. `reqly-node/edge` reads only `REQLY_SERVICE_NAME`, `REQLY_COLLECTOR_URL`, `REQLY_API_KEY`, `REQLY_RELEASE`, `REQLY_ENVIRONMENT` and `REQLY_CONSUMER_SALT`; pass everything else as options ([edge docs](https://reqly.tanisheesh.in/docs/instrument/edge/)).
 
 | Option (Python) | Env Var | Default | Description |
 |---|---|---|---|
@@ -129,7 +130,7 @@ SDK options; every one can also be set by its environment variable (Node option 
 | `release` | `REQLY_RELEASE`, then CI variables | auto-detected | Release the events came from |
 | `environment` | `REQLY_ENVIRONMENT` | none | e.g. `production`, `staging` |
 | `sample_rate` | `REQLY_SAMPLE_RATE` | `1.0` | Share of requests recorded |
-| `flush_interval_seconds` | `REQLY_FLUSH_INTERVAL_SECONDS` | `5.0` | How often batches are sent (a full batch goes at once) |
+| `flush_interval_seconds` (Node: `flushIntervalMs`) | `REQLY_FLUSH_INTERVAL_SECONDS` or `REQLY_FLUSH_INTERVAL_MS` | `5.0` s / `5000` ms | How often batches are sent (a full batch goes at once) |
 | `max_batch_size` | `REQLY_MAX_BATCH_SIZE` | `200` | Events per batch (1–1,000) |
 | `max_queue_size` | `REQLY_MAX_QUEUE_SIZE` | `2000` | Events held in memory; when full, the oldest are dropped and counted |
 | `ignore_routes` | `REQLY_IGNORE_ROUTES` | `/health,/metrics` | Routes never recorded |
