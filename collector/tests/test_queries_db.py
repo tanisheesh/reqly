@@ -48,10 +48,11 @@ async def _refresh_all(pool):
             "SELECT view_name FROM timescaledb_information.continuous_aggregates WHERE NOT materialized_only"
         )}
         for view, _ in await existing_aggregates(conn, include_legacy=True):
-            # Real-time views read the hour in progress from raw rows; refreshing
-            # it (as the policies never do) would hide later events behind the
-            # watermark, so they stop at the start of this hour.
-            end = "date_trunc('hour', now())" if view in real_time else "NULL"
+            # Real-time views read the newest rows raw. Like their policies
+            # (end_offset 1 hour) they stop an hour short of now, so a row a
+            # test adds afterwards never lands behind the watermark, even
+            # when the clock has just crossed an hour.
+            end = "date_trunc('hour', now() - interval '1 hour')" if view in real_time else "NULL"
             await conn.execute(f"CALL refresh_continuous_aggregate('{view}', NULL, {end})")
 
 
