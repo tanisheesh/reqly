@@ -28,6 +28,10 @@ for (const route of ROUTES) {
   test(`${route} renders without errors, overflow or serious a11y violations`, async ({ page }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
+    const serverErrors: string[] = [];
+    page.on("response", (res) => {
+      if (res.status() >= 500) serverErrors.push(`${res.status()} ${res.url()}`);
+    });
     page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
@@ -47,10 +51,22 @@ for (const route of ROUTES) {
       .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`);
     expect(severe).toEqual([]);
 
+    // A CSP violation is logged as a console error, so this also proves the policy fits the page.
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
   });
 }
+
+test("pages send a content security policy: strict on the site, inline scripts only in the docs", async ({ request }) => {
+  const home = (await request.get("/")).headers()["content-security-policy"];
+  expect(home).toContain("script-src 'self';");
+  expect(home).toContain("connect-src 'self' https://reqly-eventflow-collector.onrender.com;");
+  expect(home).toContain("frame-ancestors 'none'");
+  const docs = (await request.get("/docs/")).headers()["content-security-policy"];
+  expect(docs).toContain("script-src 'self' 'unsafe-inline';");
+  expect(docs).toContain("https://fonts.gstatic.com");
+});
 
 test("robots.txt allows crawlers and links the sitemap; sitemap.xml lists the site", async ({ request }) => {
   const robots = await request.get("/robots.txt");
@@ -115,13 +131,15 @@ test("the footer has the year, author, legal and support links", async ({ page }
 const STATUS_TEXT: Record<DemoState, string> = {
   ready: "All Systems Functional",
   degraded: "System Degraded",
-  offline: "Live demo status unknown",
+  offline: "System Degraded",
 };
 
 for (const demo of Object.keys(STATUS_TEXT) as DemoState[]) {
   test(`the footer shows the demo as ${demo} from its readiness check`, async ({ page }) => {
     await stubNetwork(page, demo);
     await page.goto("/");
-    await expect(page.locator("#demo-status")).toContainText(STATUS_TEXT[demo]);
+    const status = page.locator("#demo-status");
+    await expect(status).toContainText(STATUS_TEXT[demo]);
+    await expect(status).toHaveAttribute("href", READY_URL);
   });
 }

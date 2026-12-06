@@ -5,11 +5,11 @@ set -eu
 
 rm -rf public
 mkdir -p public/privacy public/terms
-cp index.html public/
+cp index.html home.js home-base.css home-sections.css home-glass.css public/
 # Site shell: legal pages, a real 404, crawler files and the social card
 cp pages/privacy.html public/privacy/index.html
 cp pages/terms.html public/terms/index.html
-cp pages/404.html pages/pages.css pages/robots.txt pages/llms.txt pages/og-image.png public/
+cp pages/404.html pages/pages.css pages/pages.js pages/robots.txt pages/llms.txt pages/og-image.png public/
 # IndexNow key (a Vercel environment variable): served at /indexnow-key.txt for Bing and ChatGPT Search
 if [ -n "${INDEXNOW_KEY:-}" ]; then
   printf '%s' "$INDEXNOW_KEY" > public/indexnow-key.txt

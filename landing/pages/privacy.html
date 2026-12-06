@@ -25,6 +25,7 @@
       <li><strong>No cookies, analytics or tracking scripts</strong> on <code>reqly.tanisheesh.in</code> or <code>/docs/</code>. Docs search runs in your browser.</li>
       <li><strong>Hosting:</strong> the site is served by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which processes standard request data (IP address, user agent, requested URL) to deliver and protect the site.</li>
       <li><strong>Fonts:</strong> the docs load the Inter and JetBrains Mono fonts from Google Fonts, so your browser contacts Google when you open a docs page (<a href="https://policies.google.com/privacy">Google's privacy policy</a>).</li>
+      <li><strong>GitHub stats:</strong> the docs header asks the public GitHub API for the repository's latest release and star count, so your browser contacts GitHub when you open a docs page (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</li>
       <li><strong>Live demo status:</strong> the footer of the home page asks the demo collector on <a href="https://render.com/privacy">Render</a> whether it and its database are up (<code>/v1/ready</code>). That request carries no personal data, but Render sees your IP address.</li>
     </ul>
 
@@ -49,6 +50,6 @@
     <span>© <span class="year">2026</span> | <a href="https://tanisheesh.in/">Tanish Poddar</a> — crafted with <span class="heart">❤</span></span>
     <span class="links"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/sponsors/tanisheesh"><span class="heart">♥</span> Sponsor</a><a href="https://buymeacoffee.com/tanisheesh">Buy Me a Coffee</a></span>
   </footer>
-  <script>document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });</script>
+  <script src="/pages.js" defer></script>
 </body>
 </html>
