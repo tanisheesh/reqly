@@ -51,7 +51,11 @@ _ALGORITHMS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "E
 
 
 class OIDCError(Exception):
-    """A sign-in that can't go on; the message is safe to show the user."""
+    """A sign-in that can't go on. `reason` is written here, for the user."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -77,8 +81,8 @@ def _now() -> datetime:
 # --- the provider ----------------------------------------------------------------
 
 _transport: httpx.AsyncBaseTransport | None = None  # tests put a fake provider here
-_discovery: tuple[float, dict] | None = None
-_jwks: dict | None = None
+# "discovery": (fetched at, document); "jwks": the key set
+_cache: dict[str, Any] = {}
 
 
 def _client() -> httpx.AsyncClient:
@@ -86,9 +90,7 @@ def _client() -> httpx.AsyncClient:
 
 
 def reset() -> None:
-    global _discovery, _jwks
-    _discovery = None
-    _jwks = None
+    _cache.clear()
 
 
 async def _get_json(url: str) -> dict:
@@ -106,9 +108,9 @@ async def _get_json(url: str) -> dict:
 
 
 async def discovery() -> dict:
-    global _discovery
-    if _discovery and time.monotonic() - _discovery[0] < _DISCOVERY_TTL:
-        return _discovery[1]
+    cached = _cache.get("discovery")
+    if cached and time.monotonic() - cached[0] < _DISCOVERY_TTL:
+        return cached[1]
     issuer = settings.oidc_issuer or ""
     doc = await _get_json(issuer + "/.well-known/openid-configuration")
     if (doc.get("issuer") or "").rstrip("/") != issuer:
@@ -116,19 +118,18 @@ async def discovery() -> dict:
     for field in ("authorization_endpoint", "token_endpoint", "jwks_uri"):
         if not isinstance(doc.get(field), str):
             raise OIDCError(f"the provider's discovery document has no {field}")
-    _discovery = (time.monotonic(), doc)
+    _cache["discovery"] = (time.monotonic(), doc)
     return doc
 
 
 async def _signing_keys(kid: str | None, alg: str) -> list[Any]:
     """The provider's keys that may have signed a token with this `kid` and
     `alg`; the set is fetched again once when none fits (keys rotated)."""
-    global _jwks
     for fresh in (False, True):
-        if _jwks is None or fresh:
-            _jwks = await _get_json((await discovery())["jwks_uri"])
+        if "jwks" not in _cache or fresh:
+            _cache["jwks"] = await _get_json((await discovery())["jwks_uri"])
         match = []
-        for data in _jwks.get("keys") or []:
+        for data in _cache["jwks"].get("keys") or []:
             if not isinstance(data, dict) or (kid is not None and data.get("kid") != kid):
                 continue
             if data.get("use") not in (None, "sig") or data.get("alg") not in (None, alg):

@@ -104,7 +104,7 @@ async def oidc_start(request: Request, return_to: str):
     try:
         started = await oidc.start(get_pool(), return_to)
     except oidc.OIDCError as exc:
-        return PlainTextResponse(f"Single sign-on: {exc}", status_code=400)
+        return PlainTextResponse(f"Single sign-on: {exc.reason}", status_code=400)
     response = RedirectResponse(started.redirect_url, status_code=303)
     response.set_cookie(
         oidc.COOKIE, started.browser_secret, max_age=int(oidc.FLOW_TTL.total_seconds()), path=oidc.COOKIE_PATH,
@@ -126,14 +126,14 @@ async def oidc_callback(
     try:
         flow = await oidc.take_flow(pool, state, browser)
     except oidc.OIDCError as exc:
-        return PlainTextResponse(f"Single sign-on: {exc}", status_code=400)
+        return PlainTextResponse(f"Single sign-on: {exc.reason}", status_code=400)
     if error:
         return _back_to_dashboard(flow["return_to"], reqly_sso_error=(error_description or error)[:200])
     try:
         finished = await oidc.finish(pool, flow, code)
     except oidc.OIDCError as exc:
-        logger.warning("Reqly collector: OIDC sign-in refused: %s", log_safe(str(exc)))
-        return _back_to_dashboard(flow["return_to"], reqly_sso_error=str(exc))
+        logger.warning("Reqly collector: OIDC sign-in refused: %s", log_safe(exc.reason))
+        return _back_to_dashboard(flow["return_to"], reqly_sso_error=exc.reason)
     except Exception:
         logger.exception("Reqly collector: OIDC sign-in failed")
         return _back_to_dashboard(flow["return_to"], reqly_sso_error="the sign-in failed on the collector; see its logs")
@@ -148,5 +148,5 @@ async def oidc_exchange(request: Request, body: SsoCodeIn, user_agent: str | Non
     try:
         token, expires_at, user = await oidc.redeem(get_pool(), body.code, user_agent)
     except oidc.OIDCError as exc:
-        raise HTTPException(status_code=401, detail=str(exc))
+        raise HTTPException(status_code=401, detail=exc.reason)
     return {"token": token, "expires_at": expires_at.isoformat(), "user": user}

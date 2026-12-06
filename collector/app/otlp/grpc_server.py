@@ -56,10 +56,14 @@ class TraceService(TraceServiceServicer):
             ingest_limit(bucket), "otlp-grpc:key", bucket
         ):
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, "rate limit exceeded")
+        principal = None
         try:
             principal = await verify_ingest_key(key or None)
-        except HTTPException as exc:
-            await context.abort(grpc.StatusCode.UNAUTHENTICATED, str(exc.detail))
+        except HTTPException:
+            pass
+        if principal is None:
+            await context.abort(grpc.StatusCode.UNAUTHENTICATED, "invalid or missing x-reqly-key metadata")
+            return ExportTraceServiceResponse()  # not reached: abort() raises
 
         result = map_export_request(request, settings.consumer_salt)
         try:
