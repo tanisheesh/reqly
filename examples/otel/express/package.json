@@ -5,8 +5,11 @@
     "start": "node --require @opentelemetry/auto-instrumentations-node/register app.js"
   },
   "dependencies": {
-    "express": "4.21.2",
-    "@opentelemetry/sdk-node": "0.217.0",
-    "@opentelemetry/auto-instrumentations-node": "0.75.0"
+    "express": "4.22.3",
+    "@opentelemetry/sdk-node": "0.302.0",
+    "@opentelemetry/auto-instrumentations-node": "0.84.1"
+  },
+  "overrides": {
+    "rimraf": "^6.1.4"
   }
 }

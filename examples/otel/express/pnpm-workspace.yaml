@@ -1,0 +1,4 @@
+# gaxios (via the GCP resource detector) still pins rimraf 5, whose glob 10 /
+# minimatch 9 have open advisories; rimraf 6 brings the patched glob 14.
+overrides:
+  rimraf: ^6.1.4
