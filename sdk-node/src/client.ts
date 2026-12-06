@@ -1,10 +1,10 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { hostname } from "node:os";
-import { promisify } from "node:util";
-import { gzip as gzipCallback } from "node:zlib";
 
 import { ReqlyOptions, ResolvedConfig, resolveConfig } from "./config.js";
 import { LlmSummary, RequestInfo } from "./context.js";
+import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.js";
+import { pushOpenapi } from "./openapi-push.js";
 import { traceIdFromHeaders, wantsTraceId } from "./traces.js";
 
 export const SDK_VERSION = "0.6.0";
@@ -18,11 +18,8 @@ const SHUTDOWN_FLUSH_MS = 5000;
 // Bodies at least this big are gzipped. A collector older than 0.13 can't
 // read gzip and answers 400/415/422; the batch is then resent as plain JSON
 // and the client stops compressing.
-const GZIP_MIN_BYTES = 1024;
-const GZIP_REJECTED = new Set([400, 415, 422]);
 // On libuv's thread pool: a synchronous gzip of a full batch would block the
 // app's event loop for every flush.
-const gzip = promisify(gzipCallback);
 
 export interface RecordedRequest {
   method: string;
@@ -35,28 +32,6 @@ export interface RecordedRequest {
   responseBytes?: number;
   requestInfo?: () => RequestInfo;
   llm?: LlmSummary;
-}
-
-interface WireEvent {
-  event_id: string;
-  timestamp: string;
-  method: string;
-  route: string;
-  status_code: number;
-  duration_ms: number;
-  error: boolean;
-  error_type: string | null;
-  host: string;
-  request_bytes: number | null;
-  response_bytes: number | null;
-  consumer_id: string | null;
-  llm_model: string | null;
-  llm_input_tokens: number | null;
-  llm_output_tokens: number | null;
-  /** Several models in one request; omitted otherwise (ignored by collectors before 0.13). */
-  llm_usage?: { model: string; input_tokens: number; output_tokens: number }[];
-  /** Failed or slow requests only; omitted otherwise (ignored by collectors before 0.14). */
-  trace_id?: string;
 }
 
 // Clients with queued events are flushed when the process is about to exit
@@ -144,7 +119,7 @@ export class ReqlyClient {
     try {
       if (!this.openapiPushed && this.config.pushOpenapi) {
         this.openapiPushed = true;
-        void this.pushOpenapi();
+        void pushOpenapi(this.config, this.openapiSource);
       }
       this.stats.observed += 1;
       const route = request.route || UNMATCHED_ROUTE;
@@ -250,24 +225,22 @@ export class ReqlyClient {
   }
 
   private async send(events: WireEvent[], retries = MAX_RETRIES, timeoutMs = REQUEST_TIMEOUT_MS): Promise<boolean> {
-    const body = JSON.stringify({
-      service_name: this.config.serviceName,
-      sdk_version: `node-${SDK_VERSION}`,
-      ...(this.config.release ? { release: this.config.release } : {}),
-      ...(this.config.environment ? { environment: this.config.environment } : {}),
+    const body = batchBody(
+      {
+        serviceName: this.config.serviceName,
+        sdkVersion: `node-${SDK_VERSION}`,
+        release: this.config.release,
+        environment: this.config.environment,
+      },
       events,
-    });
-    let compressed: Buffer | undefined;
-    if (this.gzip && Buffer.byteLength(body) >= GZIP_MIN_BYTES) {
-      try {
-        compressed = await gzip(body);
-      } catch {
-        compressed = undefined; // send it plain
-      }
-    }
+    );
+    const gzipped = this.gzip && body.length >= GZIP_MIN_BYTES ? await gzip(body) : undefined;
     for (let attempt = 0; attempt < retries; attempt++) {
       try {
-        const response = await this.post(body, compressed, timeoutMs);
+        const { response, gzipRefused } = await postBatch(
+          this.config.collectorUrl, this.config.apiKey, body, this.gzip ? gzipped : undefined, timeoutMs,
+        );
+        if (gzipRefused) this.gzip = false; // the collector can't read gzip
         if (response.ok) {
           this.stats.shipped += events.length;
           return true;
@@ -289,51 +262,6 @@ export class ReqlyClient {
       }
     }
     return false;
-  }
-
-  private async post(body: string, compressed: Buffer | undefined, timeoutMs: number): Promise<Response> {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (this.config.apiKey) headers["X-Reqly-Key"] = this.config.apiKey;
-    const url = `${this.config.collectorUrl}/v1/ingest`;
-    const plain = () => fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(timeoutMs) });
-    if (!compressed || !this.gzip) return plain();
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { ...headers, "Content-Encoding": "gzip" },
-      body: compressed,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!GZIP_REJECTED.has(response.status)) return response;
-    const retried = await plain();
-    if (retried.ok) this.gzip = false; // the collector can't read gzip
-    return retried;
-  }
-
-  /** Uploads the app's OpenAPI spec once. Never throws; failures are logged. */
-  private async pushOpenapi(): Promise<void> {
-    try {
-      if (!this.openapiSource) {
-        console.warn(
-          "reqly: pushOpenapi needs a spec: pass the document or a function returning it " +
-            "(Fastify with @fastify/swagger is picked up by itself)",
-        );
-        return;
-      }
-      const spec = await this.openapiSource();
-      if (!spec || typeof spec !== "object") return;
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (this.config.apiKey) headers["X-Reqly-Key"] = this.config.apiKey;
-      const url = `${this.config.collectorUrl}/v1/services/${encodeURIComponent(this.config.serviceName)}/openapi`;
-      const response = await fetch(url, {
-        method: "PUT",
-        headers,
-        body: JSON.stringify(spec),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) console.warn(`reqly: OpenAPI spec upload failed with ${response.status}`);
-    } catch (err) {
-      console.warn("reqly: OpenAPI spec upload failed:", err);
-    }
   }
 
   /** Stops the timer and sends what is queued. Call on graceful shutdown. */

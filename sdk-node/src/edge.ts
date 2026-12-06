@@ -21,6 +21,7 @@
  */
 
 import { traceIdFromHeaders, TRACE_SLOW_MS, wantsTraceId } from "./traces.js";
+import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.js";
 import { trimTrailingSlashes } from "./url.js";
 
 export const EDGE_SDK_VERSION = "0.6.0";
@@ -28,8 +29,6 @@ export const EDGE_SDK_VERSION = "0.6.0";
 const UNMATCHED = "__unmatched__";
 const REQUEST_TIMEOUT_MS = 3000;
 const MAX_BATCH = 1000;
-const GZIP_MIN_BYTES = 1024;
-const GZIP_REJECTED = new Set([400, 415, 422]);
 const RELEASE_ENV_VARS = [
   "REQLY_RELEASE", "VERCEL_GIT_COMMIT_SHA", "CF_PAGES_COMMIT_SHA", "GITHUB_SHA", "RENDER_GIT_COMMIT",
   "COMMIT_REF", "DENO_DEPLOYMENT_ID", "SOURCE_VERSION",
@@ -71,22 +70,6 @@ interface WaitUntilContext {
 
 type Handler<E, C> = (request: Request, env: E, ctx: C) => Response | Promise<Response>;
 
-interface WireEvent {
-  event_id: string;
-  timestamp: string;
-  method: string;
-  route: string;
-  status_code: number;
-  duration_ms: number;
-  error: boolean;
-  error_type: string | null;
-  host: string | null;
-  request_bytes: number | null;
-  response_bytes: number | null;
-  consumer_id: string | null;
-  trace_id?: string;
-}
-
 function processEnv(name: string): string | undefined {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
   const value = env?.[name];
@@ -118,12 +101,6 @@ async function hmac16(value: string, salt: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value)));
   return Array.from(signature.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function gzip(body: string): Promise<Uint8Array | undefined> {
-  if (typeof CompressionStream === "undefined") return undefined;
-  const stream = new Blob([body]).stream().pipeThrough(new CompressionStream("gzip"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 /** One service's events, sent after each request. Never throws into the app. */
@@ -214,34 +191,21 @@ export class ReqlyEdgeClient {
   }
 
   private async send(events: WireEvent[]): Promise<boolean> {
-    const body = JSON.stringify({
-      service_name: this.options.serviceName,
-      sdk_version: `node-edge-${EDGE_SDK_VERSION}`,
-      ...(this.options.release ? { release: this.options.release } : {}),
-      ...(this.options.environment ? { environment: this.options.environment } : {}),
+    const body = batchBody(
+      {
+        serviceName: this.options.serviceName,
+        sdkVersion: `node-edge-${EDGE_SDK_VERSION}`,
+        release: this.options.release,
+        environment: this.options.environment,
+      },
       events,
-    });
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (this.options.apiKey) headers["X-Reqly-Key"] = this.options.apiKey;
-    const url = `${this.options.collectorUrl}/v1/ingest`;
+    );
     try {
-      let compressed: Uint8Array | undefined;
-      if (this.gzipOk && body.length >= GZIP_MIN_BYTES) compressed = await gzip(body).catch(() => undefined);
-      let response: Response;
-      if (compressed) {
-        response = await fetch(url, {
-          method: "POST",
-          headers: { ...headers, "Content-Encoding": "gzip" },
-          body: compressed,
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-        if (GZIP_REJECTED.has(response.status)) {
-          response = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-          if (response.ok) this.gzipOk = false; // the collector can't read gzip
-        }
-      } else {
-        response = await fetch(url, { method: "POST", headers, body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-      }
+      const gzipped = this.gzipOk && body.length >= GZIP_MIN_BYTES ? await gzip(body) : undefined;
+      const { response, gzipRefused } = await postBatch(
+        this.options.collectorUrl, this.options.apiKey, body, gzipped, REQUEST_TIMEOUT_MS,
+      );
+      if (gzipRefused) this.gzipOk = false; // the collector can't read gzip
       if (!response.ok && !this.warned) {
         this.warned = true;
         console.warn(`reqly: collector rejected a batch with ${response.status}`);
