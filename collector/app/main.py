@@ -7,8 +7,6 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
 
 from .body_limit import BodySizeLimitMiddleware
 from .config import settings
@@ -19,7 +17,7 @@ from .insights.scheduler import start_scheduler
 from .logs import configure_logging
 from .observability import MetricsMiddleware
 from .observability import router as observability_router
-from .rate_limit import limiter
+from .rate_limit import RateLimitExceeded, limiter, rate_limit_exceeded_handler
 from .routers import (
     alerts,
     ask,
@@ -89,7 +87,7 @@ app.state.limiter = limiter
 
 # Outermost: no request body above 16 MB is buffered, whatever the route.
 app.add_middleware(BodySizeLimitMiddleware)
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]  # slowapi's narrower signature
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
