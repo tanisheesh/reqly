@@ -93,7 +93,19 @@ async def lifespan(app: FastAPI):
         await close_pool()
 
 
-app = FastAPI(title="Reqly Collector", version=__version__, lifespan=lifespan)
+app = FastAPI(
+    title="Reqly Collector",
+    version=__version__,
+    description=(
+        "Ingest and query API for Reqly, self-hosted API monitoring. SDKs and OTLP exporters send "
+        "events with an `X-Reqly-Key` ingest key; the dashboard, scripts and the MCP server read "
+        "with a read key, a project key or a session. Full reference: "
+        "https://reqly.tanisheesh.in/docs/reference/http-api/"
+    ),
+    contact={"name": "Tanish Poddar", "url": "https://tanisheesh.in", "email": "hi@tanisheesh.in"},
+    license_info={"name": "AGPL-3.0", "url": "https://github.com/tanisheesh/reqly/blob/main/LICENSE"},
+    lifespan=lifespan,
+)
 
 app.state.limiter = limiter
 
