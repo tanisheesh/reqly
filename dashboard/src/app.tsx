@@ -26,18 +26,20 @@ function Gate() {
       return;
     }
     setSsoPending(true);
-    authApi
-      .ssoExchange(back.code)
-      .then((result) => {
+    const exchange = async () => {
+      try {
+        const result = await authApi.ssoExchange(back.code);
         saveSession(result.token, result.expires_at, result.user);
         queryClient.clear();
         setUser(result.user);
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         setSsoError(err instanceof Error ? err.message : "Sign-in failed.");
         setSigningIn(true);
-      })
-      .finally(() => setSsoPending(false));
+      } finally {
+        setSsoPending(false);
+      }
+    };
+    void exchange();
   }, []);
 
   useEffect(() => {

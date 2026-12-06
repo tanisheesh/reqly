@@ -168,7 +168,7 @@ export function Dashboard({
   const latestP95 = summary?.latency.at(-1)?.p95_ms?.toFixed(0) ?? null;
   const lastErrPoint = summary?.error_rate.at(-1);
   const latestErrPct =
-    lastErrPoint?.error_rate != null
+    typeof lastErrPoint?.error_rate === "number"
       ? (lastErrPoint.error_rate * 100).toFixed(2)
       : null;
   const errColor =
