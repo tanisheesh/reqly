@@ -91,9 +91,6 @@ def build_event(
     (core/limits.py), so the collector never rejects the event."""
     llm_model, llm_input_tokens, llm_output_tokens = llm[:3] if llm else (None, None, None)
     by_model = llm[3] if llm and len(llm) > 3 else ()
-    llm_usage = [
-        {"model": m, "input_tokens": limits.tokens(i), "output_tokens": limits.tokens(o)} for m, i, o in by_model
-    ] or None
     if not limits.is_http_status(status_code):  # e.g. 0 from a dropped response: not HTTP
         error_type = error_type or f"InvalidStatus{status_code}"
         status_code, error = 500, True
@@ -112,6 +109,6 @@ def build_event(
         llm_model=llm_model,
         llm_input_tokens=limits.tokens(llm_input_tokens),
         llm_output_tokens=limits.tokens(llm_output_tokens),
-        llm_usage=llm_usage,
+        llm_usage=limits.llm_usage(by_model),
         trace_id=trace_id,
     )

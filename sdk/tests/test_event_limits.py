@@ -60,12 +60,17 @@ def test_a_status_outside_http_is_recorded_as_a_server_error():
 def test_llm_usage_stays_within_the_caps():
     usage = LLMUsage()
     usage.add("", 5, 5)  # a client that reports no model name
-    usage.add("gpt", 20_000_000, 1)
+    usage.add("gpt", 20_000_000, 1.5)  # a provider that reports fractions
     event = _event(llm=usage.summary())
     assert event["llm_model"] == "gpt"
     assert event["llm_input_tokens"] == limits.MAX_TOKENS == 10_000_000
     models = {m["model"]: (m["input_tokens"], m["output_tokens"]) for m in event["llm_usage"]}
-    assert models == {"gpt": (10_000_000, 1), "unknown": (5, 5)}
+    # the collector checks the sum: the largest model is counted first, the rest get what is left
+    assert models == {"gpt": (10_000_000, 1), "unknown": (0, 5)}
+
+
+def test_token_counts_that_are_not_finite_numbers_are_dropped():
+    assert [limits.tokens(v) for v in (math.inf, math.nan, -4, 2.9)] == [None, None, 0, 2]
 
 
 def test_config_cuts_the_service_name_release_and_environment():

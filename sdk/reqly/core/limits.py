@@ -8,6 +8,8 @@ name) costs a little detail, never the request.
 
 from __future__ import annotations
 
+import math
+
 MAX_SERVICE_NAME_LEN = 128
 MAX_ROUTE_LEN = 512
 MAX_METHOD_LEN = 16
@@ -40,8 +42,24 @@ def byte_count(value: int | None) -> int | None:
     return value
 
 
-def tokens(value: int | None) -> int | None:
-    return min(value, MAX_TOKENS) if value is not None else None
+def tokens(value: float | None) -> int | None:
+    """Whole, non-negative, at most MAX_TOKENS; None when not a finite number."""
+    if value is None or not math.isfinite(value):
+        return None
+    return min(max(int(value), 0), MAX_TOKENS)
+
+
+def llm_usage(by_model) -> list[dict] | None:
+    """llm_usage entries from ((model, input, output), ...), largest first.
+    The collector checks the sum of all models, so each model gets at most
+    what is left of MAX_TOKENS."""
+    left_in = left_out = MAX_TOKENS
+    entries = []
+    for model, tokens_in, tokens_out in by_model:
+        tokens_in, tokens_out = min(tokens(tokens_in) or 0, left_in), min(tokens(tokens_out) or 0, left_out)
+        left_in, left_out = left_in - tokens_in, left_out - tokens_out
+        entries.append({"model": model, "input_tokens": tokens_in, "output_tokens": tokens_out})
+    return entries or None
 
 
 def is_http_status(code: int) -> bool:
