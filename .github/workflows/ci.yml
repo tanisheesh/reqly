@@ -27,7 +27,7 @@ jobs:
           pip install --require-hashes -r collector/requirements.txt
           pip install -e ./sdk
       - name: ruff
-        run: ruff check collector sdk e2e
+        run: ruff check collector sdk e2e load_generator bench
       - name: mypy (collector)
         working-directory: collector
         run: mypy
