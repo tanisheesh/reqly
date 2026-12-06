@@ -1,4 +1,4 @@
-"""Request bodies sent with Content-Encoding: gzip.
+"""Gzip-compressed request bodies (a gzip Content-Encoding header).
 
 The compressed body is already capped by BodySizeLimitMiddleware; the
 decompressed one is capped while inflating, so a small gzip bomb can't
