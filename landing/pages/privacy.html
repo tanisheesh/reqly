@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy | Reqly</title>
+  <meta name="description" content="What reqly.tanisheesh.in and the Reqly docs collect (no cookies, no analytics), what the hosts see, and why self-hosted Reqly keeps your data on your servers." />
+  <link rel="canonical" href="https://reqly.tanisheesh.in/privacy/" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#060b12" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306b6d4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M2 12h3l3-8 4 16 3-10 2 2h5'/></svg>" />
+  <link rel="stylesheet" href="/pages.css" />
+</head>
+<body>
+  <header class="top"><a class="brand" href="/"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l3-8 4 16 3-10 2 2h5"/></svg>Reqly</a><nav><a href="/docs/">Docs</a><a href="https://github.com/tanisheesh/reqly">GitHub</a></nav></header>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Last updated: 6 December 2026</p>
+
+    <h2>The short version</h2>
+    <p>This website and the documentation set no cookies, run no analytics and have no forms. Reqly itself is software you run on your own servers: the data it records stays in your database and is never sent to the Reqly project.</p>
+
+    <h2>This website and the docs</h2>
+    <ul>
+      <li><strong>No cookies, analytics or tracking scripts</strong> on <code>reqly.tanisheesh.in</code> or <code>/docs/</code>. Docs search runs in your browser.</li>
+      <li><strong>Hosting:</strong> the site is served by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which processes standard request data (IP address, user agent, requested URL) to deliver and protect the site.</li>
+      <li><strong>Fonts:</strong> the docs load the Inter and JetBrains Mono fonts from Google Fonts, so your browser contacts Google when you open a docs page (<a href="https://policies.google.com/privacy">Google's privacy policy</a>).</li>
+      <li><strong>Live demo status:</strong> the footer of the home page asks the demo collector on <a href="https://render.com/privacy">Render</a> whether it is up (<code>/v1/health</code>). That request carries no personal data, but Render sees your IP address.</li>
+    </ul>
+
+    <h2>Self-hosted Reqly</h2>
+    <ul>
+      <li>The collector, dashboard and SDKs send data only to the collector <em>you</em> configure. There is no telemetry, usage reporting or "phone home" to the Reqly project.</li>
+      <li>What is recorded about your API traffic (routes, status codes, latencies, releases, hashed consumer ids, LLM token counts) is described in the <a href="/docs/instrument/python/#what-is-recorded">SDK docs</a>. It is kept under TimescaleDB retention policies in your own database (raw events 14 days, aggregates 90–180 days), which you can change there.</li>
+      <li>Ask Reqly and the weekly report send query results to the LLM provider <em>you</em> configure, and only when you turn them on.</li>
+    </ul>
+
+    <h2>The live demo</h2>
+    <p>The <a href="https://reqly-eventflow-dashboard.onrender.com">demo dashboard</a> shows traffic from the EventFlow demo app. Don't enter personal or sensitive data in the demo apps; their data may be reset at any time.</p>
+
+    <h2>Package registries and GitHub</h2>
+    <p>Installing the SDKs from <a href="https://pypi.org/project/reqly/">PyPI</a> or <a href="https://www.npmjs.com/package/reqly-node">npm</a>, or opening an issue on <a href="https://github.com/tanisheesh/reqly">GitHub</a>, is covered by those services' own privacy policies.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about this policy: <a href="mailto:hi@tanisheesh.in">hi@tanisheesh.in</a>.</p>
+  </main>
+  <footer>
+    <span>© <span class="year">2026</span> | <a href="https://tanisheesh.in/">Tanish Poddar</a> — crafted with <span class="heart">❤</span></span>
+    <span class="links"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/sponsors/tanisheesh"><span class="heart">♥</span> Sponsor</a><a href="https://buymeacoffee.com/tanisheesh">Buy Me a Coffee</a></span>
+  </footer>
+  <script>document.querySelectorAll('.year').forEach(el => { el.textContent = new Date().getFullYear(); });</script>
+</body>
+</html>

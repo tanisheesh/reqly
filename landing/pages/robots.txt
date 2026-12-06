@@ -1,0 +1,13 @@
+# reqly.tanisheesh.in: the whole site is public; search and AI crawlers welcome.
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://reqly.tanisheesh.in/sitemap.xml

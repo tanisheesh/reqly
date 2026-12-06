@@ -1,0 +1,49 @@
+# Reqly
+
+> Self-hosted API monitoring that tells you what broke, when, and which deploy did it — for Python, Node.js and any OpenTelemetry stack. Collector (FastAPI + TimescaleDB) and dashboard are AGPL-3.0; the Python (`reqly`) and Node.js (`reqly-node`) SDKs are MIT.
+
+## Start here
+
+- [Home](https://reqly.tanisheesh.in/): What Reqly is, what it records, how data flows and the measured SDK overhead.
+- [Documentation](https://reqly.tanisheesh.in/docs/): Quickstart, SDK guides, features, self-hosting and reference.
+- [Quickstart](https://reqly.tanisheesh.in/docs/quickstart/): Run Reqly locally with Docker Compose and instrument your first app.
+
+## Instrument your app
+
+- [Python SDK](https://reqly.tanisheesh.in/docs/instrument/python/): FastAPI, Flask, Django, Starlette, Litestar or any WSGI/ASGI app with the reqly package.
+- [Node.js SDK](https://reqly.tanisheesh.in/docs/instrument/node/): Express, Fastify, Hono, Koa, NestJS or any node:http handler with reqly-node.
+- [Serverless & edge](https://reqly.tanisheesh.in/docs/instrument/edge/): Cloudflare Workers, Vercel, Next.js route handlers, Deno Deploy and Bun with reqly-node/edge.
+- [OpenTelemetry](https://reqly.tanisheesh.in/docs/instrument/opentelemetry/): Traces from any language over OTLP/HTTP or OTLP/gRPC, no Reqly SDK needed.
+- [Proxy access logs](https://reqly.tanisheesh.in/docs/instrument/proxy-logs/): Caddy, Traefik, Nginx or Envoy access logs, without touching the app.
+
+## Features
+
+- [Metrics & releases](https://reqly.tanisheesh.in/docs/features/metrics/): Latency percentiles, error rates, status codes and per-release health.
+- [Alerts & weekly report](https://reqly.tanisheesh.in/docs/features/alerts/): Hourly anomaly alerts with release context and root-cause hints, and a weekly AI-written report.
+- [SLOs & error budgets](https://reqly.tanisheesh.in/docs/features/slos/): Availability and latency objectives with multi-window burn-rate alerts.
+- [Ask Reqly](https://reqly.tanisheesh.in/docs/features/ask-reqly/): Questions about a service in plain English, answered from read-only queries you can verify.
+- [MCP server](https://reqly.tanisheesh.in/docs/features/mcp/): The Ask Reqly tools for Claude Code, Cursor, VS Code and other MCP clients.
+- [OpenAPI drift](https://reqly.tanisheesh.in/docs/features/openapi-drift/): Undocumented, unused and deprecated-but-called endpoints.
+- [API consumers](https://reqly.tanisheesh.in/docs/features/consumers/): Who calls your API, who an incident hit, who still uses deprecated endpoints.
+- [LLM cost](https://reqly.tanisheesh.in/docs/features/llm-cost/): Tokens and estimated cost per route, model and day.
+
+## Self-hosting
+
+- [Deploy to production](https://reqly.tanisheesh.in/docs/self-hosting/deploy/): Collector, dashboard and TimescaleDB on your own servers.
+- [One-click deploy](https://reqly.tanisheesh.in/docs/self-hosting/one-click/): Render, Coolify or Railway.
+- [Kubernetes (Helm)](https://reqly.tanisheesh.in/docs/self-hosting/kubernetes/): The Helm chart.
+- [Configuration](https://reqly.tanisheesh.in/docs/self-hosting/configuration/): Every environment variable.
+- [Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/): Projects, scoped API keys, users and OIDC single sign-on.
+
+## Reference
+
+- [HTTP API](https://reqly.tanisheesh.in/docs/reference/http-api/): Every collector endpoint and the access it needs.
+- [Ingest spec](https://reqly.tanisheesh.in/docs/reference/ingest-spec/): The /v1/ingest contract every SDK implements.
+- [CLI & GitHub Action](https://reqly.tanisheesh.in/docs/reference/cli/): Deploy markers and OpenAPI uploads from CI.
+- [SDK overhead](https://reqly.tanisheesh.in/docs/reference/benchmarks/): Time the SDKs add per request and how it is measured.
+
+## Source & Author
+
+- [GitHub repository](https://github.com/tanisheesh/reqly): Source, architecture docs, changelog and issues.
+- [Author — Tanish Poddar](https://tanisheesh.in): Portfolio and contact (hi@tanisheesh.in).
+- [Sponsor](https://github.com/sponsors/tanisheesh): Support ongoing open-source maintenance.
