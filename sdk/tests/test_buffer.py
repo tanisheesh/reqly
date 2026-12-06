@@ -1,6 +1,7 @@
 import threading
 import time
 
+from reqly.core import buffer as buffer_module
 from reqly.core.buffer import EventBuffer
 from reqly.core.capture import RequestEvent
 
@@ -140,6 +141,29 @@ def test_shutdown_ships_everything_when_the_collector_is_up():
         buf.add(_event(i))
     buf.shutdown()
     assert shipper.shipped_events == 25 and buf.stats()["dropped_events"] == 0
+
+
+class StuckShipper(FakeShipper):
+    """A collector (or a proxy) that drips its answer: one send never returns."""
+
+    def __init__(self):
+        super().__init__()
+        self.release = threading.Event()
+
+    def send_batch(self, events, retries=3):
+        self.release.wait(60)
+        return super().send_batch(events, retries)
+
+
+def test_shutdown_is_bounded_when_a_send_never_returns(monkeypatch):
+    monkeypatch.setattr(buffer_module, "SHUTDOWN_FLUSH_SECONDS", 0.3)
+    shipper = StuckShipper()
+    buf = EventBuffer(shipper=shipper, max_queue_size=100, max_batch_size=10, flush_interval_seconds=999)
+    buf._queue.extend(_event(i) for i in range(25))
+    started = time.monotonic()
+    buf.shutdown()
+    assert time.monotonic() - started < 2
+    shipper.release.set()
 
 
 def test_shutdown_gives_up_at_the_first_failure():

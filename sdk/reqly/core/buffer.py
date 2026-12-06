@@ -123,8 +123,15 @@ class EventBuffer:
             return
         self._stop_event.set()
         self._wake.set()  # let the thread exit now instead of at the next interval
+        # On its own thread, so the deadline also holds while a send is in
+        # flight: a collector or proxy that drips its answer can't hold up the exit.
+        final = threading.Thread(target=self._final_flush, name="reqly-final-flush", daemon=True)
         try:
-            self._final_flush()
+            final.start()
+            final.join(SHUTDOWN_FLUSH_SECONDS)
+            if final.is_alive():
+                logger.warning("reqly: the collector did not answer in time at shutdown, giving up")
+                self._count_unsent_as_dropped()
         finally:
             self._shipper.close()
 
@@ -143,6 +150,9 @@ class EventBuffer:
                     break
         except Exception:
             logger.warning("reqly: unexpected error during the final flush", exc_info=True)
+        self._count_unsent_as_dropped()
+
+    def _count_unsent_as_dropped(self) -> None:
         with self._lock:
             left = len(self._queue)
             self._queue.clear()
