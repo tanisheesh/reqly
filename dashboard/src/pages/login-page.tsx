@@ -3,6 +3,10 @@ import { authApi, HttpError } from "../api/client";
 import { saveSession, SessionUser } from "../api/auth";
 import { ssoReturnAddress } from "../api/sso";
 
+const fieldCls =
+  "mb-4 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-cyan-600/60 focus:outline-none";
+const labelCls = "mb-1 block text-[11px] font-semibold uppercase tracking-widest text-slate-400";
+
 function ReqlyMark() {
   return (
     <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#06b6d4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -51,7 +55,7 @@ export function LoginPage({
           <span className="text-lg font-semibold tracking-tight">Reqly</span>
         </div>
         <h1 className="mb-1 text-sm font-semibold text-slate-200">Sign in</h1>
-        <p className="mb-5 text-xs text-slate-500">Use the account your Reqly admin created for you.</p>
+        <p className="mb-5 text-xs text-slate-400">Use the account your Reqly admin created for you.</p>
 
         {sso && (
           <>
@@ -62,7 +66,7 @@ export function LoginPage({
             >
               Sign in with {sso.name}
             </button>
-            <div className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-widest text-slate-600">
+            <div className="mb-4 flex items-center gap-3 text-[11px] uppercase tracking-widest text-slate-400">
               <span className="h-px flex-1 bg-slate-800" />
               or
               <span className="h-px flex-1 bg-slate-800" />
@@ -70,7 +74,7 @@ export function LoginPage({
           </>
         )}
 
-        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-slate-500" htmlFor="username">
+        <label className={labelCls} htmlFor="username">
           Username
         </label>
         <input
@@ -79,9 +83,9 @@ export function LoginPage({
           autoFocus
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="mb-4 w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-cyan-600/60 focus:outline-none"
+          className={fieldCls}
         />
-        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-widest text-slate-500" htmlFor="password">
+        <label className={labelCls} htmlFor="password">
           Password
         </label>
         <input
@@ -90,7 +94,7 @@ export function LoginPage({
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mb-4 w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-cyan-600/60 focus:outline-none"
+          className={fieldCls}
         />
 
         {error && (
@@ -107,7 +111,7 @@ export function LoginPage({
           {pending ? "Signing in…" : "Sign in"}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="mt-3 w-full text-xs text-slate-500 hover:text-slate-300">
+          <button type="button" onClick={onCancel} className="mt-3 w-full text-xs text-slate-400 hover:text-slate-200">
             Back to the dashboard
           </button>
         )}

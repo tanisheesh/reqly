@@ -93,7 +93,7 @@ export function ApiSurfacePanel({ serviceName }: { serviceName: string }) {
   const [tab, setTab] = useState<Tab>("undocumented");
   const [all, setAll] = useState(false);
   if (error && !isNotFound(error)) {
-    return <PanelError title="API surface vs traffic" error={error} onRetry={() => void refetch()} />;
+    return <PanelError title="API surface vs OpenAPI spec" error={error} onRetry={() => void refetch()} />;
   }
   if (!report) return null; // opt-in: hidden until a spec is uploaded (a 404), or while loading
 
