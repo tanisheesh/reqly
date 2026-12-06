@@ -10,7 +10,7 @@ Companion to [PRD.md](PRD.md): the PRD says what Reqly does, this says how.
 |---|---|
 | Python SDK | Python 3.9+ · pure ASGI middleware (FastAPI, Starlette, Litestar) · Flask hooks · Django middleware · generic WSGI/ASGI wrappers · httpx · one background flush thread |
 | Node.js SDK | TypeScript, Node 20+, no runtime dependencies · Express / Fastify / Hono / Koa middleware, NestJS helper · `AsyncLocalStorage` · `fetch`; `reqly-node/edge` uses web APIs only (WebCrypto, `CompressionStream`) for Workers / Vercel / Next.js |
-| Collector | FastAPI · Uvicorn · asyncpg · APScheduler 3 · slowapi · Pydantic v2 · argon2-cffi · opentelemetry-proto · httpx · openai (any OpenAI-compatible API) · prometheus-client; dependencies hash-pinned in `requirements.txt` |
+| Collector | FastAPI · Uvicorn · asyncpg · APScheduler 3 · limits · Pydantic v2 · argon2-cffi · opentelemetry-proto · httpx · openai (any OpenAI-compatible API) · prometheus-client; dependencies hash-pinned in `requirements.txt` |
 | Database | TimescaleDB on PostgreSQL 16 (`timescale/timescaledb-ha`, with the Toolkit) · hypertables · continuous aggregates · UddSketch · retention policies |
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |
 | AI | Any OpenAI-compatible API (Groq by default) · `openai/gpt-oss-120b` (reports and tool calling) · statistics-first detection (Poisson tail / z-score) |
