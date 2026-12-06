@@ -66,14 +66,14 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
    cd sdk && pip install -e ".[dev]" && pytest
 
    # Node SDK
-   cd sdk-node && npm ci && npm test
+   cd sdk-node && pnpm install --frozen-lockfile && pnpm test
 
    # Collector (DB tests run when TimescaleDB is reachable)
    docker compose up timescaledb -d
    cd collector && pip install -e ".[dev]" && pytest
 
    # Dashboard: lint, unit tests, type-check and build
-   cd dashboard && npm ci && npm run lint && npm test && npm run build
+   cd dashboard && pnpm install --frozen-lockfile && pnpm run lint && pnpm test && pnpm run build
 
    # Lint and type-check (Python)
    pip install ruff mypy
@@ -81,7 +81,7 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
    (cd collector && mypy) && (cd sdk && mypy)
 
    # End to end: both SDKs -> a collector process -> TimescaleDB -> the API
-   # (collector and SDK installed, Node SDK built with npm run build)
+   # (collector and SDK installed, Node SDK built with pnpm run build)
    pytest e2e
    ```
 

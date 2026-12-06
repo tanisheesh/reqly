@@ -40,6 +40,9 @@ vitest.config.d.ts
 .env.*
 !.env.example
 
+# ── Launch video (/brag) ───────────────────────────────────────
+brag-output/
+
 # ── AWS ────────────────────────────────────────────────────────
 .aws-sam/
 *.zip
