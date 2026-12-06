@@ -115,3 +115,41 @@ def test_only_post_is_served():
             return await http.get("/mcp", headers={"X-Reqly-Key": settings.read_key})
 
     assert asyncio.run(get()).status_code == 405
+
+
+def test_a_failing_tool_answers_a_short_error_without_the_exception_text(stub_db, monkeypatch, caplog):
+    async def run_tool(pool, service, name, args, now):
+        raise RuntimeError("connection to 10.0.0.5:5432 refused, password=hunter2")
+
+    monkeypatch.setattr(mcp_server, "run_tool", run_tool)
+
+    async def script(client):
+        return await client.call_tool("get_stats", {"service": "checkout"})
+
+    with caplog.at_level("ERROR", logger="reqly.collector"):
+        result = asyncio.run(_session("legacy", {"X-Reqly-Key": settings.read_key}, script))
+    assert result.is_error
+    assert "hunter2" not in result.content[0].text and "10.0.0.5" not in result.content[0].text
+    assert "try again" in _text(result)["error"]
+    assert "MCP tool get_stats failed" in caplog.text  # the operator still sees it
+
+
+def test_a_scoped_caller_sees_and_reaches_only_its_own_services(stub_db, monkeypatch):
+    async def allowed_services(principal):
+        return {"search"}
+
+    monkeypatch.setattr(mcp_server, "allowed_services", allowed_services)
+
+    async def script(client):
+        return await client.call_tool("list_services", {}), await client.call_tool("get_stats", {"service": "checkout"})
+
+    services, other = asyncio.run(_session("legacy", {"X-Reqly-Key": settings.read_key}, script))
+    assert _text(services) == {"services": ["search"]}
+    assert other.is_error and "unknown service 'checkout'" in _text(other)["error"]
+    assert stub_db == []  # nothing was queried for a service outside the caller's projects
+
+
+def test_mcp_is_rate_limited_per_client(stub_db, monkeypatch):
+    monkeypatch.setattr(mcp_server, "RATE_LIMIT", "2/minute")
+    statuses = [_post({"X-Reqly-Key": settings.read_key}).status_code for _ in range(3)]
+    assert statuses == [200, 200, 429]

@@ -34,6 +34,7 @@ from .auth import Principal, allowed_services, resolve
 from .config import settings
 from .db import queries
 from .db.pool import get_pool
+from .logs import log_safe
 from .rate_limit import get_remote_address, limiter
 
 logger = logging.getLogger("reqly.collector")
@@ -105,7 +106,16 @@ async def list_tools(ctx: Any, params: types.PaginatedRequestParams | None) -> t
 
 
 async def call_tool(ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
-    principal = _principal(ctx)
+    """A tool call; a failure (the database, a bug) is logged here and answered with a
+    short error, never the exception text, which the MCP SDK would otherwise send."""
+    try:
+        return await _call_tool(_principal(ctx), params)
+    except Exception:
+        logger.exception("MCP tool %s failed", log_safe(params.name))
+        return _result({"error": "the tool failed on the collector; try again shortly"}, is_error=True)
+
+
+async def _call_tool(principal: Principal, params: types.CallToolRequestParams) -> types.CallToolResult:
     args = dict(params.arguments or {})
     services = await _readable_services(principal)
     if params.name == "list_services":
