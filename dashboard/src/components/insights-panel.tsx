@@ -9,9 +9,9 @@ import { ErrorLine } from "./panel-states";
 const INSIGHT_HINTS = { 429: "Rate limited: report generation is capped at 5 per minute. Try again shortly." };
 
 function ReleaseCell({ context }: { context?: ReleaseContext | null }) {
-  if (!context) return <span className="text-slate-600">—</span>;
+  if (!context) return <span className="text-slate-400">—</span>;
   if (!context.is_new_release) {
-    return <span className="font-mono text-slate-500">{context.release}</span>;
+    return <span className="font-mono text-slate-400">{context.release}</span>;
   }
   const before = context.before;
   const after = context.after;
@@ -24,7 +24,7 @@ function ReleaseCell({ context }: { context?: ReleaseContext | null }) {
         </span>
       </span>
       {before && after && (
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-slate-400">
           vs {context.previous_release}: err {formatPercent(before.error_rate)} → {formatPercent(after.error_rate)}, p95{" "}
           {formatMs(before.p95_ms)} → {formatMs(after.p95_ms)}
         </span>
@@ -77,7 +77,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
       {noReportYet && !isLoading && (
         <div className="rounded-lg border border-dashed border-slate-800 py-8 text-center">
           <p className="mb-1 text-sm text-slate-400">No report yet for this service.</p>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-400">
             Click Regenerate, or wait for the weekly run (Sunday 23:00 UTC).
           </p>
         </div>
@@ -85,7 +85,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
 
       {data && (
         <div className="space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-400">
             Week of {data.week_start}
             {data.generated_at && (
               <> · generated {new Date(data.generated_at).toLocaleString()}</>
@@ -109,7 +109,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full min-w-[980px] text-xs">
                     <thead>
-                      <tr className="border-b border-slate-800 text-left text-slate-500">
+                      <tr className="border-b border-slate-800 text-left text-slate-400">
                         <th className="pb-2 pr-4 font-semibold">Route</th>
                         <th className="pb-2 pr-4 font-semibold">When</th>
                         <th className="pb-2 pr-4 text-right font-semibold">Err (obs)</th>
@@ -148,7 +148,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
                           </td>
                           <td className="py-2 text-[11px] text-amber-300/90">
                             {(a.hints ?? []).length === 0 ? (
-                              <span className="text-slate-600">—</span>
+                              <span className="text-slate-400">—</span>
                             ) : (
                               (a.hints ?? []).map((h) => <div key={`${h.dimension}:${h.value}`}>{h.text}</div>)
                             )}

@@ -25,7 +25,7 @@ export function AccountSection({ user }: { user: SessionUser }) {
 
   return (
     <Card title="Account">
-      <p className="mb-4 text-xs text-slate-500">
+      <p className="mb-4 text-xs text-slate-400">
         Signed in as <span className="font-mono text-slate-300">{user.username}</span>
         {user.is_admin ? " (admin of every project)" : ""}.
       </p>

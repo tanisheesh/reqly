@@ -32,7 +32,7 @@ export function AlertsBanner({ serviceName }: { serviceName: string }) {
                 <span className="text-red-300">
                   {s.status.state === "fast_burn" ? "fast" : "slow"} burn — {s.status.burn_rates["1h"]}× (1h)
                 </span>{" "}
-                <span className="text-slate-500">
+                <span className="text-slate-400">
                   · {s.status.budget_remaining === null ? "—" : `${Math.max(0, s.status.budget_remaining * 100).toFixed(0)}%`} of budget left
                 </span>
                 <AlertActions alert={a} />
@@ -51,7 +51,7 @@ export function AlertsBanner({ serviceName }: { serviceName: string }) {
                     {formatPercent(c.observed_share)} of requests vs {formatPercent(c.baseline_share)} usual (
                     {c.observed_count.toLocaleString()} of {c.requests.toLocaleString()})
                   </span>
-                  <span className="text-slate-600">since {new Date(a.first_hour).toLocaleString()}</span>
+                  <span className="text-slate-400">since {new Date(a.first_hour).toLocaleString()}</span>
                 </div>
                 {others.length > 0 && (
                   <div className="text-slate-400">
@@ -81,7 +81,7 @@ export function AlertsBanner({ serviceName }: { serviceName: string }) {
                     {formatUsd(c.observed_cost_per_1k_requests)} vs {formatUsd(c.baseline_cost_per_1k_requests)} per 1k
                     requests
                   </span>
-                  <span className="text-slate-600">since {new Date(a.first_hour).toLocaleString()}</span>
+                  <span className="text-slate-400">since {new Date(a.first_hour).toLocaleString()}</span>
                 </div>
                 <div className="text-slate-400">
                   driven by {c.cause === "unit_cost" ? "cost per request" : "request volume"}
@@ -106,7 +106,7 @@ export function AlertsBanner({ serviceName }: { serviceName: string }) {
                   errors {formatPercent(d.observed_error_rate)} vs {formatPercent(d.baseline_error_rate)} usual · p95{" "}
                   {formatMs(d.observed_p95_ms)} vs {formatMs(d.baseline_p95_ms)} usual
                 </span>
-                <span className="text-slate-600">
+                <span className="text-slate-400">
                   since {new Date(a.first_hour).toLocaleString()} · last seen{" "}
                   {new Date(a.last_hour).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>

@@ -192,6 +192,20 @@ jobs:
       - name: Type-check and build
         working-directory: dashboard
         run: pnpm run build
+      - name: Install Chromium
+        working-directory: dashboard
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser tests, 375px + 1280px, axe, footer status, error states (stubbed collector)
+        working-directory: dashboard
+        run: pnpm run test:e2e
+      - name: Upload the Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-playwright-report
+          path: dashboard/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
 
   landing:
     name: Website smoke, layout and accessibility (Playwright + axe)

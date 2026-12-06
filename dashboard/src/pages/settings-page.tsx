@@ -19,7 +19,7 @@ export function SettingsPage({ user, onBack }: { user: SessionUser; onBack: () =
       <ErrorLine error={error} onRetry={() => void refetch()} />
       {data?.projects.map((p) => <ProjectCard key={p.id} project={p} isAdmin={user.is_admin} />)}
       {data && data.projects.length === 0 && (
-        <p className="text-xs text-slate-500">You aren't a member of any project yet; ask an admin to add you.</p>
+        <p className="text-xs text-slate-400">You aren't a member of any project yet; ask an admin to add you.</p>
       )}
     </div>
   );

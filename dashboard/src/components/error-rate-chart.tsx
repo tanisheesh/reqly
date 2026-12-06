@@ -12,6 +12,7 @@ import { ErrorRatePoint, ReleaseMarker } from "../api/client";
 import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../release-markers";
 import { Card } from "./card";
 import { formatBucketLabel, spansMultipleDays, formatPercent } from "../format";
+import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "./chart-theme";
 
 const ERROR_THRESHOLD = 5; // 5%
 
@@ -50,30 +51,18 @@ export function ErrorRateChart({
       }
     >
       <ResponsiveContainer width="100%" height={220}>
-        <ComposedChart data={chartData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+        <ComposedChart data={chartData} margin={CHART_MARGIN}>
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis
             dataKey="label"
-            stroke="#334155"
-            tick={{ fill: "#64748b", fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
+            {...axisProps}
           />
           <YAxis
-            stroke="#334155"
-            tick={{ fill: "#64748b", fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
+            {...axisProps}
             unit="%"
           />
           <Tooltip
-            contentStyle={{
-              background: "#0f172a",
-              border: "1px solid #1e293b",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-            labelStyle={{ color: "#94a3b8", marginBottom: 4 }}
+            {...tooltipProps}
             formatter={(value) => [`${Number(value ?? 0).toFixed(2)}%`, "error rate"]}
           />
           <ReferenceLine

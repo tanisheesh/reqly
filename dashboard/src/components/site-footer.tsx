@@ -16,7 +16,7 @@ const STATUS = {
 
 function Dot() {
   return (
-    <span aria-hidden="true" className="text-slate-500">
+    <span aria-hidden="true" className="text-slate-400">
       ·
     </span>
   );

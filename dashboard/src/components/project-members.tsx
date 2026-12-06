@@ -24,7 +24,7 @@ export function MembersTab({ project }: { project: Project }) {
 
   return (
     <div>
-      <p className="mb-3 text-xs text-slate-500">
+      <p className="mb-3 text-xs text-slate-400">
         Members can read this project's services. Admins can read every project without being added.
       </p>
       <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="mb-3 flex flex-wrap gap-2">
@@ -42,7 +42,7 @@ export function MembersTab({ project }: { project: Project }) {
         {data?.members.map((m) => (
           <li key={m.user_id} className="flex items-center gap-3 py-2 text-xs">
             <span className="font-mono text-slate-200">{m.username}</span>
-            {m.is_admin && <span className="text-[10px] text-slate-500">admin</span>}
+            {m.is_admin && <span className="text-[10px] text-slate-400">admin</span>}
             <span className="flex-1" />
             <button className={quietButtonCls} disabled={remove.isPending} onClick={() => remove.mutate(m.user_id)}>
               Remove

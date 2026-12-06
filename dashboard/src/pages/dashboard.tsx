@@ -81,7 +81,7 @@ export function Dashboard({
 
           {/* Service name breadcrumb */}
           {serviceName && (
-            <span className="hidden truncate font-mono text-xs text-slate-500 sm:block">
+            <span className="hidden truncate font-mono text-xs text-slate-400 sm:block">
               {serviceName}{route ? ` · ${route}` : ""}
             </span>
           )}

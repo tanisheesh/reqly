@@ -41,7 +41,7 @@ function Step({ step }: { step: AskStep }) {
   return (
     <li className="font-mono text-[11px] leading-relaxed">
       <span className="text-cyan-400">{step.tool}</span>
-      <span className="text-slate-500">({formatArgs(step.arguments)})</span>
+      <span className="text-slate-400">({formatArgs(step.arguments)})</span>
       {error && <span className="text-amber-400"> → {error}</span>}
     </li>
   );
@@ -73,7 +73,7 @@ export function AskPanel({ serviceName }: { serviceName: string }) {
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={500}
           placeholder={`Ask about ${serviceName}, e.g. "why was /orders slow yesterday afternoon?"`}
-          className="min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-cyan-600/60 focus:outline-none"
+          className="min-w-0 flex-1 rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-cyan-600/60 focus:outline-none"
         />
         <button
           type="submit"
@@ -123,7 +123,7 @@ export function AskPanel({ serviceName }: { serviceName: string }) {
                 {showSteps ? "Hide" : "Show"} the {ask.data.steps.length} {ask.data.steps.length === 1 ? "query" : "queries"} behind this answer
               </button>
               {showSteps && (
-                <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-500">
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-slate-400">
                   {ask.data.steps.map((step, i) => (
                     <Step key={i} step={step} />
                   ))}
@@ -138,7 +138,7 @@ export function AskPanel({ serviceName }: { serviceName: string }) {
               derived by the model or mis-copied.
             </p>
           )}
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-slate-400">
             Answered by {ask.data.model} from this collector's data. Check the numbers before acting on them.
           </p>
         </div>

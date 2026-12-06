@@ -15,14 +15,14 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
       {isLoading && <PanelSkeleton />}
 
       {isError && isNotFound(error) && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           Release data needs collector 0.3 or later.
         </p>
       )}
       {isError && !isNotFound(error) && <ErrorLine error={error} onRetry={() => void refetch()} />}
 
       {!isLoading && !isError && releases.length === 0 && (
-        <p className="py-6 text-center text-xs leading-relaxed text-slate-600">
+        <p className="py-6 text-center text-xs leading-relaxed text-slate-400">
           No releases recorded yet. Set <code className="font-mono text-slate-400">release=</code> in{" "}
           <code className="font-mono text-slate-400">reqly.instrument()</code> (or{" "}
           <code className="font-mono text-slate-400">REQLY_RELEASE</code>; common CI variables like{" "}
@@ -35,7 +35,7 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-left text-slate-500">
+              <tr className="border-b border-slate-800 text-left text-slate-400">
                 <th className="pb-2 pr-4 font-semibold">Release</th>
                 <th className="pb-2 pr-4 font-semibold">First seen</th>
                 <th className="pb-2 pr-4 text-right font-semibold">Requests (14d)</th>
@@ -49,7 +49,7 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
                   <td className="py-2.5 pr-4">
                     <span className="font-mono text-violet-300">{r.release}</span>
                     {r.environments.length > 0 && (
-                      <span className="ml-2 text-[11px] text-slate-600">{r.environments.join(", ")}</span>
+                      <span className="ml-2 text-[11px] text-slate-400">{r.environments.join(", ")}</span>
                     )}
                   </td>
                   <td className="py-2.5 pr-4">{new Date(r.first_seen_at).toLocaleString()}</td>

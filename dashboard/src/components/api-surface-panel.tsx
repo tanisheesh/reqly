@@ -17,7 +17,7 @@ function Stat({ label, value, tone = "slate" }: { label: string; value: string; 
   const color = { slate: "text-slate-200", amber: "text-amber-300", red: "text-red-400" }[tone];
   return (
     <div className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{label}</p>
       <p className={`font-mono text-lg font-semibold ${color}`}>{value}</p>
     </div>
   );
@@ -39,8 +39,8 @@ function Rows({ report, tab, all }: { report: DriftReport; tab: Tab; all: boolea
             <Method method={u.method} />
             <span className="min-w-0 flex-1 truncate font-mono text-slate-300">{u.route}</span>
             <span className="tabular-nums text-slate-400">{u.requests.toLocaleString()} req</span>
-            <span className="hidden w-16 text-right tabular-nums text-slate-500 sm:block">{formatPercent(u.error_rate)} err</span>
-            <span className="hidden w-14 text-right text-slate-600 sm:block">{shortDate(u.last_seen)}</span>
+            <span className="hidden w-16 text-right tabular-nums text-slate-400 sm:block">{formatPercent(u.error_rate)} err</span>
+            <span className="hidden w-14 text-right text-slate-400 sm:block">{shortDate(u.last_seen)}</span>
           </li>
         ))}
       </ul>
@@ -56,13 +56,13 @@ function Rows({ report, tab, all }: { report: DriftReport; tab: Tab; all: boolea
             <Method method={d.method} />
             <span className="min-w-0 flex-1 truncate font-mono text-slate-300" title={d.summary}>{d.path}</span>
             {(d.consumers ?? []).length > 0 && (
-              <span className="hidden truncate font-mono text-[11px] text-slate-500 md:block" title="consumers still calling it">
+              <span className="hidden truncate font-mono text-[11px] text-slate-400 md:block" title="consumers still calling it">
                 {d.consumers!.slice(0, 3).map((c) => c.consumer_id).join(", ")}
                 {d.consumers!.length > 3 && ` +${d.consumers!.length - 3}`}
               </span>
             )}
             <span className="tabular-nums text-amber-300">{d.requests.toLocaleString()} req</span>
-            <span className="hidden w-24 text-right text-slate-600 sm:block">last {shortDate(d.last_seen)}</span>
+            <span className="hidden w-24 text-right text-slate-400 sm:block">last {shortDate(d.last_seen)}</span>
           </li>
         ))}
       </ul>
@@ -76,8 +76,8 @@ function Rows({ report, tab, all }: { report: DriftReport; tab: Tab; all: boolea
         <li key={`${d.method} ${d.path}`} className="flex items-center gap-2 py-2 text-xs">
           <Method method={d.method} />
           <span className="min-w-0 flex-1 truncate font-mono text-slate-400">{d.path}</span>
-          {d.operation_id && <span className="hidden truncate font-mono text-[11px] text-slate-600 sm:block">{d.operation_id}</span>}
-          {d.deprecated && <span className="text-[10px] text-slate-500">deprecated</span>}
+          {d.operation_id && <span className="hidden truncate font-mono text-[11px] text-slate-400 sm:block">{d.operation_id}</span>}
+          {d.deprecated && <span className="text-[10px] text-slate-400">deprecated</span>}
         </li>
       ))}
     </ul>
@@ -85,7 +85,7 @@ function Rows({ report, tab, all }: { report: DriftReport; tab: Tab; all: boolea
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="py-4 text-center text-xs text-slate-600">{text}</p>;
+  return <p className="py-4 text-center text-xs text-slate-400">{text}</p>;
 }
 
 export function ApiSurfacePanel({ serviceName }: { serviceName: string }) {
@@ -114,7 +114,7 @@ export function ApiSurfacePanel({ serviceName }: { serviceName: string }) {
     <Card
       title="API surface vs OpenAPI spec"
       action={
-        <span className="text-[11px] text-slate-600">
+        <span className="text-[11px] text-slate-400">
           {specName || "spec"} · uploaded {shortDate(report.spec.uploaded_at)}
         </span>
       }
@@ -137,7 +137,7 @@ export function ApiSurfacePanel({ serviceName }: { serviceName: string }) {
             className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ring-1 transition-colors ${
               tab === t
                 ? "bg-cyan-600/15 text-cyan-300 ring-cyan-600/30"
-                : "text-slate-500 ring-slate-800 hover:text-slate-300"
+                : "text-slate-400 ring-slate-800 hover:text-slate-300"
             }`}
           >
             {labels[t]} <span className="ml-1 tabular-nums opacity-70">{counts[t]}</span>

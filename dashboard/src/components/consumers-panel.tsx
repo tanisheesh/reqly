@@ -26,17 +26,17 @@ export function ConsumersPanel({ serviceName }: { serviceName: string }) {
   return (
     <Card title="Top consumers" action={<WindowTabs value={range} onChange={setRange} />}>
       {data && (
-        <p className="mb-3 text-[11px] text-slate-500">
+        <p className="mb-3 text-[11px] text-slate-400">
           {data.consumers.toLocaleString()} consumers ·{" "}
           {formatPercent(data.requests ? data.requests_with_consumer / data.requests : null)} of requests identified
         </p>
       )}
-      {data && data.top.length === 0 && <p className="py-4 text-center text-xs text-slate-600">No identified traffic in this window.</p>}
+      {data && data.top.length === 0 && <p className="py-4 text-center text-xs text-slate-400">No identified traffic in this window.</p>}
       {data && data.top.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[460px] text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-left text-slate-500">
+              <tr className="border-b border-slate-800 text-left text-slate-400">
                 <th className="pb-2 pr-3 font-semibold">Consumer</th>
                 <th className="pb-2 pr-3 text-right font-semibold">Requests</th>
                 <th className="pb-2 pr-3 text-right font-semibold">Share</th>

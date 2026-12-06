@@ -24,6 +24,7 @@ export function ServiceSelector({ serviceName, route, onServiceChange, onRouteCh
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select
+        aria-label="Service"
         className={selectCls}
         value={serviceName ?? ""}
         onChange={(e) => {
@@ -42,6 +43,7 @@ export function ServiceSelector({ serviceName, route, onServiceChange, onRouteCh
       </select>
 
       <select
+        aria-label="Route"
         className={`${selectCls} min-w-[130px]`}
         value={route ?? ""}
         disabled={!serviceName}

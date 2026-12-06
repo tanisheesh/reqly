@@ -43,7 +43,7 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => void }
   return (
     <li className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs ${revoked ? "opacity-50" : ""}`}>
       <span className="font-medium text-slate-200">{apiKey.name}</span>
-      <code className="font-mono text-slate-500">{apiKey.prefix}…</code>
+      <code className="font-mono text-slate-400">{apiKey.prefix}…</code>
       <span className="flex gap-1">
         {apiKey.scopes.map((s) => (
           <span key={s} className="rounded bg-slate-800 px-1.5 py-px text-[10px] font-semibold text-slate-300">{s}</span>
@@ -52,7 +52,7 @@ function KeyRow({ apiKey, onRevoked }: { apiKey: ApiKey; onRevoked: () => void }
       <span className="text-slate-400">used {formatWhen(apiKey.last_used_at)}</span>
       <span className="flex-1" />
       {revoked ? (
-        <span className="text-[11px] text-slate-500">revoked {formatWhen(apiKey.revoked_at)}</span>
+        <span className="text-[11px] text-slate-400">revoked {formatWhen(apiKey.revoked_at)}</span>
       ) : confirming ? (
         <span className="flex items-center gap-2">
           <button className="rounded-md bg-red-500/15 px-2 py-1 text-xs font-semibold text-red-300 ring-1 ring-red-500/30"
@@ -86,7 +86,7 @@ export function KeysTab({ project }: { project: Project }) {
   });
 
   if (error instanceof HttpError && error.status === 403) {
-    return <p className="text-xs text-slate-500">Only this project's admins can see its keys.</p>;
+    return <p className="text-xs text-slate-400">Only this project's admins can see its keys.</p>;
   }
 
   return (

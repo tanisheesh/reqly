@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { StatusDistributionPoint } from "../api/client";
 import { Card } from "./card";
+import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "./chart-theme";
 
 function colorForStatus(status: number): string {
   if (status < 300) return "#34d399";
@@ -26,31 +27,19 @@ export function StatusDistributionChart({ data }: { data: StatusDistributionPoin
       <ResponsiveContainer width="100%" height={220}>
         <BarChart
           data={chartData}
-          margin={{ top: 4, right: 4, left: -16, bottom: 0 }}
+          margin={CHART_MARGIN}
           barCategoryGap="35%"
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis
             dataKey="status"
-            stroke="#334155"
-            tick={{ fill: "#64748b", fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
+            {...axisProps}
           />
           <YAxis
-            stroke="#334155"
-            tick={{ fill: "#64748b", fontSize: 11 }}
-            tickLine={false}
-            axisLine={false}
+            {...axisProps}
           />
           <Tooltip
-            contentStyle={{
-              background: "#0f172a",
-              border: "1px solid #1e293b",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-            labelStyle={{ color: "#94a3b8", marginBottom: 4 }}
+            {...tooltipProps}
             cursor={{ fill: "rgba(255,255,255,0.03)" }}
           />
           <Bar dataKey="count" radius={[3, 3, 0, 0]}>

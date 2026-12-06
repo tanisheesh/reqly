@@ -33,7 +33,7 @@ export function LlmCostPanel({ serviceName }: { serviceName: string }) {
         <>
           <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="font-mono text-2xl font-semibold text-slate-100">{usd(data.totals.cost_usd)}</span>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-slate-400">
               {compact(data.totals.input_tokens)} in · {compact(data.totals.output_tokens)} out ·{" "}
               {data.totals.llm_requests.toLocaleString()} requests used a model
             </span>
@@ -44,7 +44,7 @@ export function LlmCostPanel({ serviceName }: { serviceName: string }) {
               <li key={r.route} className="text-xs">
                 <div className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate font-mono text-slate-300">{r.route}</span>
-                  <span className="tabular-nums text-slate-500" title="estimated cost per 1,000 requests to this route">
+                  <span className="tabular-nums text-slate-400" title="estimated cost per 1,000 requests to this route">
                     {usd(r.cost_per_1k_requests)}/1k req
                   </span>
                   <span className="w-20 text-right font-mono tabular-nums text-slate-200">{usd(r.cost_usd)}</span>
@@ -52,14 +52,14 @@ export function LlmCostPanel({ serviceName }: { serviceName: string }) {
                 <div className="mt-1 h-1 overflow-hidden rounded bg-slate-800">
                   <div className="h-full bg-violet-500/70" style={{ width: `${maxCost ? (100 * r.cost_usd) / maxCost : 0}%` }} />
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-600">
+                <div className="mt-0.5 text-[11px] text-slate-400">
                   {r.models.map((m) => m.model).join(", ")} · {Math.round(r.tokens_per_llm_request).toLocaleString()} tokens/call
                 </div>
               </li>
             ))}
           </ul>
 
-          <p className="mt-3 text-[11px] text-slate-600">
+          <p className="mt-3 text-[11px] text-slate-400">
             Estimated from list prices{data.prices_as_of ? ` (as of ${data.prices_as_of})` : ""}; edit them with
             LLM_PRICES_FILE.
             {data.unpriced_models.length > 0 && (

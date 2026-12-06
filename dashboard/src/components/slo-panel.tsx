@@ -54,7 +54,7 @@ export function SloPanel({ serviceName }: { serviceName: string }) {
                   {style.label}
                 </span>
               </div>
-              <p className="mb-3 text-[11px] text-slate-500">{objectiveText(slo)}</p>
+              <p className="mb-3 text-[11px] text-slate-400">{objectiveText(slo)}</p>
               <div className="mb-1 flex items-baseline justify-between text-xs">
                 <span className="text-slate-400">
                   SLI{" "}
@@ -62,7 +62,7 @@ export function SloPanel({ serviceName }: { serviceName: string }) {
                     {st.sli === null ? "—" : `${(st.sli * 100).toFixed(3)}%`}
                   </span>
                 </span>
-                <span className="text-slate-500">
+                <span className="text-slate-400">
                   budget left{" "}
                   <span className="font-mono text-slate-300">
                     {st.budget_remaining === null ? "—" : `${Math.max(0, st.budget_remaining * 100).toFixed(0)}%`}
@@ -70,7 +70,7 @@ export function SloPanel({ serviceName }: { serviceName: string }) {
                 </span>
               </div>
               <BudgetBar remaining={st.budget_remaining} />
-              <p className="mt-2 font-mono text-[11px] text-slate-500">
+              <p className="mt-2 font-mono text-[11px] text-slate-400">
                 burn 1h {st.burn_rates["1h"]}× · 6h {st.burn_rates["6h"]}×
               </p>
             </div>

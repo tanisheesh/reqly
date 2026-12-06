@@ -2,7 +2,7 @@
 export function TraceLinks({ ids, urls }: { ids?: string[]; urls?: string[] }) {
   if (!ids || ids.length === 0) return null;
   return (
-    <div className="text-slate-500">
+    <div className="text-slate-400">
       traces:{" "}
       {ids.map((id, i) => (
         <span key={id} className="font-mono">

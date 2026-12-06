@@ -22,7 +22,7 @@ function SortBtn({
     <button
       onClick={() => onSort(k)}
       className={`flex items-center gap-1 transition-colors ${
-        active ? "text-cyan-400" : "text-slate-500 hover:text-slate-300"
+        active ? "text-cyan-400" : "text-slate-400 hover:text-slate-300"
       }`}
     >
       {label}
@@ -42,7 +42,7 @@ export function TopRoutesTable({ data }: { data: TopRoute[] }) {
         <table className="w-full min-w-[500px] text-xs">
           <thead>
             <tr className="border-b border-slate-800">
-              <th className="pb-2 text-left font-semibold text-slate-500">Route</th>
+              <th className="pb-2 text-left font-semibold text-slate-400">Route</th>
               <th className="pb-2 text-right">
                 <SortBtn k="request_count" label="Requests" active={sortKey === "request_count"} onSort={setSortKey} />
               </th>
@@ -75,7 +75,7 @@ export function TopRoutesTable({ data }: { data: TopRoute[] }) {
             ))}
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-10 text-center text-slate-600">
+                <td colSpan={4} className="py-10 text-center text-slate-400">
                   No traffic recorded in this window yet.
                 </td>
               </tr>
