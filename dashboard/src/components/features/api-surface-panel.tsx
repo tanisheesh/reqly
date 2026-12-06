@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { DriftReport } from "../api/client";
-import { formatPercent } from "../format";
-import { useApiDrift } from "../hooks/use-metrics";
-import { Card } from "./card";
-import { isNotFound } from "../error-text";
-import { PanelError } from "./panel-states";
+import { DriftReport } from "../../api/client";
+import { formatPercent } from "../../format";
+import { useApiDrift } from "../../hooks/use-metrics";
+import { Card } from "../ui/card";
+import { isNotFound } from "../../error-text";
+import { PanelError } from "../ui/panel-states";
 
 const PREVIEW_ROWS = 6;
 type Tab = "undocumented" | "deprecated" | "dead";

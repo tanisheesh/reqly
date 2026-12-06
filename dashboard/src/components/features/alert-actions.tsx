@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { currentSession } from "../api/auth";
-import { Alert, api } from "../api/client";
+import { currentSession } from "../../api/auth";
+import { Alert, api } from "../../api/client";
 
 const SILENCE_HOURS = [1, 4, 24];
 

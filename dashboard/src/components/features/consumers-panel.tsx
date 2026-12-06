@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { UsageWindow } from "../api/client";
-import { formatMs, formatPercent } from "../format";
-import { useConsumers } from "../hooks/use-metrics";
-import { Card } from "./card";
+import { UsageWindow } from "../../api/client";
+import { formatMs, formatPercent } from "../../format";
+import { useConsumers } from "../../hooks/use-metrics";
+import { Card } from "../ui/card";
 import { WindowTabs } from "./window-tabs";
-import { isNotFound } from "../error-text";
-import { PanelError } from "./panel-states";
+import { isNotFound } from "../../error-text";
+import { PanelError } from "../ui/panel-states";
 
 const ROWS = 8;
 const ERROR_THRESHOLD = 0.05;

@@ -1,6 +1,6 @@
-import { COLLECTOR_URL } from "../api/client";
-import { STATUS_URL } from "../api/status";
-import { useCollectorStatus } from "../hooks/use-collector-status";
+import { COLLECTOR_URL } from "../../api/client";
+import { STATUS_URL } from "../../api/status";
+import { useCollectorStatus } from "../../hooks/use-collector-status";
 
 const SITE = "https://reqly.tanisheesh.in";
 // Once, at load: the copyright year.

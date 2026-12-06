@@ -1,8 +1,8 @@
 import { SessionUser } from "../api/auth";
-import { AccountSection } from "../components/account-section";
-import { quietButtonCls } from "../components/form-styles";
-import { ErrorLine, PanelSkeleton } from "../components/panel-states";
-import { CreateProject, ProjectCard } from "../components/project-card";
+import { AccountSection } from "../components/features/account-section";
+import { quietButtonCls } from "../components/ui/form-styles";
+import { ErrorLine, PanelSkeleton } from "../components/ui/panel-states";
+import { CreateProject, ProjectCard } from "../components/features/project-card";
 import { useProjects } from "../hooks/use-metrics";
 
 export function SettingsPage({ user, onBack }: { user: SessionUser; onBack: () => void }) {

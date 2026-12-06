@@ -1,9 +1,9 @@
 import { ReactNode, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Project, projectsApi } from "../api/client";
-import { Card } from "./card";
-import { buttonCls, inputCls } from "./form-styles";
-import { ErrorLine } from "./panel-states";
+import { Project, projectsApi } from "../../api/client";
+import { Card } from "../ui/card";
+import { buttonCls, inputCls } from "../ui/form-styles";
+import { ErrorLine } from "../ui/panel-states";
 import { KeysTab } from "./project-keys";
 import { MembersTab } from "./project-members";
 import { ServicesTab } from "./project-services";

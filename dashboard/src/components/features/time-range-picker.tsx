@@ -1,5 +1,5 @@
-import { TimeWindow } from "../api/client";
-import { Segmented } from "./segmented";
+import { TimeWindow } from "../../api/client";
+import { Segmented } from "../ui/segmented";
 
 const WINDOWS: readonly TimeWindow[] = ["1h", "6h", "24h", "7d"];
 

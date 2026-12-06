@@ -1,4 +1,4 @@
-import { SessionUser } from "../api/auth";
+import { SessionUser } from "../../api/auth";
 
 const buttonCls =
   "rounded-md px-2 py-1 text-slate-400 ring-1 ring-slate-700 hover:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400";

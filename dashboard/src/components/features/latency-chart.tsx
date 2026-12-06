@@ -9,11 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { LatencyPoint, ReleaseMarker } from "../api/client";
-import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../release-markers";
-import { Card } from "./card";
-import { formatBucketLabel, spansMultipleDays } from "../format";
-import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "./chart-theme";
+import { LatencyPoint, ReleaseMarker } from "../../api/client";
+import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../../release-markers";
+import { Card } from "../ui/card";
+import { formatBucketLabel, spansMultipleDays } from "../../format";
+import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "../ui/chart-theme";
 
 export function LatencyChart({
   data,

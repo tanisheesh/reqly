@@ -8,9 +8,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { StatusDistributionPoint } from "../api/client";
-import { Card } from "./card";
-import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "./chart-theme";
+import { StatusDistributionPoint } from "../../api/client";
+import { Card } from "../ui/card";
+import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "../ui/chart-theme";
 
 function colorForStatus(status: number): string {
   if (status < 300) return "#34d399";

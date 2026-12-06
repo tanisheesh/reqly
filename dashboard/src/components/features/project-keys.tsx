@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiKey, HttpError, KeyScope, Project, projectsApi } from "../api/client";
-import { buttonCls, formatWhen, inputCls, quietButtonCls } from "./form-styles";
-import { ErrorLine, PanelSkeleton } from "./panel-states";
+import { ApiKey, HttpError, KeyScope, Project, projectsApi } from "../../api/client";
+import { buttonCls, formatWhen, inputCls, quietButtonCls } from "../ui/form-styles";
+import { ErrorLine, PanelSkeleton } from "../ui/panel-states";
 
 const SCOPES: { scope: KeyScope; hint: string }[] = [
   { scope: "ingest", hint: "send events (SDKs, OTLP)" },

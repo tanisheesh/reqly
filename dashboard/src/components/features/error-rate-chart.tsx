@@ -8,11 +8,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ErrorRatePoint, ReleaseMarker } from "../api/client";
-import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../release-markers";
-import { Card } from "./card";
-import { formatBucketLabel, spansMultipleDays, formatPercent } from "../format";
-import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "./chart-theme";
+import { ErrorRatePoint, ReleaseMarker } from "../../api/client";
+import { placeReleaseMarkers, RELEASE_MARKER_COLOR } from "../../release-markers";
+import { Card } from "../ui/card";
+import { formatBucketLabel, spansMultipleDays, formatPercent } from "../../format";
+import { axisProps, CHART_MARGIN, GRID_STROKE, tooltipProps } from "../ui/chart-theme";
 
 const ERROR_THRESHOLD = 5; // 5%
 

@@ -1,10 +1,10 @@
-import { Anomaly, ClientErrorAlertDetails, LlmCostAlertDetails, SloAlertDetails } from "../api/client";
-import { useAlerts } from "../hooks/use-metrics";
+import { Anomaly, ClientErrorAlertDetails, LlmCostAlertDetails, SloAlertDetails } from "../../api/client";
+import { useAlerts } from "../../hooks/use-metrics";
 import { AlertActions } from "./alert-actions";
 import { TraceLinks } from "./trace-links";
-import { formatMs, formatPercent, formatUsd } from "../format";
-import { isNotFound } from "../error-text";
-import { PanelError } from "./panel-states";
+import { formatMs, formatPercent, formatUsd } from "../../format";
+import { isNotFound } from "../../error-text";
+import { PanelError } from "../ui/panel-states";
 
 export function AlertsBanner({ serviceName }: { serviceName: string }) {
   const { data, error, refetch } = useAlerts(serviceName);

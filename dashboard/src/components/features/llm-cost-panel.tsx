@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { UsageWindow } from "../api/client";
-import { useLlmUsage } from "../hooks/use-metrics";
-import { Card } from "./card";
+import { UsageWindow } from "../../api/client";
+import { useLlmUsage } from "../../hooks/use-metrics";
+import { Card } from "../ui/card";
 import { WindowTabs } from "./window-tabs";
-import { formatUsd as usd } from "../format";
-import { isNotFound } from "../error-text";
-import { PanelError } from "./panel-states";
+import { formatUsd as usd } from "../../format";
+import { isNotFound } from "../../error-text";
+import { PanelError } from "../ui/panel-states";
 
 const ROWS = 8;
 

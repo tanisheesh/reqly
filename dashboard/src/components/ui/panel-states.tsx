@@ -1,4 +1,4 @@
-import { describeError } from "../error-text";
+import { describeError } from "../../error-text";
 import { Card } from "./card";
 
 const retryCls =

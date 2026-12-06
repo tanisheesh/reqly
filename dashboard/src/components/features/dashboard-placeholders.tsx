@@ -1,4 +1,4 @@
-import { ReqlyIcon } from "./reqly-icon";
+import { ReqlyIcon } from "../ui/reqly-icon";
 
 /** Before a service is picked: what to do next. */
 export function EmptyState() {

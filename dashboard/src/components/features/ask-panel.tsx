@@ -1,8 +1,8 @@
 import { FormEvent, useState } from "react";
-import { AskStep } from "../api/client";
-import { describeError } from "../error-text";
-import { useAsk } from "../hooks/use-insights";
-import { Card } from "./card";
+import { AskStep } from "../../api/client";
+import { describeError } from "../../error-text";
+import { useAsk } from "../../hooks/use-insights";
+import { Card } from "../ui/card";
 
 const ASK_HINTS = {
   503: "Ask Reqly isn't enabled on this collector: it needs an LLM (GROQ_API_KEY or LLM_BASE_URL).",

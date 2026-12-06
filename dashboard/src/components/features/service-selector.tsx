@@ -1,4 +1,4 @@
-import { useServices, useRoutes } from "../hooks/use-metrics";
+import { useServices, useRoutes } from "../../hooks/use-metrics";
 
 interface Props {
   serviceName: string | null;

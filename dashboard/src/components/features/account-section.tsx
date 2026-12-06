@@ -1,10 +1,10 @@
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { accountApi } from "../api/client";
-import { clearSession, SessionUser } from "../api/auth";
-import { Card } from "./card";
-import { buttonCls, inputCls } from "./form-styles";
-import { ErrorLine } from "./panel-states";
+import { accountApi } from "../../api/client";
+import { clearSession, SessionUser } from "../../api/auth";
+import { Card } from "../ui/card";
+import { buttonCls, inputCls } from "../ui/form-styles";
+import { ErrorLine } from "../ui/panel-states";
 
 /** Who is signed in, and a password change (which signs every session out). */
 export function AccountSection({ user }: { user: SessionUser }) {

@@ -1,8 +1,8 @@
-import { useReleases } from "../hooks/use-metrics";
-import { Card } from "./card";
-import { formatMs, formatPercent } from "../format";
-import { isNotFound } from "../error-text";
-import { ErrorLine, PanelSkeleton } from "./panel-states";
+import { useReleases } from "../../hooks/use-metrics";
+import { Card } from "../ui/card";
+import { formatMs, formatPercent } from "../../format";
+import { isNotFound } from "../../error-text";
+import { ErrorLine, PanelSkeleton } from "../ui/panel-states";
 
 const ERROR_THRESHOLD_RAW = 0.05; // keep in sync with TopRoutesTable / ErrorRateChart
 

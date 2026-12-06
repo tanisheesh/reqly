@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Project, projectsApi } from "../api/client";
-import { buttonCls, inputCls, quietButtonCls } from "./form-styles";
-import { ErrorLine, PanelSkeleton } from "./panel-states";
+import { Project, projectsApi } from "../../api/client";
+import { buttonCls, inputCls, quietButtonCls } from "../ui/form-styles";
+import { ErrorLine, PanelSkeleton } from "../ui/panel-states";
 
 /** A project's members: who can read its services. */
 export function MembersTab({ project }: { project: Project }) {

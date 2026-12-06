@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Project, projectsApi } from "../api/client";
-import { useServices } from "../hooks/use-metrics";
-import { buttonCls, inputCls } from "./form-styles";
-import { ErrorLine } from "./panel-states";
+import { Project, projectsApi } from "../../api/client";
+import { useServices } from "../../hooks/use-metrics";
+import { buttonCls, inputCls } from "../ui/form-styles";
+import { ErrorLine } from "../ui/panel-states";
 
 /** A project's services, and (for admins) moving another service into it. */
 export function ServicesTab({ project, isAdmin }: { project: Project; isAdmin: boolean }) {

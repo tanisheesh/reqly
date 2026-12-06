@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useGenerateInsight, useLatestInsight } from "../hooks/use-insights";
-import { Card } from "./card";
-import { formatMs, formatPercent } from "../format";
-import { ReleaseContext } from "../api/client";
-import { describeError, isNotFound } from "../error-text";
-import { ErrorLine } from "./panel-states";
+import { useGenerateInsight, useLatestInsight } from "../../hooks/use-insights";
+import { Card } from "../ui/card";
+import { formatMs, formatPercent } from "../../format";
+import { ReleaseContext } from "../../api/client";
+import { describeError, isNotFound } from "../../error-text";
+import { ErrorLine } from "../ui/panel-states";
 
 const INSIGHT_HINTS = { 429: "Rate limited: report generation is capped at 5 per minute. Try again shortly." };
 
