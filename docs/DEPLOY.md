@@ -99,6 +99,9 @@ Images are built for linux/amd64 and arm64. Pin a version instead of `latest`.
 1. [vercel.com/new](https://vercel.com/new) → import `tanisheesh/reqly`
 2. Framework preset: **Other** · Root directory: `landing`
 3. Deploy. `landing/vercel.json` runs `build.sh` (landing page plus the docs site, output in `public/`), sets security headers, and skips builds for commits that don't touch `landing/`
+4. Environment variable `INDEXNOW_KEY` (Production and Preview): the same key as the repository variable. `build.sh` serves it at `/indexnow-key.txt`, which `seo-ping.yml` and the toolkit's `setup-search-indexing.ps1` check before pinging IndexNow
+
+Besides the landing page and `/docs/`, `build.sh` publishes `/privacy/`, `/terms/`, the `404.html` page, `robots.txt`, `llms.txt`, the social card `og-image.png` (all from `landing/pages/`) and a `sitemap.xml` that lists the landing pages and every docs page.
 
 ---
 
@@ -117,6 +120,12 @@ Automatic. On start-up the collector runs every file in `collector/migrations/` 
 ```
 
 Manual fallback: add the domain in the Vercel project, then create a GoDaddy CNAME `reqly` → `cname.vercel-dns.com`. HTTPS certificates are issued automatically once DNS resolves (2–10 min). The collector and dashboard use their `onrender.com` addresses.
+
+After a deploy that changes pages, submit the sitemap to IndexNow, Bing and Google Search Console with [setup-toolkit](https://github.com/tanisheesh/setup-toolkit)'s script, from the toolkit's folder with its `.env` loaded (each successful Production deploy also pings IndexNow and Bing on its own through `seo-ping.yml`):
+
+```powershell
+.\scripts\setup-search-indexing.ps1 -SiteUrl "https://reqly.tanisheesh.in"
+```
 
 ---
 

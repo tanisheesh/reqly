@@ -13,13 +13,24 @@
 </p>
 
 <p align="center">
-  <a href="https://reqly-eventflow-dashboard.onrender.com">
-    <img src="https://img.shields.io/badge/live_demo-06b6d4-06b6d4?style=flat-square" alt="Live Demo">
-  </a>
-  <a href="https://reqly.tanisheesh.in"><img src="https://img.shields.io/badge/website-reqly.tanisheesh.in-06b6d4?style=flat-square" alt="Website"></a>
-  <a href="https://reqly.tanisheesh.in/docs/"><img src="https://img.shields.io/badge/docs-reqly.tanisheesh.in%2Fdocs-06b6d4?style=flat-square" alt="Docs"></a>
-  <a href="https://pypi.org/project/reqly/"><img src="https://img.shields.io/pypi/v/reqly?color=06b6d4&label=pypi&style=flat-square" alt="PyPI"></a>
-  <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/v/reqly-node?color=06b6d4&label=npm&style=flat-square" alt="npm"></a>
+  <a href="https://reqly-eventflow-dashboard.onrender.com"><strong>Live Demo</strong></a> ·
+  <a href="https://reqly.tanisheesh.in">Website</a> ·
+  <a href="https://reqly.tanisheesh.in/docs/">Docs</a> ·
+  <a href="https://reqly.tanisheesh.in/docs/reference/http-api/">API Reference</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/SETUP.md">Setup</a> ·
+  <a href="docs/DECISIONS.md">Decisions</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tanisheesh/reqly/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/reqly/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI"></a>
+  <a href="https://github.com/tanisheesh/reqly/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/reqly/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL" alt="CodeQL"></a>
+  <a href="https://pypi.org/project/reqly/"><img src="https://img.shields.io/pypi/v/reqly?color=06b6d4&label=PyPI&style=flat-square&logo=pypi&logoColor=white" alt="PyPI"></a>
+  <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/v/reqly-node?color=06b6d4&label=npm&style=flat-square&logo=npm&logoColor=white" alt="npm"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/License-AGPL--3.0_%C2%B7_SDKs_MIT-06b6d4?style=flat-square" alt="License: AGPL-3.0, SDKs MIT"></a>
+  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+  <br>
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
@@ -28,7 +39,7 @@
   <img src="https://img.shields.io/badge/OpenTelemetry-000000?style=flat-square&logo=opentelemetry&logoColor=white" alt="OpenTelemetry">
   <img src="https://img.shields.io/badge/LLM-any_OpenAI--compatible-412991?style=flat-square" alt="Any OpenAI-compatible LLM">
   <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
-  <a href="#license"><img src="https://img.shields.io/badge/license-AGPL--3.0_%C2%B7_SDKs_MIT-06b6d4?style=flat-square" alt="License: AGPL-3.0, SDKs MIT"></a>
+  <img src="https://img.shields.io/badge/Helm-0F1689?style=flat-square&logo=helm&logoColor=white" alt="Helm">
 </p>
 
 ## What is Reqly?
@@ -53,6 +64,17 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 - **Ask Reqly** — *"why did /orders start failing?"* answered from the collector's own data through read-only query tools, with every query shown and any number not found in the results flagged; the same tools reach Claude Code, Cursor and other agents through the collector's MCP server
 - **API-level depth** — SLOs with burn-rate alerts, OpenAPI drift (undocumented, unused and deprecated-but-used endpoints), API consumers, and LLM token cost per route and model (counted straight from your OpenAI or Anthropic client) with alerts when it spikes
 - **Any stack, small footprint** — Python SDK, Node.js SDK (Express, Fastify, Hono, Koa, NestJS; Cloudflare Workers, Vercel and Next.js with `reqly-node/edge`), OTLP from any language, or your reverse proxy's access logs (Caddy, Traefik, Nginx, Envoy); deploy markers from CI with the `reqly` CLI or the GitHub Action; the SDKs add ~6–33 µs per request ([benchmark](bench/README.md)) and never crash your app; projects, per-team API keys and sign-in (password or OIDC single sign-on) for shared collectors; safe by default, with Prometheus metrics for the collector itself
+
+
+## Live stats
+
+<p align="center">
+  <a href="https://github.com/tanisheesh/reqly/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Freqly%2Frepo-traffic%2Fbadges%2Fviews.json&style=flat-square" alt="Views"></a>
+  <a href="https://github.com/tanisheesh/reqly/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Freqly%2Frepo-traffic%2Fbadges%2Fvisitors.json&style=flat-square" alt="Unique visitors (14 days)"></a>
+  <a href="https://github.com/tanisheesh/reqly/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/tanisheesh/reqly?style=flat-square&label=commits&color=2563EB" alt="Commits per month"></a>
+</p>
+
+<p align="center"><sub>Views counted from GitHub Traffic since tracking started, refreshed daily. Visitors = unique visitors in the last 14 days.</sub></p>
 
 
 ## Stack
@@ -99,10 +121,13 @@ Using Reqly? Start with the **[documentation site](https://reqly.tanisheesh.in/d
 | [Decisions](docs/DECISIONS.md) | Every major technical decision and why |
 | [Setup](docs/SETUP.md) | Run the repository locally, env vars |
 | [Deploy](docs/DEPLOY.md) | Production deployment, releases, rollback |
+| [Usage](docs/USAGE.md) | SDKs, CLI, GitHub Action and HTTP API on one page |
 | [Benchmarks](bench/README.md) | SDK overhead per framework and how it's measured |
 | [Contributing](CONTRIBUTING.md) | How to propose changes |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 | [Security](SECURITY.md) | How to report a vulnerability |
+| [Accessibility](ACCESSIBILITY.md) | Accessibility target, known gaps and how to report a barrier |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repository |
 
 
 ## License

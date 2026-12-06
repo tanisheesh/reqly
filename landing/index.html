@@ -4,7 +4,53 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reqly — Self-hosted API Monitoring</title>
-  <meta name="description" content="Self-hosted API monitoring that tells you what broke, when, and which deploy did it — for Python, Node.js and any OpenTelemetry stack. Deploy-aware alerts, SLOs, Ask Reqly, OpenAPI drift, consumers and LLM cost." />
+  <meta name="description" content="Self-hosted API monitoring for Python, Node.js and OpenTelemetry. Deploy-aware alerts, SLOs and Ask Reqly tell you what broke, when, and which deploy did it." />
+  <link rel="canonical" href="https://reqly.tanisheesh.in/" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="Tanish Poddar" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Reqly" />
+  <meta property="og:url" content="https://reqly.tanisheesh.in/" />
+  <meta property="og:title" content="Reqly — Self-hosted API Monitoring" />
+  <meta property="og:description" content="Self-hosted API monitoring for Python, Node.js and OpenTelemetry. Deploy-aware alerts, SLOs and Ask Reqly tell you what broke, when, and which deploy did it." />
+  <meta property="og:image" content="https://reqly.tanisheesh.in/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Reqly: API monitoring that tells you what broke — and which deploy did it" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Reqly — Self-hosted API Monitoring" />
+  <meta name="twitter:description" content="Self-hosted API monitoring for Python, Node.js and OpenTelemetry. Deploy-aware alerts, SLOs and Ask Reqly tell you what broke, when, and which deploy did it." />
+  <meta name="twitter:image" content="https://reqly.tanisheesh.in/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Reqly",
+    "url": "https://reqly.tanisheesh.in/",
+    "description": "Self-hosted API monitoring for Python, Node.js and OpenTelemetry: deploy-aware alerts, SLOs, OpenAPI drift, API consumers, LLM cost and Ask Reqly.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, Docker, Kubernetes",
+    "image": "https://reqly.tanisheesh.in/og-image.png",
+    "license": "https://github.com/tanisheesh/reqly/blob/main/LICENSE",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "sameAs": [
+      "https://github.com/tanisheesh/reqly",
+      "https://pypi.org/project/reqly/",
+      "https://www.npmjs.com/package/reqly-node"
+    ],
+    "author": {
+      "@type": "Person",
+      "name": "Tanish Poddar",
+      "url": "https://tanisheesh.in",
+      "sameAs": [
+        "https://github.com/tanisheesh",
+        "https://linkedin.com/in/tanisheesh",
+        "https://orcid.org/0009-0008-3809-4192"
+      ]
+    }
+  }
+  </script>
   <meta name="theme-color" content="#060b12" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306b6d4' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M2 12h3l3-8 4 16 3-10 2 2h5'/></svg>" />
   <style>
@@ -409,7 +455,12 @@
     .footer-copy { font-size: 0.8125rem; color: var(--text-3); }
     .footer-copy a { color: var(--text-2); transition: color .15s; }
     .footer-copy a:hover { color: var(--text); }
-    .footer-copy .heart { color: var(--red); }
+    .footer-copy .heart, .footer-links .heart { color: var(--red); }
+    .footer-copy { display: flex; align-items: center; gap: 0.25rem 1rem; flex-wrap: wrap; }
+    .footer-status { display: inline-flex; align-items: center; gap: 6px; }
+    .footer-status .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+    .footer-status.up .status-dot { background: var(--green); }
+    .footer-status.down .status-dot { background: var(--yellow); }
 
     /* ── liquid glass ───────────────────────────────────────────
        Apple-style glass: translucent, blurred, saturated surfaces with a
@@ -1180,10 +1231,15 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <a href="https://pypi.org/project/reqly/" target="_blank" rel="noopener">PyPI</a>
           <a href="https://www.npmjs.com/package/reqly-node" target="_blank" rel="noopener">npm</a>
           <a href="/docs/">Docs</a>
+          <a href="/docs/reference/http-api/">API Docs</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+          <a href="https://github.com/sponsors/tanisheesh" target="_blank" rel="noopener"><span class="heart">♥</span> Sponsor</a>
+          <a href="https://buymeacoffee.com/tanisheesh" target="_blank" rel="noopener">Buy Me a Coffee</a>
         </div>
         <div class="footer-copy">
-          Copyright <span class="year"></span> &nbsp;|&nbsp; Made with <span class="heart">♥</span> by
-          <a href="https://tanisheesh.in/" target="_blank" rel="noopener">Tanish Poddar</a>
+          © <span class="year"></span> | <a href="https://tanisheesh.in/" target="_blank" rel="noopener">Tanish Poddar</a> — crafted with <span class="heart">❤</span>
+          <a class="footer-status" id="demo-status" href="https://reqly-eventflow-dashboard.onrender.com" target="_blank" rel="noopener" aria-live="polite"><span class="status-dot"></span><span class="status-text">Checking live demo…</span></a>
         </div>
       </div>
     </div>
@@ -1201,6 +1257,26 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
   /* ── year ── */
   const y = new Date().getFullYear();
   document.querySelectorAll('.year').forEach(el => { el.textContent = y; });
+
+  /* ── live demo status: the demo collector's liveness endpoint (free tier, may be asleep); liveness only, not the database ── */
+  (async () => {
+    const el = document.getElementById('demo-status');
+    if (!el) return;
+    const text = el.querySelector('.status-text');
+    try {
+      const res = await fetch('https://reqly-eventflow-collector.onrender.com/v1/health', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      const body = res.ok ? await res.json() : null;
+      if (body && body.status === 'ok') {
+        el.classList.add('up');
+        text.textContent = 'Live demo online';
+        return;
+      }
+      throw new Error('HTTP ' + res.status);
+    } catch {
+      el.classList.add('down');
+      text.textContent = 'Live demo status unknown — it may be waking up';
+    }
+  })();
 
   /* ── the developer guide moved to /docs/; keep old #developers / #dev-* links working ── */
   const moved = {

@@ -26,6 +26,13 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
 - **LLM prices that change on a date** (`from:` in the price table); usage is costed per day at the
   price in force. The table is checked as of December 2026: new OpenAI, Anthropic (`claude-fable-5-2`),
   Gemini 4 and Groq prices, and the Gemini Flash price change on 2027-01-01
+- **Website:** `/privacy/`, `/terms/` and a real 404 page; `robots.txt` (search and AI crawlers allowed),
+  a `sitemap.xml` covering the landing page and the docs, `llms.txt`, `/indexnow-key.txt`; canonical,
+  Open Graph / Twitter tags with a 1200×630 card and `SoftwareApplication` JSON-LD; a footer with the
+  demo collector's live status, Sponsor and Buy Me a Coffee
+- **Repository:** a GitHub Release for every `collector-v*` tag, with its changelog section as notes
+  (`release.yml`); PR auto-labels; a daily traffic snapshot behind the README's live stats; IndexNow and
+  Bing pings on pushes to `main`; `AGENTS.md`, `ACCESSIBILITY.md` and `docs/USAGE.md`; the Sponsor button
 
 ### 🔨 Changed
 - Rate limits run on `limits` directly; slowapi is gone (it used the deprecated
