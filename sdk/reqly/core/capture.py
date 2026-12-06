@@ -6,9 +6,10 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
+from . import limits
 from .config import _get_sdk_version
 
-_HOSTNAME = socket.gethostname()
+_HOSTNAME = socket.gethostname()[:255]  # the collector's cap on host
 
 
 @dataclass
@@ -86,27 +87,31 @@ def build_event(
     trace_id: str | None = None,
 ) -> RequestEvent:
     """llm: (model, input_tokens, output_tokens[, by_model]) as returned by
-    LLMUsage.summary()."""
+    LLMUsage.summary(). Every value is trimmed to the collector's caps
+    (core/limits.py), so the collector never rejects the event."""
     llm_model, llm_input_tokens, llm_output_tokens = llm[:3] if llm else (None, None, None)
     by_model = llm[3] if llm and len(llm) > 3 else ()
     llm_usage = [
-        {"model": m, "input_tokens": i, "output_tokens": o} for m, i, o in by_model
+        {"model": m, "input_tokens": limits.tokens(i), "output_tokens": limits.tokens(o)} for m, i, o in by_model
     ] or None
+    if not limits.is_http_status(status_code):  # e.g. 0 from a dropped response: not HTTP
+        error_type = error_type or f"InvalidStatus{status_code}"
+        status_code, error = 500, True
     return RequestEvent(
-        service_name=service_name,
-        method=method,
-        route=route,
+        service_name=service_name[: limits.MAX_SERVICE_NAME_LEN],
+        method=method[: limits.MAX_METHOD_LEN] or "UNKNOWN",
+        route=route[: limits.MAX_ROUTE_LEN] or "__unmatched__",
         status_code=status_code,
-        duration_ms=duration_ms,
+        duration_ms=limits.duration(duration_ms),
         error=error,
-        error_type=error_type,
+        error_type=limits.clip(error_type, limits.MAX_SHORT_TEXT_LEN),
         sdk_version=sdk_version,
-        request_bytes=request_bytes,
-        response_bytes=response_bytes,
-        consumer_id=consumer_id,
+        request_bytes=limits.byte_count(request_bytes),
+        response_bytes=limits.byte_count(response_bytes),
+        consumer_id=limits.clip(consumer_id, limits.MAX_CONSUMER_ID_LEN),
         llm_model=llm_model,
-        llm_input_tokens=llm_input_tokens,
-        llm_output_tokens=llm_output_tokens,
+        llm_input_tokens=limits.tokens(llm_input_tokens),
+        llm_output_tokens=limits.tokens(llm_output_tokens),
         llm_usage=llm_usage,
         trace_id=trace_id,
     )

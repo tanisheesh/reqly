@@ -1,0 +1,52 @@
+"""The collector's caps on one event (collector/app/event_limits.py).
+
+The collector rejects an event over any cap, and a whole batch whose
+service name is too long. The SDK trims to the caps instead, so an odd
+value (a long route, a client's made-up Content-Length, a model with no
+name) costs a little detail, never the request.
+"""
+
+from __future__ import annotations
+
+MAX_SERVICE_NAME_LEN = 128
+MAX_ROUTE_LEN = 512
+MAX_METHOD_LEN = 16
+MAX_SHORT_TEXT_LEN = 255  # error_type, host, llm_model
+MAX_RELEASE_LEN = 128
+MAX_ENVIRONMENT_LEN = 32
+MAX_CONSUMER_ID_LEN = 128
+MAX_DURATION_MS = 3_600_000  # collectors before 0.16 take up to 300 000
+MAX_BYTES = 10 * 1024**3
+MAX_TOKENS = 10_000_000
+MAX_MODELS_PER_REQUEST = 16
+UNKNOWN_MODEL = "unknown"
+
+
+def clip(value: str | None, limit: int) -> str | None:
+    return value[:limit] if value is not None else None
+
+
+def duration(ms: float) -> float:
+    """Clamped to 0..MAX_DURATION_MS; a NaN becomes 0."""
+    if not ms > 0:  # also NaN
+        return 0.0
+    return min(ms, MAX_DURATION_MS)
+
+
+def byte_count(value: int | None) -> int | None:
+    """None when absent or implausible (negative, or over 10 GiB)."""
+    if value is None or not 0 <= value <= MAX_BYTES:
+        return None
+    return value
+
+
+def tokens(value: int | None) -> int | None:
+    return min(value, MAX_TOKENS) if value is not None else None
+
+
+def is_http_status(code: int) -> bool:
+    return 100 <= code <= 599
+
+
+def model_name(model: object) -> str:
+    return str(model)[:MAX_SHORT_TEXT_LEN] or UNKNOWN_MODEL

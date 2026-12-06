@@ -18,14 +18,13 @@ from collections.abc import Mapping as _MappingABC
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from . import limits
+from .limits import MAX_MODELS_PER_REQUEST
+
 logger = logging.getLogger("reqly")
 
 _CONSUMER_HASH_HEX = 16
 _HASH_CACHE_SIZE = 4096
-_MAX_CONSUMER_LEN = 128
-_MAX_MODEL_LEN = 255
-# Models listed per request in llm_usage (the collector's cap).
-MAX_MODELS_PER_REQUEST = 16
 
 
 class LazyHeaders(_MappingABC):
@@ -84,7 +83,7 @@ class LLMUsage:
     tokens_by_model: dict = field(default_factory=dict)  # model -> [input, output]
 
     def add(self, model: str, input_tokens: int, output_tokens: int) -> None:
-        totals = self.tokens_by_model.setdefault(model, [0, 0])
+        totals = self.tokens_by_model.setdefault(limits.model_name(model), [0, 0])
         totals[0] += input_tokens
         totals[1] += output_tokens
 
@@ -138,7 +137,7 @@ def record_llm_usage(model: str, input_tokens: int = 0, output_tokens: int = 0) 
         if usage is None:
             logger.debug("reqly: record_llm_usage() outside an instrumented request, ignored")
             return
-        usage.add(str(model)[:_MAX_MODEL_LEN], _as_count(input_tokens), _as_count(output_tokens))
+        usage.add(model, _as_count(input_tokens), _as_count(output_tokens))
     except Exception:
         logger.warning("reqly: record_llm_usage() failed", exc_info=True)
 
@@ -225,7 +224,7 @@ class ConsumerResolver:
             return None
         value = str(value)
         if not self._hash:
-            return value[:_MAX_CONSUMER_LEN]
+            return value[: limits.MAX_CONSUMER_ID_LEN]
         hashed = self._hashed.get(value)
         if hashed is None:
             if len(self._hashed) >= _HASH_CACHE_SIZE:

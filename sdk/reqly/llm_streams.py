@@ -24,7 +24,7 @@ IN_HELPER: contextvars.ContextVar[bool] = contextvars.ContextVar("reqly_llm_in_h
 def add_usage(usage: LLMUsage | None, found) -> None:
     if usage is not None and found is not None:
         model, tokens_in, tokens_out = found
-        usage.add(model[:255], tokens_in, tokens_out)
+        usage.add(model, tokens_in, tokens_out)
 
 
 class _StreamTally:

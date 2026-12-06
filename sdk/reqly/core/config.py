@@ -6,6 +6,8 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from typing import Any
 
+from . import limits
+
 
 def _get_sdk_version() -> str:
     """Single source of truth for the SDK version: the installed package
@@ -59,15 +61,13 @@ _RELEASE_ENV_VARS = (
 )
 MAX_BATCH_SIZE = 1000  # the collector's per-request limit
 MIN_FLUSH_INTERVAL_SECONDS = 0.1
-_MAX_RELEASE_LEN = 128
-_MAX_ENVIRONMENT_LEN = 32
 
 
 def _detect_release() -> str | None:
     for name in ("REQLY_RELEASE",) + _RELEASE_ENV_VARS:
         value = (os.environ.get(name) or "").strip()
         if value:
-            return value[:_MAX_RELEASE_LEN]
+            return value[: limits.MAX_RELEASE_LEN]
     return None
 
 
@@ -140,7 +140,7 @@ class Config:
         )
 
         return cls(
-            service_name=resolved_service_name,
+            service_name=resolved_service_name[: limits.MAX_SERVICE_NAME_LEN],
             collector_url=(
                 collector_url
                 or os.environ.get("REQLY_COLLECTOR_URL")
@@ -186,10 +186,10 @@ class Config:
                 if capture_request_body is not None
                 else _env_bool("REQLY_CAPTURE_REQUEST_BODY", False)
             ),
-            release=(release[:_MAX_RELEASE_LEN] if release else _detect_release()),
+            release=(release[: limits.MAX_RELEASE_LEN] if release else _detect_release()),
             environment=(
                 (environment or os.environ.get("REQLY_ENVIRONMENT") or "").strip()[
-                    :_MAX_ENVIRONMENT_LEN
+                    : limits.MAX_ENVIRONMENT_LEN
                 ]
                 or None
             ),
