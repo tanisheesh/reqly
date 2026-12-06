@@ -152,7 +152,7 @@ variables, else defaults:
 | `environment` | `REQLY_ENVIRONMENT` | none |
 | `sampleRate` | `REQLY_SAMPLE_RATE` | `1` |
 | `flushIntervalMs` | `REQLY_FLUSH_INTERVAL_MS` (or `_SECONDS`) | `5000`; a full batch is sent at once |
-| `maxBatchSize` / `maxQueueSize` | `REQLY_MAX_BATCH_SIZE` / `REQLY_MAX_QUEUE_SIZE` | `200` / `2000` |
+| `maxBatchSize` / `maxQueueSize` | `REQLY_MAX_BATCH_SIZE` / `REQLY_MAX_QUEUE_SIZE` | `1000` / `10000` |
 | `ignoreRoutes` | `REQLY_IGNORE_ROUTES` | `/health,/metrics` |
 | `consumerHeader` / `consumer` | `REQLY_CONSUMER_HEADER` / — | none |
 | `consumerSalt` / `hashConsumer` | `REQLY_CONSUMER_SALT` / `REQLY_HASH_CONSUMER` | none / `true` |

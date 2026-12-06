@@ -99,6 +99,8 @@ function envBool(name: string): boolean | undefined {
 
 /** The collector's per-request limit. */
 const MAX_BATCH_SIZE = 1000;
+/** About 5 s of 2,000 requests a second while the collector is away. */
+const DEFAULT_QUEUE_SIZE = 10_000;
 const MIN_FLUSH_INTERVAL_MS = 100;
 
 // Out-of-range values would quietly break shipping: a batch above the
@@ -129,8 +131,11 @@ export function resolveConfig(options: ReqlyOptions = {}): ResolvedConfig {
         (envNumber("REQLY_FLUSH_INTERVAL_SECONDS") !== undefined ? envNumber("REQLY_FLUSH_INTERVAL_SECONDS")! * 1000 : 5000),
       MIN_FLUSH_INTERVAL_MS,
     ),
-    maxBatchSize: clampInt(options.maxBatchSize ?? envNumber("REQLY_MAX_BATCH_SIZE") ?? 200, 1, MAX_BATCH_SIZE),
-    maxQueueSize: clampInt(options.maxQueueSize ?? envNumber("REQLY_MAX_QUEUE_SIZE") ?? 2000, 1),
+    // A full batch is the collector's limit: under load one process ships ~5x more
+    // per request (and per rate-limited minute) than with 200; light traffic
+    // never fills it and goes out on the interval as before.
+    maxBatchSize: clampInt(options.maxBatchSize ?? envNumber("REQLY_MAX_BATCH_SIZE") ?? MAX_BATCH_SIZE, 1, MAX_BATCH_SIZE),
+    maxQueueSize: clampInt(options.maxQueueSize ?? envNumber("REQLY_MAX_QUEUE_SIZE") ?? DEFAULT_QUEUE_SIZE, 1),
     ignoreRoutes: new Set(
       options.ignoreRoutes ??
         (env("REQLY_IGNORE_ROUTES") ?? "/health,/metrics").split(",").map((r) => r.trim()).filter(Boolean),

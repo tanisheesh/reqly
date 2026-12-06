@@ -235,6 +235,14 @@ test("the flush interval reads either SDK's environment variable", () => {
   }
 });
 
+test("batches default to the collector's limit", async () => {
+  // 200 per batch capped one busy process at ~2,000 events/s under the
+  // collector's default 600 requests a minute per key.
+  const client = new ReqlyClient(options("http://127.0.0.1:1"));
+  assert.deepEqual([client.config.maxBatchSize, client.config.maxQueueSize], [1000, 10_000]);
+  await client.shutdown();
+});
+
 test("out-of-range shipping settings are clamped (a batch size of 0 would loop forever)", async () => {
   const collector = await fakeCollector();
   const client = new ReqlyClient(options(collector.url, { maxBatchSize: 0, flushIntervalMs: 0, maxQueueSize: 0 }));

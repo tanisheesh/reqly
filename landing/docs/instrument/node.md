@@ -139,8 +139,8 @@ Options passed to `reqlyExpress()` / `reqlyFastify()` / `reqlyHono()` (or to a s
 | `environment` | `REQLY_ENVIRONMENT` | none |
 | `sampleRate` | `REQLY_SAMPLE_RATE` | `1` |
 | `flushIntervalMs` | `REQLY_FLUSH_INTERVAL_MS` (or `REQLY_FLUSH_INTERVAL_SECONDS`) | `5000` (at least `100`); a full batch is sent at once |
-| `maxBatchSize` | `REQLY_MAX_BATCH_SIZE` | `200` (kept within 1–1,000, the collector's limit) |
-| `maxQueueSize` | `REQLY_MAX_QUEUE_SIZE` | `2000` (at least `1`) |
+| `maxBatchSize` | `REQLY_MAX_BATCH_SIZE` | `1000`, the collector's limit (kept within 1–1,000) |
+| `maxQueueSize` | `REQLY_MAX_QUEUE_SIZE` | `10000` (at least `1`) |
 | `ignoreRoutes` | `REQLY_IGNORE_ROUTES` (comma-separated) | `/health,/metrics` |
 | `consumerHeader` | `REQLY_CONSUMER_HEADER` | none |
 | `consumer` | — | none: `(info) => string | undefined` |
