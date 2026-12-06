@@ -70,6 +70,7 @@ def test_unknown_service_is_404_and_nothing_is_generated(api):
 
 def test_ready_reports_database_reachability(monkeypatch):
     from app import main
+    from app.routers import health
 
     class Pool:
         def __init__(self, ok):
@@ -81,9 +82,14 @@ def test_ready_reports_database_reachability(monkeypatch):
             return 1
 
     client = TestClient(main.app)
-    monkeypatch.setattr(main, "get_pool", lambda: Pool(True))
-    assert client.get("/v1/ready").json() == {"status": "ready", "database": "ok"}
-    monkeypatch.setattr(main, "get_pool", lambda: Pool(False))
+    monkeypatch.setattr(health, "get_pool", lambda: Pool(True))
+    r = client.get("/v1/ready")
+    assert r.status_code == 200
+    assert {k: r.json()[k] for k in ("status", "database", "checks")} == {
+        "status": "ready", "database": "ok", "checks": {"app": "ok", "database": "ok"},
+    }
+    monkeypatch.setattr(health, "get_pool", lambda: Pool(False))
     r = client.get("/v1/ready")
     assert r.status_code == 503 and r.json()["database"] == "unreachable"
+    assert r.json()["checks"]["database"] == "error"
     assert client.get("/v1/health").status_code == 200  # liveness doesn't depend on the db

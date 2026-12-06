@@ -6,15 +6,14 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from starlette.routing import Route
 
-from . import __version__, mcp_server
+from . import __version__, api_docs, mcp_server
 from .body_limit import BodySizeLimitMiddleware
 from .config import settings
 from .dashboard import mount_dashboard
 from .db.late_data import run_refresh_loop
-from .db.pool import close_pool, create_pool, get_pool
+from .db.pool import close_pool, create_pool
 from .insights.scheduler import start_scheduler
 from .logs import configure_logging
 from .observability import MetricsMiddleware
@@ -25,6 +24,7 @@ from .routers import (
     ask,
     auth,
     deployments,
+    health,
     ingest,
     insights,
     metrics,
@@ -122,43 +122,28 @@ app.add_middleware(
 # Outside the others, so it also counts what they answer themselves (413, CORS).
 app.add_middleware(MetricsMiddleware)
 
-app.include_router(auth.router)
-app.include_router(ingest.router)
-app.include_router(deployments.router)
-app.include_router(proxy_logs.router)
-app.include_router(otlp.router)
-app.include_router(metrics.router)
-app.include_router(insights.router)
-app.include_router(alerts.router)
-app.include_router(alerts.actions_router)
-app.include_router(slos.router)
-app.include_router(ask.router)
-app.include_router(openapi.router)
-app.include_router(usage.router)
-app.include_router(projects.router)
+app.include_router(auth.router, tags=["Auth"])
+app.include_router(ingest.router, tags=["Ingest"])
+app.include_router(deployments.router, tags=["Ingest"])
+app.include_router(proxy_logs.router, tags=["Ingest"])
+app.include_router(otlp.router, tags=["Ingest"])
+app.include_router(metrics.router, tags=["Metrics"])
+app.include_router(insights.router, tags=["Insights"])
+app.include_router(alerts.router, tags=["Alerts"])
+app.include_router(alerts.actions_router, tags=["Alerts"])
+app.include_router(slos.router, tags=["SLOs"])
+app.include_router(ask.router, tags=["Ask"])
+app.include_router(openapi.router, tags=["API specs"])
+app.include_router(usage.router, tags=["Usage"])
+app.include_router(projects.router, tags=["Projects"])
+app.include_router(health.router)
 app.include_router(observability_router)
+api_docs.install(app)
 
 
 # MCP over Streamable HTTP. Stateless JSON responses: POST only (no server-sent
 # stream to GET, no session to DELETE), so the others answer 405.
 app.router.routes.append(Route("/mcp", mcp_server.endpoint, methods=["POST"]))
-
-
-@app.get("/v1/health")
-async def health():
-    """Liveness: the process is up. Doesn't touch the database."""
-    return {"status": "ok"}
-
-
-@app.get("/v1/ready")
-async def ready():
-    """Readiness: the database answers. For Kubernetes readiness probes and
-    load balancers; a 503 takes the instance out of rotation, not restarts it."""
-    try:
-        await asyncio.wait_for(get_pool().fetchval("SELECT 1"), timeout=2)
-    except Exception:
-        return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
-    return {"status": "ready", "database": "ok"}
 
 
 # Last, so every API route above matches first.
