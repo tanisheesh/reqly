@@ -6,7 +6,7 @@ import Fastify from "fastify";
 import { Hono } from "hono";
 
 import { recordLlmResponse, recordLlmUsage, reqlyExpress, reqlyFastify, reqlyHono } from "../dist/esm/index.js";
-import { fakeCollector, hmac16, options } from "./helpers.mjs";
+import { fakeCollector, hmac16, listen, options } from "./helpers.mjs";
 
 let collector;
 before(async () => {
@@ -15,13 +15,6 @@ before(async () => {
 after(async () => {
   await collector.close();
 });
-
-async function listen(app) {
-  const server = await new Promise((resolve) => {
-    const s = app.listen(0, "127.0.0.1", () => resolve(s));
-  });
-  return { base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
-}
 
 function summary(events) {
   return events.map((e) => [e.method, e.route, e.status_code, e.error]);

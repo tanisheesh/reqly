@@ -9,7 +9,7 @@ import Fastify from "fastify";
 import Koa from "koa";
 
 import { reqlyExpress, reqlyFastify, reqlyHttp, reqlyKoa } from "../dist/esm/index.js";
-import { fakeCollector, options } from "./helpers.mjs";
+import { fakeCollector, listen, options } from "./helpers.mjs";
 
 let collector;
 before(async () => {
@@ -26,12 +26,6 @@ const STREAM_BYTES = CHUNKS.reduce((n, c) => n + Buffer.byteLength(c), 0);
 async function get(base, path) {
   const res = await fetch(base + path);
   return res.text();
-}
-
-async function listen(handlerOrApp) {
-  const server = typeof handlerOrApp === "function" ? createServer(handlerOrApp) : handlerOrApp;
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  return { base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) };
 }
 
 function bytesByRoute() {

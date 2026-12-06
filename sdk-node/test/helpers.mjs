@@ -45,6 +45,16 @@ export async function fakeCollector(statuses = [], { gzip = true } = {}) {
   };
 }
 
+/** Serves a request handler (or an express app, or an http.Server) on a free port. */
+export async function listen(handlerOrServer) {
+  const server = typeof handlerOrServer === "function" ? createServer(handlerOrServer) : handlerOrServer;
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    base: `http://127.0.0.1:${server.address().port}`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
 export function hmac16(value, salt) {
   return createHmac("sha256", salt).update(value).digest("hex").slice(0, 16);
 }
