@@ -58,9 +58,21 @@ reviews:
     - path: "dashboard/src/**"
       instructions: |
         - No dangerouslySetInnerHTML or rendering HTML from collector data; links only with safe schemes.
-        - Ensure Loading, Empty, Error, and Populated states are all handled.
-        - Check semantic HTML, keyboard focusability, accessibility labels, and responsive overflow safety.
-    - path: "{e2e,collector/tests,sdk/tests,sdk-node/test,dashboard/src}/**/*{test,spec}*"
+        - HTTP calls only in src/api/; no data fetching in src/components/ui/ (domain-free primitives).
+        - Ensure Loading, Empty, Error (PanelError/ErrorLine with retry), and Populated states are all handled.
+        - Flag AI-slop UI clichés (purple/pink gradients, neon glows, fake or "live" hardcoded metrics, emoji UI headings, dead buttons, window.alert).
+        - Stick to the cyan accent, slate neutrals, the shared chart theme and tabular-nums; text must meet WCAG AA contrast.
+        - Check semantic HTML, keyboard focusability, focus-visible rings, accessibility labels, and no horizontal scroll at 375px.
+    - path: "landing/**/*.{html,css,js,mjs,json}"
+      instructions: |
+        - Keep one <h1>, canonical/OG/Twitter tags and JSON-LD in the served HTML; JSON-LD must stay truthful.
+        - No inline scripts outside /docs/: the CSP in vercel.json forbids them. A new third-party origin needs a CSP update and a privacy page line.
+        - Footer contract: year, author link, live /v1/ready status (5 s timeout, honest degraded state), Privacy, Terms, Sponsor, Buy Me a Coffee.
+        - Flag fake numbers presented as live, hype copy and AI-slop visuals.
+    - path: "landing/docs/**/*.md"
+      instructions: |
+        - Docs must match the code: flag settings, routes, flags or numbers that don't exist in the repo.
+    - path: "{e2e,collector/tests,sdk/tests,sdk-node/test,dashboard/src,dashboard/tests,dashboard/docker,landing/tests}/**/*{test,spec}*"
       instructions: |
         - Verify real assertions on behavior, edge cases, and failure status codes (400/401/403/404/413/429).
         - Flag skipped tests, brittle selectors, or tests that mock away the logic being tested.
