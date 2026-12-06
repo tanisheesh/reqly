@@ -131,8 +131,8 @@ Python and Node.js SDK options and the environment variables they read. Node use
 | `environment` | `REQLY_ENVIRONMENT` | none | e.g. `production`, `staging` |
 | `sample_rate` | `REQLY_SAMPLE_RATE` | `1.0` | Share of requests recorded |
 | `flush_interval_seconds` (Node: `flushIntervalMs`) | `REQLY_FLUSH_INTERVAL_SECONDS` or `REQLY_FLUSH_INTERVAL_MS` | `5.0` s / `5000` ms | How often batches are sent (a full batch goes at once) |
-| `max_batch_size` | `REQLY_MAX_BATCH_SIZE` | `200` | Events per batch (1–1,000) |
-| `max_queue_size` | `REQLY_MAX_QUEUE_SIZE` | `2000` | Events held in memory; when full, the oldest are dropped and counted |
+| `max_batch_size` | `REQLY_MAX_BATCH_SIZE` | `1000` | Events per batch (1–1,000) |
+| `max_queue_size` | `REQLY_MAX_QUEUE_SIZE` | `10000` | Events held in memory; when full, the oldest are dropped and counted |
 | `ignore_routes` | `REQLY_IGNORE_ROUTES` | `/health,/metrics` | Routes never recorded |
 | `consumer_header` | `REQLY_CONSUMER_HEADER` | none | Header identifying the caller, e.g. `X-API-Key` (hashed with `consumer_salt`) |
 | `push_openapi` | `REQLY_PUSH_OPENAPI` | `False` | Upload the app's OpenAPI spec for drift detection |

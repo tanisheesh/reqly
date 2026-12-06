@@ -124,7 +124,7 @@ Pass options to `instrument()` or set environment variables (argument → enviro
 | `environment` | `REQLY_ENVIRONMENT` | `None` |
 | `sample_rate` | `REQLY_SAMPLE_RATE` | `1.0` |
 | `flush_interval_seconds` | `REQLY_FLUSH_INTERVAL_SECONDS` (or `_MS`) | `5.0`; a full batch is sent at once |
-| `max_batch_size` / `max_queue_size` | `REQLY_MAX_BATCH_SIZE` / `REQLY_MAX_QUEUE_SIZE` | `200` / `2000` |
+| `max_batch_size` / `max_queue_size` | `REQLY_MAX_BATCH_SIZE` / `REQLY_MAX_QUEUE_SIZE` | `1000` / `10000` |
 | `ignore_routes` | `REQLY_IGNORE_ROUTES` | `/health,/metrics` |
 | `consumer_header` / `consumer` | `REQLY_CONSUMER_HEADER` / — | `None` |
 | `consumer_salt` / `hash_consumer` | `REQLY_CONSUMER_SALT` / `REQLY_HASH_CONSUMER` | `None` / `True` |

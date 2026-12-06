@@ -60,6 +60,7 @@ _RELEASE_ENV_VARS = (
     "K_REVISION",  # Cloud Run / Knative revision name
 )
 MAX_BATCH_SIZE = 1000  # the collector's per-request limit
+DEFAULT_QUEUE_SIZE = 10_000
 MIN_FLUSH_INTERVAL_SECONDS = 0.1
 
 
@@ -84,8 +85,11 @@ class Config:
     api_key: str | None = None
     sample_rate: float = 1.0
     flush_interval_seconds: float = 5.0
-    max_batch_size: int = 200
-    max_queue_size: int = 2000
+    # A full batch is the collector's limit: under load one process ships ~5x
+    # more per request (and per rate-limited minute) than with 200; light
+    # traffic never fills it and goes out on the interval as before.
+    max_batch_size: int = MAX_BATCH_SIZE
+    max_queue_size: int = DEFAULT_QUEUE_SIZE  # ~5 s of 2,000 req/s while the collector is away
     ignore_routes: list[str] = field(default_factory=lambda: ["/health", "/metrics"])
     capture_request_body: bool = False
     release: str | None = None
@@ -165,12 +169,12 @@ class Config:
             max_batch_size=(
                 max_batch_size
                 if max_batch_size is not None
-                else _env_int("REQLY_MAX_BATCH_SIZE", 200)
+                else _env_int("REQLY_MAX_BATCH_SIZE", MAX_BATCH_SIZE)
             ),
             max_queue_size=(
                 max_queue_size
                 if max_queue_size is not None
-                else _env_int("REQLY_MAX_QUEUE_SIZE", 2000)
+                else _env_int("REQLY_MAX_QUEUE_SIZE", DEFAULT_QUEUE_SIZE)
             ),
             ignore_routes=(
                 ignore_routes

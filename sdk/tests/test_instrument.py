@@ -49,6 +49,15 @@ def test_flush_interval_from_either_sdks_env_var(monkeypatch):
     assert resolve() == 1.0
 
 
+def test_batches_default_to_the_collectors_limit(monkeypatch):
+    # 200 per batch capped one busy process at ~2,000 events/s under the
+    # collector's default 600 requests a minute per key.
+    monkeypatch.delenv("REQLY_MAX_BATCH_SIZE", raising=False)
+    monkeypatch.delenv("REQLY_MAX_QUEUE_SIZE", raising=False)
+    config = _resolve()
+    assert (config.max_batch_size, config.max_queue_size) == (1000, 10_000)
+
+
 def test_out_of_range_shipping_settings_are_clamped(monkeypatch):
     monkeypatch.setenv("REQLY_MAX_BATCH_SIZE", "5000")
     monkeypatch.setenv("REQLY_FLUSH_INTERVAL_SECONDS", "0")

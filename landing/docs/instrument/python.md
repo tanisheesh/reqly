@@ -145,8 +145,8 @@ Every option can be passed to `instrument()` or set as an environment variable. 
 | `environment` | `REQLY_ENVIRONMENT` | `None` |
 | `sample_rate` | `REQLY_SAMPLE_RATE` | `1.0` |
 | `flush_interval_seconds` | `REQLY_FLUSH_INTERVAL_SECONDS` (or `REQLY_FLUSH_INTERVAL_MS`) | `5.0` (at least `0.1`); a full batch is sent at once |
-| `max_batch_size` | `REQLY_MAX_BATCH_SIZE` | `200` (kept within 1–1,000, the collector's limit) |
-| `max_queue_size` | `REQLY_MAX_QUEUE_SIZE` | `2000` (at least `1`) |
+| `max_batch_size` | `REQLY_MAX_BATCH_SIZE` | `1000`, the collector's limit (kept within 1–1,000) |
+| `max_queue_size` | `REQLY_MAX_QUEUE_SIZE` | `10000` (at least `1`) |
 | `ignore_routes` | `REQLY_IGNORE_ROUTES` (comma-separated) | `/health,/metrics` |
 | `consumer_header` | `REQLY_CONSUMER_HEADER` | `None`, e.g. `X-API-Key` |
 | `consumer` | — | `None`: `callable(RequestInfo) -> str | None` |
