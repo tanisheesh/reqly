@@ -12,7 +12,7 @@ For local development, see [SETUP.md](SETUP.md). Command-by-command AWS steps (E
 |---|---|---|
 | Collector | Render web service | FastAPI on uvicorn, port 8000. Applies migrations on start-up. Run **one** instance: rate limits, the Ask budget and caches are per process (scheduled jobs are claimed in the database, so a second instance doesn't repeat them) |
 | Dashboard | Render | React SPA built with `VITE_COLLECTOR_URL` / `VITE_READ_KEY` |
-| Database | AWS EC2 t3.micro | `timescale/timescaledb-ha:pg16` in Docker (includes the Toolkit), TLS with a self-signed certificate, set up by `infra/ec2-userdata.sh` |
+| Database | AWS EC2 t3.micro | `timescale/timescaledb-ha:pg18` in Docker (includes the Toolkit), TLS with a self-signed certificate, set up by `infra/ec2-userdata.sh` |
 | Website and docs | Vercel | `landing/build.sh` puts `landing/index.html` at `/` and builds the MkDocs site from `landing/docs/` into `/docs/`. The project's root directory is `landing/`, so nothing else in the repo is served |
 | Packages | PyPI, npm, GHCR | `reqly`, `reqly-node`, `ghcr.io/tanisheesh/reqly-collector`, `reqly-dashboard`, the all-in-one `reqly`, and the Helm chart (see section 6) |
 | DNS | GoDaddy | `reqly.tanisheesh.in` → CNAME to Vercel |

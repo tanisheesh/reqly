@@ -61,7 +61,7 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 |---|---|
 | SDKs | Python 3.9+ (pure ASGI/WSGI middleware, httpx) · Node.js 20+ (TypeScript, zero dependencies) · OTLP/HTTP |
 | Collector | FastAPI · asyncpg · APScheduler · Pydantic v2 · argon2 |
-| Database | TimescaleDB (pg16, Toolkit) · hypertables · continuous aggregates · UddSketch |
+| Database | TimescaleDB (Postgres 18, Toolkit) · hypertables · continuous aggregates · UddSketch |
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |
 | AI | Any OpenAI-compatible API (Groq by default; OpenAI, OpenRouter, Ollama) · gpt-oss-120b (tool calling) · statistics-first anomaly detection |
 | Infra | Docker Compose · Helm chart · all-in-one image · Render / Coolify / Railway templates · EC2 (TimescaleDB) · Render · GHCR images · PyPI / npm trusted publishing · CI with ruff, mypy, vitest and an end-to-end test |

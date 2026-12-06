@@ -1131,7 +1131,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <tbody>
             <tr><td>SDKs</td><td>Python 3.9+ — pure ASGI/WSGI middleware, httpx, background thread, a CLI · Node.js 20+ — TypeScript, zero dependencies, ESM + CJS, and a web-APIs-only edge build for Workers and Vercel · OTLP/HTTP or proxy access logs for everything else</td></tr>
             <tr><td>Collector</td><td>FastAPI · asyncpg · APScheduler · Pydantic v2 · argon2 — async throughout, no ORM; native ingest (gzip, one bulk insert per batch) plus an OTLP receiver; Prometheus metrics and JSON logs for itself</td></tr>
-            <tr><td>Database</td><td>TimescaleDB (pg16, Toolkit) — hypertables, continuous aggregates, UddSketch percentiles</td></tr>
+            <tr><td>Database</td><td>TimescaleDB (Postgres 18, Toolkit) — hypertables, continuous aggregates, UddSketch percentiles</td></tr>
             <tr><td>Dashboard</td><td>React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query</td></tr>
             <tr><td>AI</td><td>Any OpenAI-compatible API (Groq, OpenAI, OpenRouter, Ollama) · gpt-oss-120b by default, with tool calling — statistics first, the LLM explains and answers only from query results</td></tr>
             <tr><td>Infra</td><td>Docker Compose · Helm chart · prebuilt images on GHCR (amd64 + arm64), including an all-in-one collector + dashboard · PyPI and npm trusted publishing · CI with lint, type checks and an end-to-end test</td></tr>

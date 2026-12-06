@@ -25,7 +25,10 @@ services:
       retries: 10
 
   timescaledb:
-    image: timescale/timescaledb-ha:pg16
+    # Deployed before Reqly 0.16? Set TIMESCALEDB_TAG=pg16 to keep Postgres 16
+    # (a new major can't open the old data), or follow
+    # reqly.tanisheesh.in/docs/self-hosting/upgrading-postgres/.
+    image: timescale/timescaledb-ha:${TIMESCALEDB_TAG:-pg18}
     environment:
       - POSTGRES_USER=reqly
       - POSTGRES_DB=reqly

@@ -113,6 +113,7 @@ nav:
       - Deploy to production: self-hosting/deploy.md
       - One-click deploy: self-hosting/one-click.md
       - Kubernetes (Helm): self-hosting/kubernetes.md
+      - Upgrading Postgres: self-hosting/upgrading-postgres.md
   - Reference:
       - HTTP API: reference/http-api.md
       - Ingest spec: reference/ingest-spec.md

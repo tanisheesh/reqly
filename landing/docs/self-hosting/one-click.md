@@ -19,7 +19,7 @@ The Blueprint ([`render.yaml`](https://github.com/tanisheesh/reqly/blob/main/ren
 
 ## Railway
 
-1. **New project → Deploy a template → TimescaleDB** (or any TimescaleDB with the Toolkit, e.g. the `timescale/timescaledb-ha:pg16` image with a volume on `/home/postgres/pgdata`).
+1. **New project → Deploy a template → TimescaleDB** (or any TimescaleDB with the Toolkit, e.g. the `timescale/timescaledb-ha:pg18` image with a volume on `/home/postgres/pgdata`).
 2. **New → GitHub repo → `tanisheesh/reqly`**: [`railway.json`](https://github.com/tanisheesh/reqly/blob/main/railway.json) builds the all-in-one image and health-checks `/v1/ready`. Or **New → Docker image → `ghcr.io/tanisheesh/reqly`**.
 3. On that service set `DATABASE_URL` to the database's (Railway's variable reference, e.g. `${{TimescaleDB.DATABASE_URL}}`), `REQLY_INGEST_KEY`, `REQLY_READ_KEY` and `REQLY_ADMIN_PASSWORD` (`${{secret(48)}}` generates one), and generate a domain.
 

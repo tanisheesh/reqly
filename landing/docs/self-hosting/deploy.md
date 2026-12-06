@@ -9,7 +9,7 @@ A production Reqly has three parts:
 
 | Part | What it needs |
 |---|---|
-| **Database** | TimescaleDB with the Toolkit: the `timescale/timescaledb-ha:pg16` image. A small VM is enough to start |
+| **Database** | TimescaleDB with the Toolkit: the `timescale/timescaledb-ha:pg18` image. A small VM is enough to start |
 | **Collector** | One container, `ghcr.io/tanisheesh/reqly-collector`. Run **one** instance: the scheduler, rate limits and caches are per process |
 | **Dashboard** | A static site, or the `ghcr.io/tanisheesh/reqly-dashboard` image |
 
@@ -42,7 +42,7 @@ The sections below set up the three parts separately.
 
 ## 1. Database
 
-Run `timescale/timescaledb-ha:pg16` anywhere you can reach from the collector. Use a strong password and TLS, and connect with `?sslmode=require`.
+Run `timescale/timescaledb-ha:pg18` anywhere you can reach from the collector. Use a strong password and TLS, and connect with `?sslmode=require`.
 
 On AWS, [`infra/ec2-userdata.sh`](https://github.com/tanisheesh/reqly/blob/main/infra/ec2-userdata.sh) sets up an Amazon Linux instance:
 

@@ -83,7 +83,12 @@ timescaledb:
   enabled: true
   image:
     repository: timescale/timescaledb-ha
-    tag: pg16
+    # Empty: a release that already runs the database keeps its image (a new
+    # Postgres major can't open an older one's data); a new install gets
+    # defaultTag. Set tag to move an existing release: see the Postgres
+    # upgrade guide (reqly.tanisheesh.in/docs/self-hosting/upgrading-postgres/).
+    tag: ""
+    defaultTag: pg18
     pullPolicy: IfNotPresent
   database: reqly
   user: reqly

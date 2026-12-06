@@ -110,7 +110,7 @@ def summarize(rows, daily, prices: PriceTable) -> dict:
             (route["input_tokens"] + route["output_tokens"]) / route["llm_requests"], 1
         )
         out_routes.append(route)
-    out_routes.sort(key=lambda r: (-r["cost_usd"], -r["input_tokens"]))
+    out_routes.sort(key=lambda r: (-r["cost_usd"], -r["input_tokens"], r["route"]))
 
     per_day: dict = defaultdict(float)
     for d in daily:

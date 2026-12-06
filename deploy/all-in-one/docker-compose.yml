@@ -3,9 +3,12 @@
 #   REQLY_INGEST_KEY=...  REQLY_READ_KEY=...  POSTGRES_PASSWORD=...
 #   REQLY_ADMIN_PASSWORD=...   (first admin; or PUBLIC_DASHBOARD=true)
 #   docker compose up -d   ->  http://localhost:8000
+# Installs from before Reqly 0.16 run Postgres 16: add TIMESCALEDB_TAG=pg16 to
+# .env to keep it (a new major can't open the old data), or move to 18 with
+# reqly.tanisheesh.in/docs/self-hosting/upgrading-postgres/.
 services:
   timescaledb:
-    image: timescale/timescaledb-ha:pg16
+    image: timescale/timescaledb-ha:${TIMESCALEDB_TAG:-pg18}
     environment:
       POSTGRES_USER: reqly
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}

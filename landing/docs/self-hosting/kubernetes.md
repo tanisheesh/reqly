@@ -5,7 +5,7 @@ description: Install Reqly on Kubernetes with the Helm chart — collector, dash
 
 # Kubernetes (Helm)
 
-The chart installs the collector, the dashboard and, unless you bring your own database, TimescaleDB (`timescale/timescaledb-ha:pg16`, with the Toolkit).
+The chart installs the collector, the dashboard and, unless you bring your own database, TimescaleDB (`timescale/timescaledb-ha:pg18`, with the Toolkit). A release installed before chart 0.16 keeps the Postgres 16 image it runs; see [Upgrading Postgres](upgrading-postgres.md).
 
 ```bash
 helm install reqly oci://ghcr.io/tanisheesh/charts/reqly --namespace reqly --create-namespace
@@ -116,6 +116,7 @@ Pods run as a non-root user (uid 1000). Pods restart when the chart's config or 
 | `dashboard.enabled` | `true` | |
 | `dashboard.collectorUrl` | from the ingress, else `http://localhost:8000` | The URL the browser calls |
 | `timescaledb.enabled` | `true` | `false` with `externalDatabaseUrl` |
+| `timescaledb.image.tag` | empty | Empty: the image a release already runs, else `timescaledb.image.defaultTag` (`pg18`). Set it only to move Postgres versions |
 | `timescaledb.persistence.size` | `10Gi` | Raw events are kept 14 days, aggregates 90–180 |
 | `secrets.*` | generated / empty | `ingestKey`, `readKey` (generated when empty) and the optional ones above |
 | `collector.extraEnv` | `[]` | More environment entries, e.g. from your own Secrets |

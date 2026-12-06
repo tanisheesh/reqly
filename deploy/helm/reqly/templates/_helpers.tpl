@@ -58,6 +58,28 @@ Pass (dict "ctx" $ "key" "ingest-key" "value" .Values.secrets.ingestKey "length"
 {{- end -}}
 {{- end -}}
 
+{{/*
+The TimescaleDB image. An explicit timescaledb.image.tag wins. Otherwise a
+release that already runs the database keeps the image it runs (a Postgres
+major version can't open an older one's data directory), and a new install
+gets defaultTag. See docs: self-hosting/upgrading-postgres.
+*/}}
+{{- define "reqly.timescaledbImage" -}}
+{{- $image := .Values.timescaledb.image -}}
+{{- if $image.tag -}}
+{{- printf "%s:%s" $image.repository $image.tag -}}
+{{- else -}}
+{{- $running := "" -}}
+{{- $existing := lookup "apps/v1" "StatefulSet" .Release.Namespace (include "reqly.timescaledbHost" .) -}}
+{{- if $existing -}}
+{{- range $existing.spec.template.spec.containers -}}
+{{- if eq .name "timescaledb" -}}{{- $running = .image -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- default (printf "%s:%s" $image.repository $image.defaultTag) $running -}}
+{{- end -}}
+{{- end -}}
+
 {{/* The browser-facing collector URL the dashboard calls. */}}
 {{- define "reqly.publicCollectorUrl" -}}
 {{- if .Values.dashboard.collectorUrl -}}

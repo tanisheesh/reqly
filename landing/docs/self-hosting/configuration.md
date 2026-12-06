@@ -76,7 +76,7 @@ The weekly report and Ask Reqly use any OpenAI-compatible chat completions API: 
 | `POSTGRES_PASSWORD` | `localdev` | Local Compose only |
 | `DB_POOL_MIN_SIZE` / `DB_POOL_MAX_SIZE` | `2` / `10` | The collector's database connection pool. Raise the maximum for heavy ingest or many dashboard users; keep it under the database's `max_connections` |
 
-The database must be TimescaleDB with the Toolkit: the `timescale/timescaledb-ha:pg16` image includes both. The collector applies its migrations on start-up.
+The database must be TimescaleDB with the Toolkit: the `timescale/timescaledb-ha:pg18` image includes both (`pg16` and `pg17` work too; see [Upgrading Postgres](upgrading-postgres.md)). The collector applies its migrations on start-up.
 
 ## Monitoring the collector
 

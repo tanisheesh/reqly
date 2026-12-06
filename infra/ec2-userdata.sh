@@ -62,7 +62,7 @@ chown 1000:1000 /data/certs/server.key /data/certs/server.crt
 chmod 600 /data/certs/server.key
 
 # Pull + run TimescaleDB
-docker pull timescale/timescaledb-ha:pg16
+docker pull timescale/timescaledb-ha:pg18
 
 docker run -d \
   --name timescaledb \
@@ -73,7 +73,7 @@ docker run -d \
   -v /data/pgdata:/home/postgres/pgdata \
   -v /data/certs:/certs:ro \
   --restart unless-stopped \
-  timescale/timescaledb-ha:pg16 \
+  timescale/timescaledb-ha:pg18 \
   postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
 
 echo "Container started, waiting for DB to be ready..."

@@ -9,6 +9,9 @@ services:
     name: reqly-db
     runtime: image
     image:
+      # Stays on 16: Blueprints sync from this file, and Postgres 18 can't open
+      # an existing disk's 16 data. To move, follow
+      # reqly.tanisheesh.in/docs/self-hosting/upgrading-postgres/.
       url: docker.io/timescale/timescaledb-ha:pg16
     plan: starter
     disk:

@@ -2,14 +2,15 @@ services:
   timescaledb:
     # The -ha image bundles the TimescaleDB Toolkit (mergeable percentile
     # sketches) on top of TimescaleDB. It runs as uid 1000 with PGDATA under
-    # /home/postgres/pgdata, hence its own volume.
-    image: timescale/timescaledb-ha:pg16
+    # /home/postgres/pgdata, hence its own volume. One volume per Postgres
+    # major: a new major can't open an older one's data directory.
+    image: timescale/timescaledb-ha:pg18
     environment:
       POSTGRES_DB: reqly
       POSTGRES_USER: reqly
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
     volumes:
-      - timescale_ha_data:/home/postgres/pgdata
+      - timescale_pg18_data:/home/postgres/pgdata
     ports:
       - "5432:5432"
     healthcheck:
@@ -96,4 +97,4 @@ services:
 
 
 volumes:
-  timescale_ha_data:
+  timescale_pg18_data:

@@ -38,7 +38,7 @@ spec:
       # database, so nothing extra is pulled.
       initContainers:
         - name: wait-for-db
-          image: "{{ .Values.timescaledb.image.repository }}:{{ .Values.timescaledb.image.tag }}"
+          image: {{ include "reqly.timescaledbImage" . | quote }}
           imagePullPolicy: {{ .Values.timescaledb.image.pullPolicy }}
           command:
             - sh

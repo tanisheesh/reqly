@@ -27,7 +27,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: timescaledb
-          image: "{{ .Values.timescaledb.image.repository }}:{{ .Values.timescaledb.image.tag }}"
+          image: {{ include "reqly.timescaledbImage" . | quote }}
           imagePullPolicy: {{ .Values.timescaledb.image.pullPolicy }}
           ports:
             - name: postgres

@@ -95,11 +95,16 @@ jobs:
           bun test/bun-smoke.mjs
 
   collector:
-    name: Collector tests
+    name: Collector tests (Postgres ${{ matrix.postgres }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 18 for new installs; 16 for the ones from before Reqly 0.16 that keep it.
+        postgres: ["pg16", "pg18"]
     services:
       postgres:
-        image: timescale/timescaledb-ha:pg16
+        image: timescale/timescaledb-ha:${{ matrix.postgres }}
         env:
           POSTGRES_DB: reqly
           POSTGRES_USER: reqly
@@ -194,7 +199,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: timescale/timescaledb-ha:pg16
+        image: timescale/timescaledb-ha:pg18
         env:
           POSTGRES_DB: reqly
           POSTGRES_USER: reqly
@@ -239,7 +244,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: timescale/timescaledb-ha:pg16
+        image: timescale/timescaledb-ha:pg18
         env:
           POSTGRES_DB: reqly
           POSTGRES_USER: reqly

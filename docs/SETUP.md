@@ -23,7 +23,7 @@ docker compose up -d
 ```
 
 That's it for the full local stack. Docker Compose starts:
-1. **timescaledb** — `timescale/timescaledb-ha:pg16` (TimescaleDB + Toolkit; the collector applies `collector/migrations/` on startup)
+1. **timescaledb** — `timescale/timescaledb-ha:pg18` (TimescaleDB + Toolkit; the collector applies `collector/migrations/` on startup)
 2. **collector** — FastAPI ingest + metrics API on `http://localhost:8000`
 3. **dashboard** — React SPA on `http://localhost:5173`
 4. **load-generator** — backfills 8 weeks of synthetic history then generates ~2 RPS of live traffic
@@ -140,7 +140,9 @@ See [DEPLOY.md](DEPLOY.md) for how the live demo runs (Render, EC2, Vercel), pro
 
 ## Upgrading an existing local stack
 
-The database image moved to `timescale/timescaledb-ha:pg16`, which runs as a different user and keeps its data in a different directory, so it uses a new volume (`timescale_ha_data`). After pulling, `docker compose up -d` starts with an empty database and the load generator backfills it again. The old volume is no longer used; remove it with `docker volume rm reqly_timescale_data` once you don't need it.
+Reqly 0.16 moved local development to Postgres 18 (`timescale/timescaledb-ha:pg18`) on a new volume, `timescale_pg18_data`: `docker compose up -d` starts with an empty database and the load generator backfills it. Remove the old one with `docker volume rm reqly_timescale_ha_data` once you don't need it.
+
+Before that, the database image moved to `timescale/timescaledb-ha:pg16`, which runs as a different user and keeps its data in a different directory, so it uses a new volume (`timescale_ha_data`). After pulling, `docker compose up -d` starts with an empty database and the load generator backfills it again. The old volume is no longer used; remove it with `docker volume rm reqly_timescale_data` once you don't need it.
 
 ## Known local-only limitations
 
