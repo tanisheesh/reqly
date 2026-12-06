@@ -1,0 +1,175 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Daily GitHub traffic snapshot for live README "Live stats" badges.  ║
+# ║  Goes to: <repo>/.github/workflows/repo-traffic.yml                  ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+# GitHub's Traffic API (Insights → Traffic) is private and only keeps the
+# last 14 days. Every day this workflow:
+#   • reads views + clones with BOT_TOKEN (the API needs push access)
+#   • merges them into history.json on the orphan `repo-traffic` branch,
+#     so the all-time total keeps growing past GitHub's 14-day window
+#   • writes shields.io endpoint badges: badges/views.json, badges/visitors.json
+# Clones are stored in history.json but get no badge: CI checkouts, deploys,
+# and scraper bots inflate them far beyond real people.
+#
+# The `repo-traffic` branch is outside the "Protect main" ruleset and no
+# other workflow runs on pushes to it. Skips on private repos (raw badge URLs
+# would not render publicly). First run: `gh workflow run repo-traffic.yml`.
+
+name: Repo traffic
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # Daily 03:00 UTC = 08:30 IST
+  workflow_dispatch:
+
+concurrency:
+  group: repo-traffic
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HAS_BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }}
+      BRANCH: repo-traffic
+    steps:
+      - name: Check BOT_TOKEN
+        if: env.HAS_BOT_TOKEN != 'true'
+        run: echo "::warning::BOT_TOKEN secret not set. Skipping traffic snapshot (the Traffic API needs push access)."
+
+      - name: Checkout repository
+        if: env.HAS_BOT_TOKEN == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Switch to traffic data branch
+        if: env.HAS_BOT_TOKEN == 'true'
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/$REPO" --jq '.private')" = "true" ]; then
+            echo "::notice::Private repo: README traffic badges would not render publicly. Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git fetch --depth 1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            git switch -c "$BRANCH" "origin/$BRANCH"
+          else
+            git switch --orphan "$BRANCH"
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch traffic and write badges
+        if: env.HAS_BOT_TOKEN == 'true' && steps.branch.outputs.skip == 'false'
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, urllib.error, urllib.request
+
+          repo = os.environ["REPO"]
+          token = os.environ["BOT_TOKEN"].strip()
+
+          def fetch(kind):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/traffic/{kind}",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return json.load(resp)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(
+                      f"::error::Traffic API /{kind} returned {e.code}. "
+                      "BOT_TOKEN's account needs push access to this repo."
+                  ) from e
+
+          history_path = pathlib.Path("history.json")
+          history = (
+              json.loads(history_path.read_text(encoding="utf-8"))
+              if history_path.exists()
+              else {"views": {}, "clones": {}}
+          )
+
+          latest = {}
+          for kind in ("views", "clones"):
+              data = fetch(kind)
+              latest[kind] = data
+              # The API window overlaps earlier runs and today's bucket is partial,
+              # so overwrite every returned day instead of adding to it.
+              for day in data.get(kind, []):
+                  history[kind][day["timestamp"][:10]] = {
+                      "count": day["count"],
+                      "uniques": day["uniques"],
+                  }
+
+          tracked_days = sorted(set(history["views"]) | set(history["clones"]))
+          today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+          history["since"] = tracked_days[0] if tracked_days else today
+          history_path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+          def compact(n):
+              for limit, suffix in ((1_000_000, "M"), (1_000, "k")):
+                  if n >= limit:
+                      return f"{n / limit:.1f}".rstrip("0").rstrip(".") + suffix
+              return str(n)
+
+          views_total = sum(day["count"] for day in history["views"].values())
+          visitors_14d = latest["views"].get("uniques", 0)
+
+          badge_dir = pathlib.Path("badges")
+          badge_dir.mkdir(exist_ok=True)
+          for name, label, value in (
+              ("views", "views", views_total),
+              ("visitors", "visitors (14d)", visitors_14d),
+          ):
+              badge = {
+                  "schemaVersion": 1,
+                  "label": label,
+                  "message": compact(value),
+                  "color": "2563EB",
+                  "cacheSeconds": 3600,
+              }
+              (badge_dir / f"{name}.json").write_text(json.dumps(badge) + "\n", encoding="utf-8")
+
+          print(f"views all-time={views_total} (since {history['since']}), visitors 14d={visitors_14d}")
+          PY
+
+      - name: Commit snapshot
+        if: env.HAS_BOT_TOKEN == 'true' && steps.branch.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          git add history.json badges
+          if git diff --cached --quiet; then
+            echo "Traffic unchanged since the last snapshot."
+            exit 0
+          fi
+          git commit -m "🔨 update traffic stats"
+          git push origin "HEAD:$BRANCH"
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────

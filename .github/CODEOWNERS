@@ -10,6 +10,7 @@
 # Sensitive paths (automation, agent rules, security, schema/migrations)
 /.github/               @tanisheesh
 /action.yml             @tanisheesh
+/AGENTS.md              @tanisheesh
 /SECURITY.md            @tanisheesh
 /collector/migrations/  @tanisheesh
 /collector/app/auth.py  @tanisheesh

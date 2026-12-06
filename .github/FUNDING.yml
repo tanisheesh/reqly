@@ -1,0 +1,24 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Sponsor button config. Goes to: <repo>/.github/FUNDING.yml          ║
+# ║  Adds a "♥ Sponsor" button at the top of the repo.                   ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+# Include on Portfolio, OSS/CLI, and Research repos (omit on Client Websites
+# and Private Product repos).
+# Tip: placing this file in a public `tanisheesh/.github` repo (`.github/FUNDING.yml`)
+# also enables the Sponsor button globally on every repo without its own override.
+
+github: [tanisheesh]
+buy_me_a_coffee: tanisheesh
+# ko_fi: tanisheesh
+# patreon: tanisheesh
+# custom: ["https://tanisheesh.in"]
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────

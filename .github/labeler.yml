@@ -1,0 +1,54 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  PR auto-label rules (used by .github/workflows/labeler.yml).        ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+
+changed-files-labels-limit: 6
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "dashboard/**"
+          - "landing/index.html"
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "collector/app/**"
+          - "collector/migrations/**"
+          - "sdk/reqly/**"
+          - "sdk-node/src/**"
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/tests/**"
+          - "**/test/**"
+          - "e2e/**"
+          - "**/*.test.*"
+          - "**/*.spec.*"
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "landing/docs/**"
+          - "**/*.md"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "action.yml"
+
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "SECURITY.md"
+          - "collector/app/auth.py"
+          - "collector/app/users/**"
+          - "collector/app/routers/auth.py"
+          - "collector/app/rate_limit.py"
+          - ".github/workflows/codeql.yml"
+          - ".github/workflows/secret-scan.yml"
+          - ".github/workflows/dependency-review.yml"

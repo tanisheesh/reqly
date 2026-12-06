@@ -1,0 +1,36 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Auto-labels PRs from .github/labeler.yml.                           ║
+# ║  Goes to: <repo>/.github/workflows/labeler.yml                       ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+# Runs on pull_request: GitHub restricts pull_request_target on public repos
+# by default (gh.io/securely-using-pull_request_target). Same-repo PRs get a
+# write token and are labelled; fork PRs get a read-only token and skip it.
+
+name: PR Labeler
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  labeler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          sync-labels: false
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────

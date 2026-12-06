@@ -1,0 +1,69 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Tag-triggered GitHub Release for the collector.                     ║
+# ║  Goes to: <repo>/.github/workflows/release.yml                       ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+#
+# Reqly's take on the toolkit's release.yml. Each part has its own tag:
+# - `collector-vX.Y.Z` → this workflow: a GitHub Release whose notes are the
+#   `## [X.Y.Z]` section of CHANGELOG.md (GitHub's generated notes when the
+#   section is missing). The images and the Helm chart for the same tag are
+#   published by github-packages.yml.
+# - `sdk-v*` / `node-v*` → release-sdk.yml / release-sdk-node.yml, which
+#   publish to PyPI / npm and create their own releases.
+# - `v1` is the GitHub Action's moving major tag, not a release, so `v*` is
+#   deliberately not a trigger here.
+# No root Dockerfile and no .zenodo.json, so the toolkit's GHCR and Zenodo
+# steps don't apply.
+
+name: Release
+
+on:
+  push:
+    tags: ["collector-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#collector-v}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            exit 0
+          fi
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          extra=()
+          if [[ "$VERSION" == *-* ]]; then
+            extra+=(--prerelease)
+          fi
+          if [ -s notes.md ]; then
+            gh release create "$TAG" --verify-tag --title "Reqly $VERSION" --notes-file notes.md "${extra[@]}"
+          else
+            echo "::warning::CHANGELOG.md has no '## [$VERSION]' section; using generated notes."
+            gh release create "$TAG" --verify-tag --title "Reqly $VERSION" --generate-notes "${extra[@]}"
+          fi
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────
