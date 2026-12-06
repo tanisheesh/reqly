@@ -116,22 +116,59 @@ The same tools are an MCP server at `POST /mcp` (`app/mcp_server.py`, the offici
 
 ## 3. Data Flow
 
-```
-[App + Reqly SDK] --batch every 5 s--> POST /v1/ingest ---+
-[App + OTel SDK]  --OTLP/HTTP-------> POST /otlp/v1/traces +--> validate, age check, project check
-[App + OTel SDK]  --OTLP/gRPC-------> :4317 TraceService ---+
-                                                                --> INSERT request_events (+ deployments)
-                                                                        |
-                         continuous aggregates (policies + late-data refresher)
-                         api_latency_1min, route_*_1hour, consumer/llm_usage_1hour
-                                                                        |
-[Dashboard] --GET /v1/metrics/summary, /consumers, /llm-usage, ...------+--> charts, tables, panels
-[Dashboard] --POST /v1/ask--> LLM tool calls --> read-only queries --> answer + verified numbers
-[MCP client] --POST /mcp----> tools/call ----------^  (no LLM on the collector)
+```mermaid
+flowchart LR
+  subgraph Apps["Your services"]
+    PY["App + Reqly SDK<br/>(Python / Node)"]
+    OT["App + OpenTelemetry SDK"]
+    PX["Reverse proxy access logs"]
+  end
+  subgraph Collector["Collector (FastAPI, one process)"]
+    ING["POST /v1/ingest"]
+    OTH["POST /otlp/v1/traces"]
+    OTG[":4317 OTLP/gRPC"]
+    PXL["POST /v1/ingest/logs"]
+    CHK["key + scope, rate limit,<br/>per-event validation, age check,<br/>project ownership"]
+    LATE["late-data refresher"]
+    SCH["scheduler:<br/>:15 hourly alerts<br/>every 5 min SLO burn<br/>Sun 23:00 weekly report"]
+    API["query API<br/>/v1/metrics/*, /v1/alerts, ..."]
+    ASK["POST /v1/ask"]
+    MCP["POST /mcp"]
+  end
+  subgraph DB["TimescaleDB"]
+    RE[("request_events<br/>14 days")]
+    AGG[("continuous aggregates<br/>api_latency_1min, route_*_1hour,<br/>consumer/llm_usage_1hour")]
+    ST[("alerts, slos, deployments,<br/>projects, keys, users, ...")]
+  end
+  LLM["OpenAI-compatible LLM<br/>(Groq by default)"]
+  OUT["Slack, Discord, Teams,<br/>PagerDuty, Opsgenie,<br/>email, webhook"]
+  UI["Dashboard"]
+  AG["Coding agent<br/>(MCP client)"]
 
-[Scheduler] :15 hourly   --> last hour vs 8 weekday-hours (errors, p95, 4xx, LLM cost) --> alerts table --> ack/silence/mute --> Slack / Discord / Teams / PagerDuty / Opsgenie / email / webhook
-            every 5 min  --> SLO burn rates               --> alerts table --> same channels
-            Sunday 23:00 --> week vs baseline --> LLM narrative --> insight_reports
+  PY -- "gzip JSON batches, every 5 s" --> ING
+  OT --> OTH
+  OT --> OTG
+  PX --> PXL
+  ING --> CHK
+  OTH --> CHK
+  OTG --> CHK
+  PXL --> CHK
+  CHK -- "INSERT ... ON CONFLICT DO NOTHING" --> RE
+  CHK -- "upsert release" --> ST
+  RE -- "refresh policies" --> AGG
+  LATE -- "refresh old ranges" --> AGG
+  AGG --> API
+  ST --> API
+  UI --> API
+  UI --> ASK
+  ASK -- "read-only tools" --> API
+  ASK <--> LLM
+  AG --> MCP
+  MCP -- "same tools, no LLM" --> API
+  SCH -- "reads" --> AGG
+  SCH -- "open / resolve" --> ST
+  SCH --> OUT
+  SCH -- "weekly narrative" --> LLM
 ```
 
 1. The SDK (or an OpenTelemetry exporter) sends request events; the collector validates each, refuses ones too old or too new, and checks that the key may write that service.
@@ -139,6 +176,35 @@ The same tools are an MCP server at `POST /mcp` (`app/mcp_server.py`, the offici
 3. Aggregate policies roll the events up within a minute; older stragglers are refreshed by the late-data loop.
 4. The dashboard reads the aggregates for charts and panels; Ask Reqly reads them through its tools.
 5. The scheduler turns anomalies and SLO burn into alerts and notifications, and writes the weekly report.
+
+### One ingest request, step by step
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant App as App (SDK shipper thread)
+  participant C as Collector /v1/ingest
+  participant K as Key cache (60 s)
+  participant DB as TimescaleDB
+  participant L as Late-data refresher
+
+  App->>C: POST batch (≤ 1000 events, gzip above 1 KB, X-Reqly-Key)
+  C->>C: body cap (16 MB, 32 MB decompressed)
+  C->>K: key hash → project and scopes
+  alt unknown key or no ingest scope
+    C-->>App: 401 (SDK drops the batch)
+  else rate limited
+    C-->>App: 429 (SDK retries with backoff, up to 3 times)
+  else service belongs to another project
+    C-->>App: 403
+  end
+  C->>C: validate each event alone, refuse > 13 days old or > 15 min ahead
+  C->>DB: INSERT request_events ON CONFLICT (time, event_id) DO NOTHING
+  C->>DB: INSERT llm_usage_splits, upsert deployments
+  C->>L: note the batch's oldest timestamp
+  C-->>App: 200 {"accepted": n, "rejected": m, "reasons": [...]}
+  L->>DB: refresh_continuous_aggregate for hours older than the policy window
+```
 
 ---
 
@@ -161,6 +227,68 @@ The same tools are an MCP server at `POST /mcp` (`app/mcp_server.py`, the offici
 - `projects`, `project_services`, `api_keys`, `project_members` — service ownership, hashed keys with scopes, membership.
 
 The ingest contract is specified in the [ingest spec](https://reqly.tanisheesh.in/docs/reference/ingest-spec/).
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : "signs in"
+  users ||--o{ oidc_handoffs : "SSO one-time code"
+  users ||--o{ project_members : "is member"
+  projects ||--o{ project_members : "has"
+  projects ||--o{ project_services : "owns"
+  projects ||--o{ api_keys : "issues"
+  users |o--o{ api_keys : "created_by"
+  project_services ||--o{ request_events : "service_name (logical)"
+  project_services ||--o{ alerts : "service_name (logical)"
+  project_services ||--o{ slos : "service_name (logical)"
+  project_services ||--o| api_specs : "service_name (logical)"
+  project_services ||--o{ deployments : "service_name (logical)"
+  project_services ||--o{ insight_reports : "service_name (logical)"
+
+  users { bigint id PK
+    text username
+    text password_hash
+    bool is_admin
+    text oidc_issuer
+    text oidc_subject }
+  sessions { text token_hash PK
+    bigint user_id FK
+    timestamptz expires_at }
+  projects { bigint id PK
+    text slug UK
+    text name }
+  project_services { text service_name PK
+    bigint project_id FK }
+  api_keys { bigint id PK
+    bigint project_id FK
+    text key_hash UK
+    text_array scopes
+    timestamptz revoked_at }
+  project_members { bigint project_id PK
+    bigint user_id PK }
+  request_events { timestamptz time PK
+    uuid event_id PK
+    text service_name
+    text route
+    int status_code
+    float duration_ms
+    text release
+    text trace_id }
+  alerts { bigint id PK
+    text service_name
+    text route
+    text kind
+    timestamptz resolved_at
+    jsonb details }
+  slos { bigint id PK
+    text service_name
+    text objective
+    float target }
+  deployments { text service_name PK
+    text environment PK
+    text release PK }
+```
+
+`service_name` links the telemetry and state tables to `project_services` by value, not by foreign key: events of a service arrive before (and independently of) its project row, and hypertables don't take foreign keys well.
 
 **Indexes:** `request_events(service_name, route, time DESC)` for per-route queries; a partial index on `request_events(service_name, time DESC) WHERE is_error` for error scans; unique `alerts(service_name, route, kind) WHERE resolved_at IS NULL` for alert dedup; unique `api_keys(key_hash)` for key lookups.
 
@@ -272,7 +400,60 @@ The LLM call has a 30 s timeout. On any exception (timeout, rate limit, provider
 
 ---
 
-## 9. Deployment
+## 9. Caching & Idempotency
+
+**Idempotency — every write that can be retried is safe to repeat:**
+
+| Write | Key | On repeat |
+|---|---|---|
+| Request events (SDK, proxy logs) | `(time, event_id)`; the SDK makes `event_id` a UUID per request | `ON CONFLICT DO NOTHING`, so a batch the SDK resends after a timeout is not counted twice |
+| Request events (OTLP) | `event_id` = UUIDv5 of `(traceId, spanId)` | Same dedup: an exporter's retry maps to the same ids |
+| Per-model LLM splits | `(time, event_id, llm_model)` | `DO NOTHING` |
+| Deploy markers and releases seen | `(service_name, environment, release)` | Upsert: widens `first_seen_at` / `last_seen_at` |
+| Scheduled runs | `(job, slot)` in `scheduled_runs` | The second claimer gets no row and skips the run, so two collectors don't double-alert |
+| Alerts | Unique open alert per `(service_name, route, kind)` | The hourly job updates the open alert instead of opening another; reminders follow `ALERT_RENOTIFY_HOURS` (6) |
+| OpenAPI spec, SLO, weekly report | `service_name`; `(service_name, name)`; `(service_name, week_start)` | Upsert |
+
+**Caches — all in process memory:**
+
+| Cache | Lifetime | Why it's safe |
+|---|---|---|
+| API key → project and scopes; service → project | 60 s (`projects/store.py`) | A revoked key or moved service takes effect within a minute; the collector clears it itself when it makes the change |
+| Weekly report regeneration | 10 min (`REGENERATE_COOLDOWN`) | The read key is public on the demo and every regeneration calls the LLM |
+| Consumers seen per service and day | 256 (service, day) entries | Enforces `CONSUMER_LIMIT_PER_DAY` (1000) without a query per batch |
+| LLM client, price table | Process lifetime (`lru_cache`) | Both come from env vars that only change on restart |
+| Dashboard assets | `max-age=31536000, immutable` for hashed `assets/`; `no-cache` for `index.html` and `config.js` | File names change on every build |
+| SDK consumer-id hashes | 4096 entries | HMAC of the same id gives the same hash |
+
+Nothing is cached between the dashboard and the database: every chart reads the continuous aggregates, which are the cache.
+
+---
+
+## 10. Scale Ceilings
+
+These come from the configured limits and the single-process design, not from a load test. One collector with the defaults:
+
+| Limit | Default | Where |
+|---|---|---|
+| Events per SDK request | 1000 (SDK sends 200 per batch) | `routers/ingest.py`, `sdk/reqly/core/config.py` |
+| Spans per OTLP request | 10,000; 8 MiB body | `otlp/ingest.py` |
+| Ingest requests per project key | 600 / min | `RATE_LIMIT_PER_MINUTE` |
+| Ingest requests on the env key, and per IP | 6000 / min each | `RATE_LIMIT_ENV_KEY_PER_MINUTE`, `RATE_LIMIT_INGEST_PER_IP_PER_MINUTE` |
+| Database connections | 2–10 | `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE` |
+| Ask Reqly | 5 / min per IP, 200 / day | `routers/ask.py`, `ASK_DAILY_LIMIT` |
+| Raw event retention | 14 days (aggregates 90–180 days) | `001_init.sql` |
+
+| Load | What gives first | What to do |
+|---|---|---|
+| **Today** (the demo: a few services, steady synthetic traffic) | Nothing; a t3.micro database and a free Render instance carry it | — |
+| **10×** | The database: `request_events` writes and the aggregate refreshes share one Postgres; 10 pooled connections queue under bursts | Raise `DB_POOL_MAX_SIZE` and the database instance; Timescale compression on older chunks; SDK `sample_rate` on hot routes |
+| **100×** | The single collector process: one event loop does ingest, queries and the scheduler, and rate limits and the Ask budget live in its memory | Several collectors behind a load balancer (scheduled jobs are already claimed in Postgres), with a shared limiter (Redis) first; a write-optimized Postgres or a managed Timescale; shorter raw retention |
+
+The aggregates keep reads flat as traffic grows: a 7-day chart reads per-minute or per-hour rows, not raw events.
+
+---
+
+## 11. Deployment
 
 **Local:** `docker compose up -d` starts TimescaleDB, the collector (in demo mode), the dashboard and the load generator. The collector applies `collector/migrations/*.sql` on start-up; the load generator backfills weeks of history (as an explicit backfill), then sends live traffic.
 
@@ -288,7 +469,7 @@ Step-by-step AWS setup in [infra/DEPLOY.md](../infra/DEPLOY.md).
 
 ---
 
-## 10. Explicit Scope Cuts
+## 12. Explicit Scope Cuts
 
 - **Trace views** — OTLP spans are reduced to request events; no span waterfall.
 - **Request bodies, query strings, headers** — never captured.
