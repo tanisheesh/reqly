@@ -15,7 +15,6 @@ re-notifying an alert twice.
 
 from __future__ import annotations
 
-import json
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -27,12 +26,12 @@ from ..insights.deploys import add_release_context
 from ..insights.hints import add_hints
 from ..logs import log_safe
 from ..traces import add_trace_ids
-from . import actions, notifier
+from . import actions, client_errors, llm_cost, notifier
+from .detections import BASELINE_WEEKS, RESOLVE_AFTER, apply_detections
+
+__all__ = ["BASELINE_WEEKS", "RESOLVE_AFTER", "apply_detections", "check_service", "run_hourly_check"]
 
 logger = logging.getLogger("reqly.collector")
-
-BASELINE_WEEKS = 8
-RESOLVE_AFTER = timedelta(hours=2)
 
 _HOURLY_ROWS_SQL = """
 SELECT bucket, route, request_count, error_count, error_rate, p95_ms
@@ -60,87 +59,6 @@ async def _refresh_hour(pool: asyncpg.Pool, hour: datetime) -> None:
             hour,
             hour + timedelta(hours=1),
         )
-
-
-def _alert_payload(row) -> dict:
-    details = row["details"]
-    if isinstance(details, str):
-        details = json.loads(details)
-    return {
-        "id": row["id"],
-        "kind": row["kind"],
-        "service_name": row["service_name"],
-        "route": row["route"],
-        "opened_at": row["opened_at"].isoformat(),
-        "first_hour": row["first_hour"].isoformat(),
-        "last_hour": row["last_hour"].isoformat(),
-        "resolved_at": row["resolved_at"].isoformat() if row["resolved_at"] else None,
-        "details": details,
-    }
-
-
-async def apply_detections(
-    pool: asyncpg.Pool,
-    service_name: str,
-    hour: datetime,
-    anomalies: list[dict],
-    now: datetime,
-    renotify_after: timedelta,
-    kind: str = "anomaly",
-) -> list[tuple[str, dict]]:
-    """Opens/updates/resolves alerts of one kind for one service and hour.
-    Returns the (event, alert) notifications to send. Pure DB state machine
-    -- no I/O to notification channels -- so it can be tested on its own."""
-    events: list[tuple[str, dict]] = []
-    detected = {a["route"]: a for a in anomalies}
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            open_alerts = {
-                r["route"]: r
-                for r in await conn.fetch(
-                    "SELECT * FROM alerts WHERE service_name = $1 AND kind = $2 "
-                    "AND resolved_at IS NULL FOR UPDATE",
-                    service_name, kind,
-                )
-            }
-            for route, anomaly in detected.items():
-                existing = open_alerts.get(route)
-                if existing is None:
-                    row = await conn.fetchrow(
-                        """
-                        INSERT INTO alerts (service_name, route, kind, first_hour, last_hour, last_notified_at, details)
-                        VALUES ($1, $2, $6, $3, $3, $4, $5::jsonb) RETURNING *
-                        """,
-                        service_name, route, hour, now, json.dumps(anomaly), kind,
-                    )
-                    events.append((notifier.OPENED, _alert_payload(row)))
-                    continue
-                renotify = (
-                    existing["last_notified_at"] is None
-                    or now - existing["last_notified_at"] >= renotify_after
-                )
-                row = await conn.fetchrow(
-                    """
-                    UPDATE alerts
-                    SET last_hour = GREATEST(last_hour, $2), details = $3::jsonb,
-                        last_notified_at = CASE WHEN $4 THEN $5 ELSE last_notified_at END
-                    WHERE id = $1 RETURNING *
-                    """,
-                    existing["id"], hour, json.dumps(anomaly), renotify, now,
-                )
-                if renotify:
-                    events.append((notifier.STILL_FIRING, _alert_payload(row)))
-
-            for route, existing in open_alerts.items():
-                if route in detected:
-                    continue
-                if hour - existing["last_hour"] >= RESOLVE_AFTER:
-                    row = await conn.fetchrow(
-                        "UPDATE alerts SET resolved_at = $2 WHERE id = $1 RETURNING *",
-                        existing["id"], now,
-                    )
-                    events.append((notifier.RESOLVED, _alert_payload(row)))
-    return events
 
 
 async def check_service(
@@ -180,8 +98,6 @@ async def run_hourly_check(
     """Error/latency anomalies for every service, then client-error (4xx)
     spikes for `client_error_statuses`, then (when llm_cost_min_usd is set)
     LLM cost anomalies."""
-    from . import client_errors, llm_cost
-
     now = now or datetime.now(timezone.utc)
     hour = last_complete_hour(now)
     await _refresh_hour(pool, hour)

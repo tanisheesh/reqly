@@ -16,7 +16,7 @@ import asyncpg
 from ..llm.anomalies import detect_cost_anomalies
 from ..llm.prices import price_table
 from . import actions, notifier
-from .hourly import BASELINE_WEEKS, apply_detections
+from .detections import BASELINE_WEEKS, apply_detections
 
 KIND = "llm_cost"
 

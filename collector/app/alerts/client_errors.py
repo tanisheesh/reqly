@@ -22,7 +22,7 @@ from ..insights.anomaly_detection import Z_THRESHOLD, _poisson_upper_tail
 from ..insights.deploys import add_release_context
 from ..traces import add_trace_ids
 from . import actions, notifier
-from .hourly import BASELINE_WEEKS, apply_detections
+from .detections import BASELINE_WEEKS, apply_detections
 
 KIND = "client_errors"
 DEFAULT_STATUSES = (401, 403, 422, 429)
