@@ -202,7 +202,7 @@ jobs:
           registry-url: "https://npm.pkg.github.com"
           scope: "@${{ github.repository_owner }}"
 
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 

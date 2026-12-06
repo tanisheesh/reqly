@@ -63,7 +63,7 @@ jobs:
         node-version: ["22", "24", "26"]
     steps:
       - uses: actions/checkout@v7
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -193,7 +193,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -236,7 +236,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -287,7 +287,7 @@ jobs:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: collector/requirements.txt
-      - run: corepack enable
+      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
