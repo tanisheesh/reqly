@@ -14,8 +14,14 @@ from app.db import pool as pool_module
 from app.db import queries
 from app.db.queries import EVENT_COLUMNS
 from app.otlp.mapping import map_resource_spans
-from tests.test_ingest import _valid_event, client  # noqa: F401 -- the ingest fixture
+from tests.ingest_support import make_client, valid_event
 from tests.test_queries_db import _db_reachable
+
+
+@pytest.fixture
+def client(monkeypatch):
+    return make_client(monkeypatch)
+
 
 TRACE = "4bf92f3577b34da6a3ce929d0e0e4736"
 
@@ -35,11 +41,11 @@ def test_only_failed_and_slow_requests_keep_it():
     assert traces.keep_trace_id(None, 500, 5) is None
 
 
-def test_ingest_keeps_trace_ids_by_the_rule(client):  # noqa: F811
+def test_ingest_keeps_trace_ids_by_the_rule(client):
     events = [
-        _valid_event(status_code=503, error=True, trace_id=TRACE),
-        _valid_event(trace_id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),  # fast 200: dropped
-        _valid_event(status_code=500, error=True, trace_id="not-a-trace"),  # malformed: the event stays
+        valid_event(status_code=503, error=True, trace_id=TRACE),
+        valid_event(trace_id="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),  # fast 200: dropped
+        valid_event(status_code=500, error=True, trace_id="not-a-trace"),  # malformed: the event stays
     ]
     response = client.post("/v1/ingest", headers={"X-Reqly-Key": "demo-key"}, json={"service_name": "s", "events": events})
     assert response.json() == {"accepted": 3, "rejected": 0}
