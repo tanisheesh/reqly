@@ -93,7 +93,7 @@ Unknown top-level fields are ignored, so newer SDKs can talk to older collectors
 | `method` | string | yes | 1–16 chars | HTTP method, upper case. |
 | `route` | string | yes | 1–512 chars | **The framework's route template** (`/orders/{id}`), never the raw path (`/orders/123`). Send `__unmatched__` when no route matched (404s, scanners). |
 | `status_code` | int | yes | 100–599 | Response status sent to the client. |
-| `duration_ms` | number | yes | 0–300,000 | Wall time from request start to response complete. |
+| `duration_ms` | number | yes | 0–3,600,000 (one hour) | Wall time from request start to response complete. |
 | `error` | bool | yes | — | `true` for unhandled exceptions and any `5xx`. |
 | `error_type` | string | no | ≤ 255 chars | Exception class name, e.g. `TimeoutError`. |
 | `host` | string | no | ≤ 255 chars | Hostname / pod name. Used for "errors concentrated on one host" hints. |

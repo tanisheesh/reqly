@@ -5,7 +5,9 @@ Length caps keep a buggy or hostile client from writing unbounded strings into
 indexed TEXT columns (route and service_name are in every aggregate).
 """
 
-MAX_DURATION_MS = 300_000  # 5 minutes -- anything longer is clearly corrupt
+# An hour: long downloads and server-sent-event streams are real requests;
+# anything longer is a stuck clock or a corrupt value.
+MAX_DURATION_MS = 3_600_000
 MAX_SERVICE_NAME_LEN = 128
 MAX_ROUTE_LEN = 512
 MAX_METHOD_LEN = 16

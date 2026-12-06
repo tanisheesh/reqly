@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import uuid
 from datetime import datetime, timezone
 
@@ -73,7 +74,7 @@ class EventIn(BaseModel):
     @field_validator("duration_ms")
     @classmethod
     def clamp_duration(cls, v: float) -> float:
-        if v < 0 or v > MAX_DURATION_MS:
+        if not math.isfinite(v) or v < 0 or v > MAX_DURATION_MS:
             raise ValueError("duration_ms out of plausible range")
         return v
 
