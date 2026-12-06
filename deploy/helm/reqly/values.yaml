@@ -103,6 +103,9 @@ timescaledb:
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { memory: 1Gi }
+  # Postgres' shared memory (/dev/shm), in RAM: counts against the memory
+  # limit above while in use. A pod's default 64 MB runs out under heavy ingest.
+  shmSize: 512Mi
   nodeSelector: {}
   tolerations: []
   affinity: {}

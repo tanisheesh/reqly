@@ -51,8 +51,16 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /home/postgres/pgdata
+            - name: shm
+              mountPath: /dev/shm
           resources:
             {{- toYaml .Values.timescaledb.resources | nindent 12 }}
+      volumes:
+        # A pod's own /dev/shm is 64 MB: Postgres runs out of it under heavy ingest.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.timescaledb.shmSize }}
       {{- with .Values.timescaledb.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

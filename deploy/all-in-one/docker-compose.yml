@@ -9,6 +9,10 @@
 services:
   timescaledb:
     image: timescale/timescaledb-ha:${TIMESCALEDB_TAG:-pg18}
+    # Docker gives a container 64 MB of /dev/shm; Postgres runs out of it under
+    # heavy ingest ("could not resize shared memory segment"). Only what is used
+    # is taken from RAM.
+    shm_size: 1g
     environment:
       POSTGRES_USER: reqly
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}

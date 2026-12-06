@@ -119,6 +119,7 @@ Pods run as a non-root user (uid 1000). Pods restart when the chart's config or 
 | `collector.otlpGrpc.enabled` / `collector.otlpGrpc.port` | `true` / `4317` | The [OTLP/gRPC](../instrument/opentelemetry.md#otlpgrpc) receiver and its Service port. Plaintext gRPC: expose it beyond the cluster only through an ingress or load balancer that terminates TLS |
 | `timescaledb.image.tag` | empty | Empty: the image a release already runs, else `timescaledb.image.defaultTag` (`pg18`). Set it only to move Postgres versions |
 | `timescaledb.persistence.size` | `10Gi` | Raw events are kept 14 days, aggregates 90–180 |
+| `timescaledb.shmSize` | `512Mi` | Postgres' shared memory (`/dev/shm`, in RAM, within the memory limit). A pod's default 64 MB runs out under heavy ingest |
 | `secrets.*` | generated / empty | `ingestKey`, `readKey` (generated when empty) and the optional ones above |
 | `collector.extraEnv` | `[]` | More environment entries, e.g. from your own Secrets |
 | `*.nodeSelector` / `*.tolerations` / `*.affinity`, `imagePullSecrets`, `*.image.pullPolicy` | empty / `IfNotPresent` | The usual scheduling and image settings, per component |

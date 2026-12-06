@@ -5,6 +5,10 @@ services:
     # /home/postgres/pgdata, hence its own volume. One volume per Postgres
     # major: a new major can't open an older one's data directory.
     image: timescale/timescaledb-ha:pg18
+    # Docker gives a container 64 MB of /dev/shm; Postgres runs out of it under
+    # heavy ingest ("could not resize shared memory segment"). Only what is used
+    # is taken from RAM.
+    shm_size: 1g
     environment:
       POSTGRES_DB: reqly
       POSTGRES_USER: reqly
