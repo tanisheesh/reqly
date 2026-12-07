@@ -1,4 +1,4 @@
-import { ClientOrOptions, toClient } from "./framework-shared.js";
+import { ClientOrOptions, errorName, toClient } from "./framework-shared.js";
 import { EXPRESS_ERROR, ExpressResponse, expressMiddleware } from "./express.js";
 import { ERROR, reqlyFastify } from "./fastify.js";
 
@@ -30,9 +30,14 @@ function isNestNotFound(route: string, statusCode: number): boolean {
 
 /** HttpException (and subclasses) carry their status; anything else is a 500. */
 function nestErrorType(err: unknown): string | undefined {
-  const e = err as { getStatus?: () => unknown; name?: string } | undefined;
-  const status = typeof e?.getStatus === "function" ? Number(e.getStatus()) : 500;
-  return status >= 500 ? (e?.name ?? "Error") : undefined;
+  let status = 500;
+  try {
+    const e = err as { getStatus?: () => unknown } | undefined;
+    if (typeof e?.getStatus === "function") status = Number(e.getStatus());
+  } catch {
+    status = 500; // a getStatus() that throws: still the app's error, rethrown as it is
+  }
+  return status >= 500 ? errorName(err) : undefined;
 }
 
 /**

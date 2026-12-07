@@ -1,6 +1,6 @@
 import { ReqlyClient } from "./client.js";
 import { LlmUsage, RequestInfo, requestStorage } from "./context.js";
-import { ClientOrOptions, claim, countBodyBytes, elapsedMs, finalStatus, httpStatusOf, intOrUndefined, lowerHeaders, responseSize, toClient } from "./framework-shared.js";
+import { ClientOrOptions, claim, countBodyBytes, elapsedMs, errorName, finalStatus, httpStatusOf, intOrUndefined, lowerHeaders, responseSize, toClient } from "./framework-shared.js";
 
 /* Minimal structural types so Express isn't a dependency. */
 interface ExpressRequest {
@@ -97,7 +97,7 @@ export function expressMiddleware(client: ReqlyClient, isUnmatched?: (route: str
   // Like the other integrations, only an error that becomes a 5xx is an
   // error: next(createError(404)) or a thrown 400 is the app answering.
   const errorHandler = (err: unknown, _req: ExpressRequest, res: ExpressResponse, next: Next): void => {
-    if (res.locals && httpStatusOf(err) >= 500) res.locals[EXPRESS_ERROR] = (err as Error | undefined)?.name ?? "Error";
+    if (res.locals && httpStatusOf(err) >= 500) res.locals[EXPRESS_ERROR] = errorName(err);
     next(err);
   };
 

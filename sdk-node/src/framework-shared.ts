@@ -59,24 +59,39 @@ export function countBodyBytes(res: unknown): () => number | undefined {
   const end = r.end;
   if (typeof write !== "function" || typeof end !== "function") return () => undefined;
   let bytes = 0;
-  r.write = function (this: unknown, chunk: unknown, encoding: unknown, ...rest: unknown[]) {
+  const patched = {
+    write(this: unknown, chunk: unknown, encoding: unknown, ...rest: unknown[]) {
     try {
       bytes += chunkBytes(chunk, encoding);
     } catch {
       // never reaches the app
     }
     return (write as (...a: unknown[]) => unknown).call(this, chunk, encoding, ...rest);
-  };
-  r.end = function (this: unknown, chunk: unknown, encoding: unknown, ...rest: unknown[]) {
+    },
+    end(this: unknown, chunk: unknown, encoding: unknown, ...rest: unknown[]) {
     try {
       bytes += chunkBytes(chunk, encoding);
     } catch {
       // never reaches the app
     }
     return (end as (...a: unknown[]) => unknown).call(this, chunk, encoding, ...rest);
+    },
   };
   const get = () => bytes;
-  r[BODY_BYTES] = get;
+  try {
+    r.write = patched.write;
+    r.end = patched.end;
+    r[BODY_BYTES] = get;
+  } catch {
+    // A frozen or sealed response: put back whatever was replaced, count nothing.
+    try {
+      r.write = write;
+      r.end = end;
+    } catch {
+      return () => undefined; // nothing was replaced
+    }
+    return () => undefined;
+  }
   return get;
 }
 
@@ -95,7 +110,22 @@ export function finalStatus(res: { writableFinished?: boolean }, status: number)
 }
 
 export function httpStatusOf(err: unknown): number {
-  const e = err as { status?: unknown; statusCode?: unknown } | undefined;
-  const status = Number(e?.status ?? e?.statusCode);
-  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+  try {
+    const e = err as { status?: unknown; statusCode?: unknown } | undefined;
+    const status = Number(e?.status ?? e?.statusCode);
+    return Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+  } catch {
+    return 500; // a throwing getter, or a status that isn't a number (a Symbol)
+  }
+}
+
+/** The thrown value's name ("TypeError"), "Error" when it has none. Reading
+ * it never throws, so the app's own error is the one that propagates. */
+export function errorName(err: unknown): string {
+  try {
+    const name = (err as { name?: unknown } | null | undefined)?.name;
+    return typeof name === "string" && name ? name : "Error";
+  } catch {
+    return "Error"; // a getter that throws
+  }
 }

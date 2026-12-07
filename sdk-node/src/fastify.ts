@@ -1,5 +1,5 @@
 import { LlmUsage, requestStorage } from "./context.js";
-import { ClientOrOptions, claim, countBodyBytes, elapsedMs, intOrUndefined, lowerHeaders, responseSize, toClient } from "./framework-shared.js";
+import { ClientOrOptions, claim, countBodyBytes, elapsedMs, errorName, intOrUndefined, lowerHeaders, responseSize, toClient } from "./framework-shared.js";
 
 interface FastifyRequestLike {
   method: string;
@@ -54,7 +54,7 @@ export function reqlyFastify(clientOrOptions?: ClientOrOptions) {
       requestStorage.run(usage, () => next());
     });
     fastify.addHook("onError", (req, _reply, err, next) => {
-      req[ERROR] = err?.name ?? "Error";
+      req[ERROR] = errorName(err);
       next();
     });
     fastify.addHook("onResponse", (req, reply, next) => {

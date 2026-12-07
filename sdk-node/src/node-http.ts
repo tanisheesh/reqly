@@ -1,7 +1,7 @@
 import { ReqlyClient } from "./client.js";
 import { ReqlyOptions } from "./config.js";
 import { LlmUsage, requestStorage } from "./context.js";
-import { claim, countBodyBytes, elapsedMs, finalStatus, intOrUndefined, lowerHeaders, responseSize } from "./framework-shared.js";
+import { claim, countBodyBytes, elapsedMs, errorName, finalStatus, intOrUndefined, lowerHeaders, responseSize } from "./framework-shared.js";
 
 interface NodeRequestLike {
   method?: string;
@@ -89,7 +89,7 @@ export function reqlyHttp<Req extends NodeRequestLike, Res extends NodeResponseL
     res.once("finish", finish);
     res.once("close", finish); // client aborted
     const markError = (err: unknown) => {
-      errorType = (err as Error | undefined)?.name ?? "Error";
+      errorType = errorName(err);
     };
     try {
       const out = requestStorage.run(usage, () => handler(req, res));
