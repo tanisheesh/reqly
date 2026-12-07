@@ -55,7 +55,7 @@ django = ["django>=4.2"]
 dev = [
     "pytest>=8.0",
     "fastapi>=0.100",
-    "litestar>=2.0",
+    "litestar>=2.22",  # the tests use FromPath
     "flask>=2.3",
     "django>=4.2",
     "httpx>=0.27",
