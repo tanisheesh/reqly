@@ -71,6 +71,8 @@ def test_llm_usage_stays_within_the_caps():
 
 def test_token_counts_that_are_not_finite_numbers_are_dropped():
     assert [limits.tokens(v) for v in (math.inf, math.nan, -4, 2.9)] == [None, None, 0, 2]
+    # an int too large for a float is capped, not an OverflowError
+    assert limits.tokens(10**400) == limits.MAX_TOKENS and limits.tokens(-(10**400)) == 0
 
 
 def test_config_cuts_the_service_name_release_and_environment():

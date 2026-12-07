@@ -44,6 +44,8 @@ def byte_count(value: int | None) -> int | None:
 
 def tokens(value: float | None) -> int | None:
     """Whole, non-negative, at most MAX_TOKENS; None when not a finite number."""
+    if isinstance(value, int):  # before isfinite(), which can't take an int past a float's range
+        return min(max(value, 0), MAX_TOKENS)
     if value is None or not math.isfinite(value):
         return None
     return min(max(int(value), 0), MAX_TOKENS)
