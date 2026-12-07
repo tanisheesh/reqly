@@ -25,7 +25,9 @@ SCRIPT = textwrap.dedent("""
         def log_message(self, *args):
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Collector)
+    # one thread, started now: a server that starts a thread per request
+    # couldn't answer during interpreter shutdown, whatever the SDK does
+    server = http.server.HTTPServer(("127.0.0.1", 0), Collector)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     from reqly.core.client import ReqlyClient
     from reqly.core.config import Config
