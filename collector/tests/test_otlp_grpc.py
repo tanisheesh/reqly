@@ -2,6 +2,7 @@
 recorded export as the OTLP/HTTP tests; the database is stubbed."""
 
 import asyncio
+import dataclasses
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2_grpc import TraceServiceStub
 
+from app import auth as auth_module
 from app.config import settings
 from app.otlp import grpc_server
 from app.otlp import ingest as otlp_ingest
@@ -75,10 +77,19 @@ def test_missing_or_wrong_key_is_unauthenticated(captured, monkeypatch):
 
     monkeypatch.setattr("app.auth.get_pool", object)
     monkeypatch.setattr("app.auth.projects.lookup_key", no_project_key)
-    for metadata in ([], [("x-reqly-key", "nope")], [("x-reqly-key", settings.read_key)]):
+    for metadata in ([], [("x-reqly-key", "nope")]):
         with pytest.raises(grpc.aio.AioRpcError) as raised:
             _export(_request(), metadata)
         assert raised.value.code() == grpc.StatusCode.UNAUTHENTICATED
+    assert captured == []
+
+
+def test_a_valid_key_without_the_ingest_scope_is_denied(captured, monkeypatch):
+    # the read key is a valid key while the dashboard is public
+    monkeypatch.setattr(auth_module, "settings", dataclasses.replace(settings, public_dashboard=True))
+    with pytest.raises(grpc.aio.AioRpcError) as raised:
+        _export(_request(), [("x-reqly-key", settings.read_key)])
+    assert raised.value.code() == grpc.StatusCode.PERMISSION_DENIED
     assert captured == []
 
 

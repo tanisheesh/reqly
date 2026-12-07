@@ -58,9 +58,11 @@ class TraceService(TraceServiceServicer):
             await context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, "rate limit exceeded")
         try:
             principal = await verify_ingest_key(key or None)
-        except HTTPException:
-            principal = None  # an unknown key, or one without the ingest scope
-        if principal is None:
+        except HTTPException as exc:
+            # as over HTTP: an unknown key is unauthenticated, a valid one
+            # without the ingest scope is denied
+            if exc.status_code == 403:
+                await context.abort(grpc.StatusCode.PERMISSION_DENIED, "this key can't ingest")
             await context.abort(grpc.StatusCode.UNAUTHENTICATED, "invalid or missing x-reqly-key metadata")
             return ExportTraceServiceResponse()  # not reached: abort() raises
 

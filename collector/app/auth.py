@@ -144,8 +144,10 @@ async def verify_ingest_key(x_REQLY_key: str | None = Header(default=None)) -> P
     """Ingest: the env ingest key or a project key with the ingest scope.
     Which services a project key may write is checked per batch."""
     principal = await _key_principal(x_REQLY_key) if x_REQLY_key else None
-    if principal is None or not principal.can("ingest"):
+    if principal is None:
         raise _unauthorized("invalid or missing X-Reqly-Key header")
+    if not principal.can("ingest"):
+        raise _forbidden("this key can't ingest")
     return principal
 
 

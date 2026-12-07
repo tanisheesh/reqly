@@ -134,4 +134,5 @@ def test_read_key_cannot_ingest(client):
         headers={"X-Reqly-Key": settings.read_key},
         json={"service_name": "svc", "events": [valid_event()]},
     )
-    assert response.status_code == 401
+    # a valid key without the ingest scope: 403, as everywhere (401 is an unknown key)
+    assert (response.status_code, response.json()) == (403, {"detail": "this key can't ingest"})

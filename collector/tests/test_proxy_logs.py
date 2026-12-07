@@ -106,7 +106,7 @@ def test_logs_endpoint_end_to_end():
             # trace ids kept for the failures only, like the SDKs
             assert [r["trace_id"] for r in rows if r["route"] == "/users/{id}"] == [None, TRACE]
             assert client.post(f"/v1/ingest/logs?service_name={service}", content=b"{}",
-                               headers={"X-Reqly-Key": settings.read_key}).status_code == 401
+                               headers={"X-Reqly-Key": settings.read_key}).status_code == 403  # valid key, no ingest scope
         finally:
             call(pool.execute, "DELETE FROM request_events WHERE service_name = $1", service)
             call(pool.execute, "DELETE FROM deployments WHERE service_name = $1", service)

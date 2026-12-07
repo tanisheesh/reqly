@@ -43,7 +43,7 @@ def test_markers_set_the_release_start_and_widen_it():
             assert [r["release"] for r in releases] == ["v42"]
 
             # the read key can't write; bad times are refused; the service is claimed for the writer
-            assert client.post("/v1/deployments", headers=READ, json={"service_name": service, "release": "v43"}).status_code == 401  # like /v1/ingest
+            assert client.post("/v1/deployments", headers=READ, json={"service_name": service, "release": "v43"}).status_code == 403  # like /v1/ingest
             future = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
             assert client.post("/v1/deployments", headers=INGEST, json={
                 "service_name": service, "release": "v43", "deployed_at": future}).status_code == 422
