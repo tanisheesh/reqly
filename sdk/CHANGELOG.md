@@ -13,6 +13,10 @@ All notable changes to the `reqly` Python SDK.
   one `for` loop leaves the stream open, and a stream left early through `close()` or its `with` block
   counts the usage it saw before the request ends. An Anthropic helper stream stopped early still
   counts its final message.
+- `reqly`: a refused request names each bad field (`422 deployed_at: Input should be a valid datetime`)
+  instead of printing the raw list, an error body that isn't a JSON object no longer crashes the
+  command, and `reqly ping` fails when the collector's answer (a 429 or a 5xx) says nothing about the
+  key, where it used to report the key as accepted.
 
 ## 0.8.0 — 2026-10-23
 

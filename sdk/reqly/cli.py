@@ -38,10 +38,20 @@ def _fail(message: str) -> int:
 
 def _detail(response: httpx.Response) -> str:
     try:
-        detail = response.json().get("detail")
+        body = response.json()
     except ValueError:
-        detail = None
+        body = None
+    detail = body.get("detail") if isinstance(body, dict) else None
+    if isinstance(detail, list):  # a 422: what's wrong with each field
+        detail = "; ".join(_field_error(error) for error in detail)
     return f"{response.status_code} {detail or response.reason_phrase}"
+
+
+def _field_error(error: object) -> str:
+    if not isinstance(error, dict):
+        return str(error)
+    loc = ".".join(str(part) for part in error.get("loc") or () if part != "body")
+    return f"{loc}: {error.get('msg', '')}" if loc else str(error.get("msg", ""))
 
 
 def _deploy(args) -> int:
@@ -95,6 +105,8 @@ def _ping(args) -> int:
         probe = client.post("/v1/deployments", json={"service_name": "", "release": "x"})
     if probe.status_code in (401, 403):
         return _fail(f"the API key was refused: {_detail(probe)}")
+    if probe.status_code != 422:  # anything else (429, 5xx) says nothing about the key
+        return _fail(f"couldn't check the API key: {_detail(probe)}")
     print("reqly: the API key is accepted for ingest")
     return 0
 

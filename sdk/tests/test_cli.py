@@ -67,3 +67,27 @@ def test_ping_checks_readiness_and_the_key(collector, capsys):
     assert cli.main(["--api-key", "bad", "ping"]) == 1
     replies[("GET", "/v1/ready")] = (503, {"detail": "database unreachable"})
     assert cli.main(["ping"]) == 1
+
+
+def test_a_422_names_each_field_and_odd_bodies_never_crash(collector, capsys):
+    _, replies = collector
+    replies[("POST", "/v1/deployments")] = (422, {"detail": [
+        {"loc": ["body", "deployed_at"], "msg": "Input should be a valid datetime", "type": "datetime_parsing"},
+        {"loc": ["body", "release"], "msg": "String should have at most 128 characters", "type": "string_too_long"},
+    ]})
+    assert cli.main(["deploy", "--service", "shop", "--release", "v1", "--at", "yesterday"]) == 1
+    assert capsys.readouterr().err.strip() == (
+        "reqly: deploy marker refused: 422 deployed_at: Input should be a valid datetime; "
+        "release: String should have at most 128 characters"
+    )
+    replies[("POST", "/v1/deployments")] = (502, ["not", "a", "dict"])  # a proxy's own body
+    assert cli.main(["deploy", "--service", "shop", "--release", "v1"]) == 1
+    assert "502 Bad Gateway" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("status", [429, 500, 503])
+def test_ping_fails_when_the_key_check_says_nothing_about_the_key(collector, capsys, status):
+    _, replies = collector
+    replies[("POST", "/v1/deployments")] = (status, {"detail": "try again later"})
+    assert cli.main(["--api-key", "k", "ping"]) == 1
+    assert f"couldn't check the API key: {status} try again later" in capsys.readouterr().err
