@@ -49,6 +49,14 @@ def test_no_way_out_of_the_directory(site):
         assert "nope" not in site.get(path).text
 
 
+def test_only_the_files_of_the_build_are_served(site, tmp_path):
+    # The file list is taken when the dashboard mounts: a path is looked up
+    # in it, never opened from the request.
+    (tmp_path / "later.txt").write_text("added after start-up")
+    assert site.get("/later.txt").text == "<html>shell</html>"
+    assert site.get("/index.html").text == "<html>shell</html>"
+
+
 def test_config_points_at_this_origin_and_shares_the_read_key_only_when_public(monkeypatch):
     monkeypatch.setattr(dashboard, "settings", dataclasses.replace(
         dashboard.settings, public_dashboard=True, read_key="rk</script>"))

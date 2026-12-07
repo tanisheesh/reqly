@@ -28,6 +28,17 @@ def _config_js() -> str:
     return f"window.__REQLY_CONFIG__ = Object.assign({{ collectorUrl: window.location.origin }}, {data});\n"
 
 
+def _build_files(root: Path) -> dict[str, Path]:
+    """Every file under root by its URL path ("assets/app.js"), leaving out
+    anything a link resolves to outside root."""
+    files = {}
+    for path in root.rglob("*"):
+        resolved = path.resolve()
+        if resolved.is_file() and resolved.is_relative_to(root):
+            files[path.relative_to(root).as_posix()] = resolved
+    return files
+
+
 def mount_dashboard(app: FastAPI, directory: str) -> None:
     root = Path(directory).resolve()
     index = root / "index.html"
@@ -38,12 +49,16 @@ def mount_dashboard(app: FastAPI, directory: str) -> None:
     async def config_js() -> Response:
         return Response(_config_js(), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
+    # The build is static: list its files once, so a request path is only ever
+    # a key in this map and never reaches the filesystem.
+    files = _build_files(root)
+
     @app.get("/{path:path}", include_in_schema=False)
     async def dashboard(path: str, request: Request) -> Response:
         if path.startswith(_API_PREFIXES):
             raise HTTPException(status_code=404, detail="Not Found")
-        target = (root / path).resolve()
-        if path and target.is_file() and target.is_relative_to(root):
+        target = files.get(path)
+        if target is not None:
             # Vite fingerprints everything under assets/, so it never changes.
             cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
             return FileResponse(target, headers={"Cache-Control": cache, **_PAGE_HEADERS})
