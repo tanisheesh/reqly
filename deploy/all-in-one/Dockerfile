@@ -17,13 +17,17 @@ RUN pnpm run build
 FROM python:3.14-slim
 WORKDIR /srv
 
+# Debian's security fixes reach the archive before the next python image.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 COPY collector/requirements.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY collector/pyproject.toml ./
 COPY collector/app ./app
 COPY collector/migrations ./migrations
-RUN pip install --no-cache-dir --no-deps . && useradd --system --uid 1000 --no-create-home reqly
+# pip (and the libraries it vendors) isn't needed at run time.
+RUN pip install --no-cache-dir --no-deps . && pip uninstall -y pip \n    && useradd --system --uid 1000 --no-create-home reqly
 
 COPY --from=dashboard /app/dist ./dashboard
 ENV DASHBOARD_DIR=/srv/dashboard
