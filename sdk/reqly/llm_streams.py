@@ -93,13 +93,17 @@ class Stream:
         except Exception:
             logger.debug("reqly: couldn't read a stream chunk", exc_info=True)
 
+    def _ended(self) -> None:
+        """Consumption stopped (finished, failed or abandoned)."""
+        self._finish()
+
     def __iter__(self):
         try:
             for chunk in self._stream:
                 self._observe(chunk)
                 yield chunk
         finally:
-            self._finish()
+            self._ended()
 
     async def __aiter__(self):
         try:
@@ -107,7 +111,29 @@ class Stream:
                 self._observe(chunk)
                 yield chunk
         finally:
-            self._finish()
+            self._ended()
+
+    # next() / anext() straight on the stream, as the providers' own streams
+    # allow. Special methods aren't looked up through __getattr__, so these
+    # have to exist here; on a stream that isn't an iterator they raise the
+    # same TypeError the unwrapped one would.
+    def __next__(self):
+        try:
+            chunk = next(self._stream)
+        except BaseException:  # StopIteration included: the stream is over
+            self._ended()
+            raise
+        self._observe(chunk)
+        return chunk
+
+    async def __anext__(self):
+        try:
+            chunk = await anext(self._stream)
+        except BaseException:  # StopAsyncIteration included
+            self._ended()
+            raise
+        self._observe(chunk)
+        return chunk
 
     def __enter__(self):
         self._stream.__enter__()
@@ -134,7 +160,11 @@ class _HelperStream(Stream):
 
     def __init__(self, stream, usage: LLMUsage | None) -> None:
         super().__init__(stream, usage)
-        self._final = None
+        self._final: tuple[str, int, int] | None = None
+
+    def _ended(self) -> None:
+        """Not yet: iteration can stop early and get_final_*() still drain
+        the rest; the manager's exit takes the usage."""
 
     def _finish(self) -> None:
         if self._done:
@@ -154,6 +184,14 @@ class _HelperStream(Stream):
         except Exception:
             logger.debug("reqly: couldn't read a stream helper's usage", exc_info=True)
 
+    def _keep_final(self, result) -> None:
+        """The final message's usage; never raises into the caller, whose
+        call to the provider has already succeeded."""
+        try:
+            self._final = self._final or usage_from_response(result)
+        except Exception:
+            logger.debug("reqly: couldn't read a final message's usage", exc_info=True)
+
     def __getattr__(self, name):
         attr = getattr(self._stream, name)
         if name not in _FINAL_METHODS or not callable(attr):
@@ -161,14 +199,14 @@ class _HelperStream(Stream):
         if inspect.iscoroutinefunction(attr):
             async def final_async(*args, **kwargs):
                 result = await attr(*args, **kwargs)
-                self._final = self._final or usage_from_response(result)
+                self._keep_final(result)
                 return result
 
             return final_async
 
         def final(*args, **kwargs):
             result = attr(*args, **kwargs)
-            self._final = self._final or usage_from_response(result)
+            self._keep_final(result)
             return result
 
         return final
