@@ -7,6 +7,7 @@ import contextvars
 import functools
 import inspect
 import logging
+from collections.abc import AsyncIterator, Iterator
 
 from .core.request_context import LLMUsage, _as_count, _field, current_usage, usage_from_response
 
@@ -78,6 +79,8 @@ class Stream:
         self._usage = usage
         self._tally = _StreamTally()
         self._done = False
+        self._sync: Iterator | None = None
+        self._async: AsyncIterator | None = None
 
     def _finish(self) -> None:
         if not self._done:
@@ -97,7 +100,11 @@ class Stream:
         """Consumption stopped (finished, failed or abandoned)."""
         self._finish()
 
-    def __iter__(self):
+    # An iterator over the stream, as the providers' own streams are: for
+    # loops, next() and anext() all go through one generator, whose finally
+    # counts the usage when the stream ends, fails or is dropped. (Special
+    # methods aren't looked up through __getattr__, so they live here.)
+    def _chunks(self):
         try:
             for chunk in self._stream:
                 self._observe(chunk)
@@ -105,7 +112,7 @@ class Stream:
         finally:
             self._ended()
 
-    async def __aiter__(self):
+    async def _achunks(self):
         try:
             async for chunk in self._stream:
                 self._observe(chunk)
@@ -113,27 +120,21 @@ class Stream:
         finally:
             self._ended()
 
-    # next() / anext() straight on the stream, as the providers' own streams
-    # allow. Special methods aren't looked up through __getattr__, so these
-    # have to exist here; on a stream that isn't an iterator they raise the
-    # same TypeError the unwrapped one would.
+    def __iter__(self):
+        return self
+
     def __next__(self):
-        try:
-            chunk = next(self._stream)
-        except BaseException:  # StopIteration included: the stream is over
-            self._ended()
-            raise
-        self._observe(chunk)
-        return chunk
+        if self._sync is None:
+            self._sync = self._chunks()
+        return next(self._sync)
+
+    def __aiter__(self):
+        return self
 
     async def __anext__(self):
-        try:
-            chunk = await anext(self._stream)
-        except BaseException:  # StopAsyncIteration included
-            self._ended()
-            raise
-        self._observe(chunk)
-        return chunk
+        if self._async is None:
+            self._async = self._achunks()
+        return await anext(self._async)
 
     def __enter__(self):
         self._stream.__enter__()
