@@ -190,6 +190,20 @@ def test_bad_id_tokens_are_refused(client, provider, claims, sign_with, alg, pro
     base, fragment = _fragment(_callback(client, code, state))
     assert base == DASHBOARD + "services?x=1" and "reqly_sso" not in fragment
     assert problem.lower() in fragment["reqly_sso_error"].lower()
+    # our words, not the JWT library's exception text
+    jwt_texts = ("Signature has expired", "Invalid audience", "Invalid issuer", "Signature verification failed")
+    assert not any(text in fragment["reqly_sso_error"] for text in jwt_texts)
+
+
+def test_a_key_rotated_under_the_same_kid_is_fetched_again(client, provider):
+    email = _email()
+    client.portal.call(accounts.create_user, client.pool, email, None)
+    code, state = provider.issue(_start(client), sub="u-7", email=email)
+    assert "reqly_sso" in _fragment(_callback(client, code, state))[1]  # the old key set is now cached
+    jwk = jwt.algorithms.RSAAlgorithm.to_jwk(OTHER_KEY.public_key(), as_dict=True)
+    provider.jwks = {"keys": [{**jwk, "kid": "k1", "use": "sig", "alg": "RS256"}]}
+    code, state = provider.issue(_start(client), sign_with=OTHER_KEY, sub="u-7", email=email)
+    assert "reqly_sso" in _fragment(_callback(client, code, state))[1]
 
 
 def test_unknown_users_need_auto_create_and_an_allowed_domain(client, provider):

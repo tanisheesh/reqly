@@ -71,10 +71,11 @@ async def discovery() -> dict:
     return doc
 
 
-async def _signing_keys(kid: str | None, alg: str) -> list[Any]:
+async def _signing_keys(kid: str | None, alg: str, refresh: bool = False) -> list[Any]:
     """The provider's keys that may have signed a token with this `kid` and
-    `alg`; the set is fetched again once when none fits (keys rotated)."""
-    for fresh in (False, True):
+    `alg`; the set is fetched again once when none fits (keys rotated), and
+    up front with refresh=True."""
+    for fresh in ((True,) if refresh else (False, True)):
         if "jwks" not in _cache or fresh:
             _cache["jwks"] = await _get_json((await discovery())["jwks_uri"])
         match = []
@@ -90,6 +91,41 @@ async def _signing_keys(kid: str | None, alg: str) -> list[Any]:
         if match:
             return match
     raise OIDCError("the ID token is signed with a key the provider doesn't publish")
+
+
+# What the user is told when PyJWT rejects a token: our words, not its text.
+_REJECTIONS: tuple[tuple[type[jwt.PyJWTError], str], ...] = (
+    (jwt.ExpiredSignatureError, "the ID token has expired (check the server's clock)"),
+    (jwt.ImmatureSignatureError, "the ID token isn't valid yet (check the server's clock)"),
+    (jwt.InvalidIssuedAtError, "the ID token isn't valid yet (check the server's clock)"),
+    (jwt.InvalidAudienceError, "the ID token's audience is another client"),
+    (jwt.InvalidIssuerError, "the ID token comes from another issuer"),
+)
+
+
+def _rejection(exc: jwt.PyJWTError) -> OIDCError:
+    if isinstance(exc, jwt.MissingRequiredClaimError):
+        return OIDCError(f"the ID token has no {exc.claim!r} claim")  # one of our required claims
+    for kind, reason in _REJECTIONS:
+        if isinstance(exc, kind):
+            return OIDCError(reason)
+    return OIDCError("the ID token is invalid")
+
+
+def _decode(id_token: str, keys: list[Any], alg: str) -> dict | None:
+    """The token's claims, or None when no key's signature fits."""
+    for key in keys:
+        try:
+            return jwt.decode(
+                id_token, key, algorithms=[alg], audience=settings.oidc_client_id,
+                issuer=settings.oidc_issuer, leeway=_LEEWAY,
+                options={"require": ["iss", "aud", "exp", "iat", "sub"]},
+            )
+        except jwt.InvalidSignatureError:  # another of the candidate keys may fit
+            continue
+        except jwt.PyJWTError as exc:
+            raise _rejection(exc)
+    return None
 
 
 async def exchange(code: str, verifier: str) -> str:
@@ -131,22 +167,13 @@ async def validate_id_token(id_token: str, nonce: str) -> dict:
         raise OIDCError("the ID token is malformed")
     if header.get("alg") not in _ALGORITHMS:
         raise OIDCError(f"ID tokens signed with {header.get('alg')!r} aren't accepted")
-    claims: dict | None = None
-    problem: Exception | None = None
-    for key in await _signing_keys(header.get("kid"), header["alg"]):
-        try:
-            claims = jwt.decode(
-                id_token, key, algorithms=[header["alg"]], audience=settings.oidc_client_id,
-                issuer=settings.oidc_issuer, leeway=_LEEWAY,
-                options={"require": ["iss", "aud", "exp", "iat", "sub"]},
-            )
-            break
-        except jwt.InvalidSignatureError as exc:  # another of the candidate keys may fit
-            problem = exc
-        except jwt.PyJWTError as exc:
-            raise OIDCError(f"the ID token is invalid: {exc}")
+    claims = _decode(id_token, await _signing_keys(header.get("kid"), header["alg"]), header["alg"])
     if claims is None:
-        raise OIDCError(f"the ID token is invalid: {problem}")
+        # A provider that rotated its key without changing the kid (or sends
+        # none) still matches the cached old key: fetch the set again once.
+        claims = _decode(id_token, await _signing_keys(header.get("kid"), header["alg"], refresh=True), header["alg"])
+    if claims is None:
+        raise OIDCError("the ID token's signature doesn't match the provider's keys")
     if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
         raise OIDCError("the ID token's nonce doesn't match this sign-in")
     audiences = claims["aud"] if isinstance(claims["aud"], list) else [claims["aud"]]
