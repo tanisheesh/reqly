@@ -8,6 +8,8 @@ Swagger UI from a CDN with an inline script and would break under it.
 
 from __future__ import annotations
 
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 BASELINE = (
@@ -24,6 +26,14 @@ DASHBOARD_CSP = (
     "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
     "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
+
+
+async def server_error(request: Request, exc: Exception) -> Response:
+    """The 500 for an unhandled exception. Starlette answers it from its
+    outermost ServerErrorMiddleware, past SecurityHeadersMiddleware, so the
+    baseline headers are set here; the exception itself is still logged."""
+    headers = {name.decode(): value.decode() for name, value in BASELINE}
+    return JSONResponse({"detail": "Internal Server Error"}, status_code=500, headers=headers)
 
 
 class SecurityHeadersMiddleware:

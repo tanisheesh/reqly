@@ -35,7 +35,7 @@ from .routers import (
     slos,
     usage,
 )
-from .security_headers import SecurityHeadersMiddleware
+from .security_headers import SecurityHeadersMiddleware, server_error
 from .users.accounts import bootstrap_admin
 
 configure_logging(settings.log_format)
@@ -113,6 +113,7 @@ app.state.limiter = limiter
 # Outermost: no request body above 16 MB is buffered, whatever the route.
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(Exception, server_error)
 
 app.add_middleware(
     CORSMiddleware,

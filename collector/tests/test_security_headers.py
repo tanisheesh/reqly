@@ -33,3 +33,18 @@ def test_a_handler_can_override_a_baseline_header():
     res = TestClient(SecurityHeadersMiddleware(inner)).get("/embed")
     assert res.headers["x-frame-options"] == "SAMEORIGIN"
     assert res.headers["x-content-type-options"] == "nosniff"
+
+
+def test_an_unhandled_exception_is_a_plain_500_with_the_baseline():
+    async def boom():
+        raise RuntimeError("secret detail")
+
+    app.add_api_route("/test-boom", boom)
+    try:
+        res = TestClient(app, raise_server_exceptions=False).get("/test-boom")
+    finally:
+        app.router.routes.pop()
+    assert res.status_code == 500 and res.json() == {"detail": "Internal Server Error"}
+    assert "secret detail" not in res.text
+    for name, value in EXPECTED.items():
+        assert res.headers[name] == value, name
