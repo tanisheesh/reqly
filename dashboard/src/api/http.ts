@@ -18,21 +18,18 @@ if (!runtimeConfig.readKey && !import.meta.env.VITE_READ_KEY) {
   );
 }
 
-// A signed-in user's session wins; otherwise the read key (accepted while
-// the collector's PUBLIC_DASHBOARD is on).
-function authHeaders(): Record<string, string> {
-  const token = sessionToken();
-  return token ? { Authorization: `Bearer ${token}` } : { "X-Reqly-Key": READ_KEY };
-}
-
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const usedSession = sessionToken() !== null;
+  // A signed-in user's session wins; otherwise the read key (accepted while
+  // the collector's PUBLIC_DASHBOARD is on).
+  const token = sessionToken();
+  const auth: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : { "X-Reqly-Key": READ_KEY };
   const response = await fetch(`${COLLECTOR_URL}${path}`, {
     ...init,
-    headers: { ...authHeaders(), ...(init.headers as Record<string, string> | undefined) },
+    headers: { ...auth, ...(init.headers as Record<string, string> | undefined) },
   });
-  // An expired or revoked session: drop it and go back to the sign-in page.
-  if (response.status === 401 && usedSession) clearSession();
+  // An expired or revoked session: drop it and go back to the sign-in page --
+  // unless the user has signed in again meanwhile, with another token.
+  if (response.status === 401 && token !== null && sessionToken() === token) clearSession();
   return response;
 }
 

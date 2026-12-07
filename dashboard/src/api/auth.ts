@@ -27,6 +27,9 @@ function read(): StoredSession | null {
     const session = JSON.parse(raw) as StoredSession;
     if (!session.token || Date.parse(session.expiresAt) <= Date.now()) {
       localStorage.removeItem(STORAGE_KEY);
+      // Expired here, not on a 401: the app still has to show the sign-in
+      // page. After this call returns, so no state changes mid-render.
+      queueMicrotask(() => window.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
       return null;
     }
     return session;

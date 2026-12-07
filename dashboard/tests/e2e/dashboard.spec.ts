@@ -91,3 +91,20 @@ test("a failed metrics load says why and retries on request", async ({ page }) =
   await alert.getByRole("button", { name: "Retry" }).click();
   await expect.poll(() => calls).toBeGreaterThan(before);
 });
+
+test("a collector that can't give its auth settings is an error with a retry, not a public dashboard", async ({ page }) => {
+  await stubCollector(page);
+  let calls = 0;
+  await page.route("http://localhost:8000/v1/auth/config", (route) => {
+    calls += 1;
+    return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: "database unavailable" }) });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Reqly can't reach its collector" })).toBeVisible({ timeout: 20_000 });
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("database unavailable");
+  await expectAccessible(page);
+  const before = calls;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect.poll(() => calls).toBeGreaterThan(before);
+});

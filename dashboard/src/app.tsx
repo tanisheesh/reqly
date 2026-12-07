@@ -5,11 +5,14 @@ import { LoginPage } from "./pages/login-page";
 import { authApi } from "./api/client";
 import { clearSession, currentSession, saveSession, SessionUser, SIGNED_OUT_EVENT } from "./api/auth";
 import { takeSsoReturn } from "./api/sso";
+import { ErrorLine } from "./components/ui/panel-states";
 
 const queryClient = new QueryClient();
 
 function Gate() {
-  const { data: config, isLoading } = useQuery({ queryKey: ["auth-config"], queryFn: authApi.config, staleTime: Infinity });
+  const { data: config, isLoading, error, refetch } = useQuery({
+    queryKey: ["auth-config"], queryFn: authApi.config, staleTime: Infinity,
+  });
   const [user, setUser] = useState<SessionUser | null>(() => currentSession()?.user ?? null);
   const [signingIn, setSigningIn] = useState(false);
   const [ssoError, setSsoError] = useState<string | null>(null);
@@ -51,6 +54,16 @@ function Gate() {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
   }, []);
 
+  if (error && !config) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6">
+        <div className="max-w-md text-sm text-slate-300">
+          <h1 className="text-base font-semibold text-slate-100">Reqly can't reach its collector</h1>
+          <ErrorLine error={error} onRetry={() => void refetch()} />
+        </div>
+      </main>
+    );
+  }
   if (isLoading || !config || ssoPending) return <div className="min-h-screen bg-slate-950" />;
 
   const mustSignIn = !config.public_dashboard && user === null;
@@ -74,9 +87,10 @@ function Gate() {
     <Dashboard
       user={user}
       onSignIn={config.login ? () => setSigningIn(true) : undefined}
-      onSignOut={async () => {
-        await authApi.logout();
-        clearSession();
+      onSignOut={() => {
+        const token = currentSession()?.token;
+        clearSession(); // at once: revoking it on the collector is best effort
+        if (token) void authApi.logout(token);
       }}
     />
   );

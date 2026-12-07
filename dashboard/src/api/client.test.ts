@@ -64,8 +64,49 @@ describe("api client", () => {
     });
   });
 
-  it("treats a collector without auth endpoints as public", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network down"); }));
+  it("treats a collector without auth endpoints (a 404) as public", async () => {
+    mockFetch(404, { detail: "Not Found" });
     expect(await authApi.config()).toEqual({ public_dashboard: true, login: false });
+  });
+
+  it("does not take a failing collector for a public one", async () => {
+    mockFetch(503, { detail: "database unavailable" });
+    await expect(authApi.config()).rejects.toThrow("database unavailable");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>proxy</html>", { status: 200 })));
+    await expect(authApi.config()).rejects.toThrow();
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network down"); }));
+    await expect(authApi.config()).rejects.toThrow("network down");
+  });
+
+  it("keeps a new session when a request made with the old one gets a 401", async () => {
+    saveSession("tok-old", future(), { id: 1, username: "ana", is_admin: false });
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      saveSession("tok-new", future(), { id: 1, username: "ana", is_admin: false }); // signed in meanwhile
+      return new Response("{}", { status: 401 });
+    }));
+    await api.listServices().catch(() => undefined);
+    expect(sessionToken()).toBe("tok-new");
+  });
+
+  it("signals sign-out when the stored session expires locally", async () => {
+    saveSession("tok-old", new Date(Date.now() - 1000).toISOString(), { id: 1, username: "ana", is_admin: false });
+    const signedOut = vi.fn();
+    window.addEventListener(SIGNED_OUT_EVENT, signedOut);
+    expect(sessionToken()).toBeNull();
+    await Promise.resolve(); // the event is sent after the read returns
+    window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
+    expect(signedOut).toHaveBeenCalledOnce();
+  });
+
+  it("revokes a session with a bounded request that never throws", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      throw new TypeError("collector gone");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await expect(authApi.logout("tok-1")).resolves.toBeUndefined();
+    expect(headersOf(fetchMock.mock.calls[0] as FetchCall).Authorization).toBe("Bearer tok-1");
+    warn.mockRestore();
   });
 });

@@ -1,4 +1,4 @@
-import { SessionUser, sessionToken } from "./auth";
+import { SessionUser } from "./auth";
 import { COLLECTOR_URL, errorDetail, HttpError } from "./http";
 
 export interface AuthConfig {
@@ -15,15 +15,19 @@ export interface LoginResult {
 }
 
 export const authApi = {
-  /** Collectors before 0.9 have no auth endpoints: treat them as public, no login. */
+  /** Collectors before 0.9 have no auth endpoints (a 404): public, no login.
+   * Any other failure throws, so it is retried rather than cached as public. */
   config: async (): Promise<AuthConfig> => {
-    try {
-      const response = await fetch(`${COLLECTOR_URL}/v1/auth/config`);
-      if (!response.ok) return { public_dashboard: true, login: false };
-      return response.json();
-    } catch {
-      return { public_dashboard: true, login: false };
+    const response = await fetch(`${COLLECTOR_URL}/v1/auth/config`);
+    if (response.status === 404) return { public_dashboard: true, login: false };
+    if (!response.ok) {
+      throw new HttpError(await errorDetail(response, `The collector answered ${response.status}.`), response.status);
     }
+    const config: unknown = await response.json();
+    if (typeof config !== "object" || config === null || !("public_dashboard" in config)) {
+      throw new Error("The collector's auth settings are unreadable (is COLLECTOR_URL right?).");
+    }
+    return config as AuthConfig;
   },
 
   login: async (username: string, password: string): Promise<LoginResult> => {
@@ -54,14 +58,18 @@ export const authApi = {
     return response.json();
   },
 
-  logout: async (): Promise<void> => {
-    const token = sessionToken();
-    if (token) {
-      try {
-        await fetch(`${COLLECTOR_URL}/v1/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      } catch {
-        // signing out locally is what matters
-      }
+  /** Revokes `token` on the collector, best effort and bounded: the caller
+   * has already signed out locally and doesn't wait on this. */
+  logout: async (token: string): Promise<void> => {
+    try {
+      await fetch(`${COLLECTOR_URL}/v1/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch (err: unknown) {
+      // The session is gone locally either way; it also expires on the collector.
+      console.warn("[reqly] could not revoke the session on the collector", err);
     }
   },
 };
