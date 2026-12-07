@@ -6,10 +6,10 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+from test_llm_clients import _ANTHROPIC_STREAM, _Create, _http_for, _in_request, _sse, _usage
 
 import reqly
 from reqly.core import request_context as rc
-from tests.test_llm_clients import _ANTHROPIC_STREAM, _Create, _http_for, _in_request, _sse, _usage
 
 CHUNKS = [SimpleNamespace(model="gpt-4o", usage=None), SimpleNamespace(model="gpt-4o", usage=_usage(10, 5))]
 
