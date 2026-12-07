@@ -8,6 +8,12 @@ All notable changes to the `reqly` Python SDK.
 - Python 3.10 or newer is required. Python 3.9 reached end of life in October 2025; pip keeps
   installing 0.8.0 on 3.9.
 
+### Fixed
+- An instrumented LLM stream behaves like the provider's own: `next()` and `anext()` work on it, closing
+  one `for` loop leaves the stream open, and a stream left early through `close()` or its `with` block
+  counts the usage it saw before the request ends. An Anthropic helper stream stopped early still
+  counts its final message.
+
 ## 0.8.0 — 2026-10-23
 
 ### Added

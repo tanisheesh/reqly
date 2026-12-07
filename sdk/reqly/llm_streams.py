@@ -100,10 +100,14 @@ class Stream:
         """Consumption stopped (finished, failed or abandoned)."""
         self._finish()
 
-    # An iterator over the stream, as the providers' own streams are: for
-    # loops, next() and anext() all go through one generator, whose finally
-    # counts the usage when the stream ends, fails or is dropped. (Special
-    # methods aren't looked up through __getattr__, so they live here.)
+    # Iteration as the providers' own streams do it (openai's and anthropic's
+    # Stream): next() / anext() and every for loop share one iterator, and
+    # __iter__ is a generator over it, so iter(stream).close() ends that loop
+    # only, not the response. Kept exactly, so instrumenting changes nothing
+    # for the app. The shared generator's finally counts the usage when the
+    # stream ends or fails; close() and leaving a with block count what was
+    # seen if it stops early. (Special methods aren't looked up through
+    # __getattr__, so they live here.)
     def _chunks(self):
         try:
             for chunk in self._stream:
@@ -120,38 +124,66 @@ class Stream:
         finally:
             self._ended()
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
+    def _shared(self) -> Iterator:
         if self._sync is None:
             self._sync = self._chunks()
-        return next(self._sync)
+        return self._sync
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
+    def _ashared(self) -> AsyncIterator:
         if self._async is None:
             self._async = self._achunks()
-        return await anext(self._async)
+        return self._async
+
+    def __iter__(self):
+        for chunk in self._shared():  # not `yield from`: that would close the shared one too
+            yield chunk
+
+    def __next__(self):
+        return next(self._shared())
+
+    async def __aiter__(self):
+        async for chunk in self._ashared():
+            yield chunk
+
+    async def __anext__(self):
+        return await anext(self._ashared())
 
     def __enter__(self):
         self._stream.__enter__()
         return self
 
     def __exit__(self, *exc):
-        return self._stream.__exit__(*exc)
+        try:
+            return self._stream.__exit__(*exc)
+        finally:
+            self._ended()
 
     async def __aenter__(self):
         await self._stream.__aenter__()
         return self
 
     async def __aexit__(self, *exc):
-        return await self._stream.__aexit__(*exc)
+        try:
+            return await self._stream.__aexit__(*exc)
+        finally:
+            self._ended()
 
     def __getattr__(self, name):  # .response, .close(), ...
-        return getattr(self._stream, name)
+        attr = getattr(self._stream, name)
+        if name != "close" or not callable(attr):
+            return attr
+        if inspect.iscoroutinefunction(attr):
+            async def aclose(*args, **kwargs):
+                self._ended()
+                return await attr(*args, **kwargs)
+
+            return aclose
+
+        def close(*args, **kwargs):
+            self._ended()
+            return attr(*args, **kwargs)
+
+        return close
 
 
 class _HelperStream(Stream):
