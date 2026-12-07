@@ -245,3 +245,16 @@ def test_ask_daily_limit_and_model_errors(api, monkeypatch):
     failed = _post(api)
     assert failed.status_code == 502 and failed.json()["detail"] == "model broke"
     assert _post(api).status_code == 429  # 2 per day used up
+
+
+@pytest.mark.parametrize(("name", "args", "missing"), [
+    ("compare_periods", {"before_start": "2026-12-01T00:00:00Z"}, "before_end, after_start, after_end"),
+    ("compare_periods", {}, "before_start, before_end, after_start, after_end"),
+    ("get_breakdown", {"start": "2026-12-01T00:00:00Z"}, "dimension"),
+    ("get_breakdown", {"dimension": ""}, "dimension"),
+])
+def test_a_tool_call_missing_a_required_argument_is_refused(name, args, missing):
+    # compare_periods ran on defaults: both periods the last 24 hours, a "no change" that meant nothing
+    now = datetime(2026, 12, 7, tzinfo=timezone.utc)
+    result = asyncio.run(tools.run_tool(None, "svc", name, args, now))  # refused before any query
+    assert result == {"error": f"missing required argument(s): {missing}"}

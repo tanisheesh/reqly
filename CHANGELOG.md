@@ -35,6 +35,8 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   Bing pings on pushes to `main`; `AGENTS.md`, `ACCESSIBILITY.md` and `docs/USAGE.md`; the Sponsor button
 
 ### 🔨 Changed
+- A 422 lists each error's `loc`, `msg` and `type`, without FastAPI's `input` and `ctx`: it no longer
+  echoes back what was sent (a key pasted into the wrong field, a whole payload)
 - Rate limits run on `limits` directly; slowapi is gone (it used the deprecated
   `asyncio.iscoroutinefunction`)
 - The docs site builds with Zensical, from the same `mkdocs.yml`
@@ -49,6 +51,17 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   troubleshooting and test commands in SETUP; curl smoke checks and incident runbooks in DEPLOY
 
 ### 🐛 Fixed
+- JSON nested thousands of levels deep is a 400 or 422 on every endpoint; it was a 500 (OTLP/JSON),
+  or a dropped connection when the 422 tried to echo it back. JSON parsed by the collector itself (OTLP,
+  proxy logs, OpenAPI specs) is limited to 128 levels
+- OTLP/JSON with a field of the wrong type (a list as an attribute key, a number as a trace id, an object
+  as the span kind or status code) is a 400 naming the field; it was a 500
+- A valid key without the `ingest` scope (the read key, a read-only project key) gets **403** from
+  `/v1/ingest`, `/v1/ingest/logs`, `/v1/deployments` and OTLP/HTTP, and `PERMISSION_DENIED` over
+  OTLP/gRPC, as the HTTP API documents; it was 401, the answer for an unknown key. Both SDKs drop a
+  batch on either, so nothing changes for them
+- Ask Reqly and MCP tools refuse a call missing a required argument; `compare_periods` without its four
+  times compared the last 24 hours with themselves and reported no change
 - Node SDK: `instrumentOpenAI()` counts `client.responses.stream()` with openai 7.6x, which iterates a
   stream it parses again from `create()`'s promise ([Node SDK changelog](sdk-node/CHANGELOG.md))
 

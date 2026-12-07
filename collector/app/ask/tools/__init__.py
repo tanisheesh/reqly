@@ -32,6 +32,8 @@ TOOLS = {
     "get_llm_costs": get_llm_costs,
 }
 
+_REQUIRED = {s["function"]["name"]: s["function"]["parameters"]["required"] for s in TOOL_SCHEMAS}
+
 
 async def run_tool(pool: asyncpg.Pool, service: str, name: str, args: dict, now: datetime) -> dict:
     """Runs one tool call; argument problems come back as {"error": ...}."""
@@ -40,6 +42,9 @@ async def run_tool(pool: asyncpg.Pool, service: str, name: str, args: dict, now:
         return {"error": f"unknown tool {name!r}; available: {', '.join(TOOLS)}"}
     if not isinstance(args, dict):
         return {"error": "arguments must be a JSON object"}
+    missing = [arg for arg in _REQUIRED[name] if args.get(arg) in (None, "")]
+    if missing:  # as the schema says: a tool never runs on defaults it doesn't document
+        return {"error": f"missing required argument(s): {', '.join(missing)}"}
     try:
         return await tool(pool, service, args, now)
     except ToolError as exc:
