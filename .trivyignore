@@ -1,0 +1,5 @@
+# Checked by hand. Run from the repository root: trivy config deploy
+# KSV-0125 "image from an untrusted registry": the chart's images come from
+# ghcr.io (Reqly's own) and Docker Hub (timescale/timescaledb-ha); trivy's
+# default allow-list has neither.
+KSV-0125

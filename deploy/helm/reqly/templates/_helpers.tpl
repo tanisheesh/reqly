@@ -91,3 +91,15 @@ gets defaultTag. See docs: self-hosting/upgrading-postgres.
 http://localhost:8000
 {{- end -}}
 {{- end -}}
+
+{{/*
+Every container: no privilege escalation, no Linux capabilities, and a
+read-only root filesystem (writable paths are emptyDir volumes).
+*/}}
+{{- define "reqly.containerSecurityContext" -}}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+{{- end }}

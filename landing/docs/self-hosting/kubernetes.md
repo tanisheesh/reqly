@@ -104,7 +104,7 @@ The database must be TimescaleDB with the Toolkit. The collector applies its mig
 | Secret | Keys, the database URL and optional secrets. Generated values survive `helm upgrade` |
 | Ingress | Optional, one host per component |
 
-Pods run as a non-root user (uid 1000). Pods restart when the chart's config or secret changes.
+Pods run as a non-root user (uid 1000) with the `RuntimeDefault` seccomp profile. Every container has a read-only root filesystem, no Linux capabilities and no privilege escalation; the paths they write (`/tmp`, and Postgres' socket directory) are `emptyDir` volumes. Pods restart when the chart's config or secret changes.
 
 ## Values
 

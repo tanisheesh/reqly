@@ -24,10 +24,13 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: dashboard
           image: {{ include "reqly.image" (dict "image" .Values.dashboard.image "ctx" $) }}
           imagePullPolicy: {{ .Values.dashboard.image.pullPolicy }}
+          {{- include "reqly.containerSecurityContext" . | nindent 10 }}
           ports:
             - name: http
               containerPort: 5173
@@ -43,8 +46,15 @@ spec:
           livenessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 30
+          volumeMounts:
+            # The entrypoint writes the runtime config.js here.
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.dashboard.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.dashboard.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

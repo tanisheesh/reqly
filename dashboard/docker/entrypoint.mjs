@@ -1,9 +1,11 @@
-// Container entrypoint: writes dist/config.js from the environment, then
-// serves the built dashboard. Lets one published image point at any
+// Container entrypoint: copies the built dashboard to a writable directory
+// (so the image itself can stay read-only), writes config.js there from the
+// environment, then serves it. Lets one published image point at any
 // collector:
 //   docker run -e REQLY_COLLECTOR_URL=https://reqly.example.com -e REQLY_READ_KEY=... ghcr.io/tanisheesh/reqly-dashboard
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { serveConfig } from "./serve-config.mjs";
 
@@ -12,13 +14,20 @@ if (process.env.REQLY_COLLECTOR_URL) config.collectorUrl = process.env.REQLY_COL
 if (process.env.REQLY_READ_KEY) config.readKey = process.env.REQLY_READ_KEY;
 // JSON.stringify escapes quotes; "<" is escaped too so a value can't close a script tag.
 const json = JSON.stringify(config).replace(/</g, "\\u003c");
-writeFileSync("/app/dist/config.js", `window.__REQLY_CONFIG__ = ${json};\n`);
+
+// /tmp is an emptyDir under the Helm chart's readOnlyRootFilesystem.
+const runtimeDir = "/tmp/reqly-dashboard";
+const site = join(runtimeDir, "site");
+rmSync(runtimeDir, { recursive: true, force: true });
+cpSync("/app/dist", site, { recursive: true });
+writeFileSync(join(site, "config.js"), `window.__REQLY_CONFIG__ = ${json};\n`);
 
 // Headers and rewrites; the CSP allows the collector the page will call.
 const collectorUrl = process.env.REQLY_COLLECTOR_URL || process.env.REQLY_BUILD_COLLECTOR_URL;
-writeFileSync("/app/serve.json", JSON.stringify(serveConfig(collectorUrl), null, 2));
+const serveJson = join(runtimeDir, "serve.json");
+writeFileSync(serveJson, JSON.stringify(serveConfig(collectorUrl), null, 2));
 
 const port = process.env.PORT || "5173";
-const server = spawn("serve", ["-c", "/app/serve.json", "-l", port, "dist"], { stdio: "inherit" });
+const server = spawn("serve", ["-c", serveJson, "-l", port, site], { stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
 server.on("exit", (code) => process.exit(code ?? 0));

@@ -32,6 +32,8 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.timescaledb.enabled }}
       # Wait for the bundled database, so a first install doesn't crash-loop
       # the collector while TimescaleDB initializes. Same image as the
@@ -40,6 +42,7 @@ spec:
         - name: wait-for-db
           image: {{ include "reqly.timescaledbImage" . | quote }}
           imagePullPolicy: {{ .Values.timescaledb.image.pullPolicy }}
+          {{- include "reqly.containerSecurityContext" . | nindent 10 }}
           command:
             - sh
             - -c
@@ -52,6 +55,7 @@ spec:
         - name: collector
           image: {{ include "reqly.image" (dict "image" .Values.collector.image "ctx" $) }}
           imagePullPolicy: {{ .Values.collector.image.pullPolicy }}
+          {{- include "reqly.containerSecurityContext" . | nindent 10 }}
           ports:
             - name: http
               containerPort: 8000
@@ -110,8 +114,14 @@ spec:
             httpGet: { path: /v1/health, port: http }
             periodSeconds: 20
             failureThreshold: 6
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.collector.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
       {{- with .Values.collector.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

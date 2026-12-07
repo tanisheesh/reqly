@@ -21,8 +21,8 @@ ARG VITE_COLLECTOR_URL=http://localhost:8000
 ENV REQLY_BUILD_COLLECTOR_URL=$VITE_COLLECTOR_URL
 COPY --from=build /app/dist ./dist
 COPY docker/entrypoint.mjs docker/serve-config.mjs ./
-# The entrypoint writes dist/config.js and serve.json at start-up, as the unprivileged user.
-RUN chown -R node:node /app
+# The entrypoint writes config.js and serve.json under /tmp, so /app can be
+# read-only (readOnlyRootFilesystem in the Helm chart, /tmp an emptyDir).
 USER node
 EXPOSE 5173
 CMD ["node", "entrypoint.mjs"]
