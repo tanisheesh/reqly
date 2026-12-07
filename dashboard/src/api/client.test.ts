@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { saveSession, SIGNED_OUT_EVENT, sessionToken } from "./auth";
+import { clearSession, currentSession, saveSession, SIGNED_OUT_EVENT, sessionToken } from "./auth";
 import { api, authApi, HttpError } from "./client";
 
 type FetchCall = [string, RequestInit | undefined];
@@ -99,14 +99,31 @@ describe("api client", () => {
   });
 
   it("revokes a session with a bounded request that never throws", async () => {
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
       throw new TypeError("collector gone");
     });
     vi.stubGlobal("fetch", fetchMock);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await expect(authApi.logout("tok-1")).resolves.toBeUndefined();
-    expect(headersOf(fetchMock.mock.calls[0] as FetchCall).Authorization).toBe("Bearer tok-1");
+    const call = fetchMock.mock.calls[0] as FetchCall; // asserted here: logout swallows its own errors
+    expect(call[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(headersOf(call).Authorization).toBe("Bearer tok-1");
+    expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it("keeps a session in memory when storage is unavailable, and it still has a token", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException("storage is off", "SecurityError"); // private mode, storage blocked
+      },
+      removeItem: () => undefined,
+    });
+    saveSession("tok-mem", future(), { id: 1, username: "ana", is_admin: false });
+    expect(currentSession()?.token).toBe("tok-mem");
+    expect(sessionToken()).toBe("tok-mem");
+    clearSession();
+    expect(currentSession()).toBeNull();
   });
 });

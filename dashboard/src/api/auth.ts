@@ -38,8 +38,9 @@ function read(): StoredSession | null {
   }
 }
 
+/** The stored session, else the in-memory one kept when storage is unavailable. */
 export function currentSession(): StoredSession | null {
-  return read();
+  return read() ?? memory();
 }
 
 export function saveSession(token: string, expiresAt: string, user: SessionUser): void {
@@ -53,8 +54,16 @@ export function saveSession(token: string, expiresAt: string, user: SessionUser)
 
 let memorySession: StoredSession | null = null;
 
+function memory(): StoredSession | null {
+  if (memorySession !== null && Date.parse(memorySession.expiresAt) <= Date.now()) {
+    memorySession = null;
+    queueMicrotask(() => window.dispatchEvent(new Event(SIGNED_OUT_EVENT)));
+  }
+  return memorySession;
+}
+
 export function sessionToken(): string | null {
-  return read()?.token ?? memorySession?.token ?? null;
+  return currentSession()?.token ?? null;
 }
 
 /** Forgets the session and tells the app to show the sign-in page. */
