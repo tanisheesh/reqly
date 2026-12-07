@@ -62,6 +62,8 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   batch on either, so nothing changes for them
 - `HEAD` works on every `GET` route, `/v1/health`, `/v1/ready` and the all-in-one dashboard included;
   it was 405, so an uptime checker sending `HEAD` reported a healthy collector as down
+- Website: the header pill compacts below 480 px, so its Get started button no longer pushes past a
+  375 px phone with a wide fallback font (DejaVu Sans on Linux)
 - Dashboard: on a phone, the Top consumers table no longer widens the page once consumers and LLM
   cost are shown, and the wide tables (routes, releases, consumers, anomaly data) scroll from the keyboard
 - Ask Reqly and MCP tools refuse a call missing a required argument; `compare_periods` without its four
