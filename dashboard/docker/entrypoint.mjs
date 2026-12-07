@@ -29,6 +29,9 @@ const serveJson = join(runtimeDir, "serve.json");
 writeFileSync(serveJson, JSON.stringify(serveConfig(collectorUrl), null, 2));
 
 const port = process.env.PORT || "5173";
-const server = spawn("serve", ["-c", serveJson, "-l", port, site], { stdio: "inherit" });
+// No ETags: a browser's 304 for the cached shell would keep the CSP of the
+// collector it was served for. Last-Modified instead changes on every start,
+// as the copy above gets fresh timestamps, and so does a new collector URL.
+const server = spawn("serve", ["-c", serveJson, "-l", port, "--no-etag", site], { stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
 server.on("exit", (code) => process.exit(code ?? 0));
