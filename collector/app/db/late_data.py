@@ -226,6 +226,20 @@ async def existing_aggregates(
     return tuple(present)
 
 
+async def _has_materialized_rows(conn: asyncpg.Connection, view: str) -> bool:
+    """Whether the view's own storage holds rows. Not the view itself: a
+    real-time view (migration 016) also shows the raw rows past its
+    watermark, so a new, never-refreshed one would look full."""
+    table = await conn.fetchval(
+        """
+        SELECT format('%I.%I', materialization_hypertable_schema, materialization_hypertable_name)
+        FROM timescaledb_information.continuous_aggregates WHERE view_name = $1
+        """,
+        view,
+    )
+    return bool(await conn.fetchval(f"SELECT EXISTS (SELECT 1 FROM {table})"))
+
+
 async def seed_empty_aggregates(pool: asyncpg.Pool, late: LateDataTracker = tracker) -> bool:
     """When a migration has just added an aggregate, it starts out empty
     (WITH NO DATA) and its refresh policy only looks back an hour. Queue a
@@ -233,7 +247,7 @@ async def seed_empty_aggregates(pool: asyncpg.Pool, late: LateDataTracker = trac
     retention window. Returns True if a refresh was queued."""
     async with pool.acquire() as conn:
         for view, _ in await existing_aggregates(conn):
-            if view in _NOT_SEEDED or await conn.fetchval(f"SELECT EXISTS (SELECT 1 FROM {view})"):
+            if view in _NOT_SEEDED or await _has_materialized_rows(conn, view):
                 continue
             oldest = await conn.fetchval("SELECT min(time) FROM request_events")
             if oldest is None:

@@ -7,20 +7,29 @@ from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
+from ..db.hourly import first_full_hour
 from .prices import PriceTable, price_table
 
 WINDOWS = {"24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
 
 # Each source: (time column, request count, input tokens, output tokens).
 # The splits move tokens between the models of multi-model requests and
-# count no requests (see migrations/011_llm_usage_splits.sql). Both rollups
-# answer in real time (migration 016): the hours not materialized yet are
-# read from the raw rows, so even a 24h window is current.
+# count no requests (see migrations/011_llm_usage_splits.sql). The hourly
+# rollups cover whole hours from $3 = first_full_hour($2) and answer in real
+# time (migration 016), so even a 24h window is current; the partial hour
+# from $2 to $3 is read from the raw rows.
 _SOURCES = (
     """SELECT bucket AS t, route, llm_model, request_count AS requests, input_tokens, output_tokens
-       FROM llm_usage_1hour WHERE service_name = $1 AND bucket > $2""",
+       FROM llm_usage_1hour WHERE service_name = $1 AND bucket >= $3""",
     """SELECT bucket AS t, route, llm_model, 0, input_tokens, output_tokens
-       FROM llm_usage_splits_1hour WHERE service_name = $1 AND bucket > $2""",
+       FROM llm_usage_splits_1hour WHERE service_name = $1 AND bucket >= $3""",
+    """SELECT time_bucket('1 hour', time) AS t, route, llm_model, count(*),
+              coalesce(sum(llm_input_tokens), 0), coalesce(sum(llm_output_tokens), 0)
+       FROM request_events WHERE service_name = $1 AND time >= $2 AND time < $3
+       GROUP BY 1, 2, 3""",
+    """SELECT time_bucket('1 hour', time) AS t, route, llm_model, 0, sum(input_tokens), sum(output_tokens)
+       FROM llm_usage_splits WHERE service_name = $1 AND time >= $2 AND time < $3
+       GROUP BY 1, 2, 3""",
 )
 
 
@@ -35,7 +44,7 @@ async def _rows(pool, service: str, start: datetime):
         FROM ({usage}) usage
         GROUP BY route, llm_model, day
         """,
-        service, start,
+        service, start, first_full_hour(start),
     )
     daily = await pool.fetch(
         f"""
@@ -45,7 +54,7 @@ async def _rows(pool, service: str, start: datetime):
         WHERE llm_model IS NOT NULL
         GROUP BY 1, 2 ORDER BY 1
         """,
-        service, start,
+        service, start, first_full_hour(start),
     )
     return rows, daily
 

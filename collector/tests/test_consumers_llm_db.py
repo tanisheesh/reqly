@@ -170,3 +170,35 @@ def test_requests_from_the_last_minutes_count_before_any_refresh(aggregate_mode)
     top, usage = asyncio.run(run())
     assert [(c["consumer_id"], c["requests"]) for c in top["top"]] == [("fresh", 1)]
     assert usage["totals"]["input_tokens"] == 10 and usage["totals"]["requests"] == 1
+
+
+def test_a_window_starting_mid_hour_counts_only_its_own_part_of_that_hour(aggregate_mode):
+    """The 24h window from 14:30 yesterday: its 14:00 bucket holds a request
+    at 14:25 (outside) and one at 14:35 (inside); only the second counts."""
+    service = f"test-edge-{uuid.uuid4().hex[:8]}"
+    now = datetime.now(timezone.utc).replace(minute=30, second=0, microsecond=0) - timedelta(hours=1)
+    start = now - timedelta(hours=24)
+
+    def row(t, consumer):
+        return queries.event_row(
+            event_id=str(uuid.uuid4()), time=t, service_name=service, method="POST", route="/chat",
+            status_code=200, duration_ms=20.0, is_error=False, error_type=None, host="h",
+            consumer_id=consumer, llm_model="gpt-4o-mini", llm_input_tokens=10, llm_output_tokens=5,
+        )
+
+    async def run():
+        pool = await pool_module.create_pool()
+        try:
+            await queries.insert_events(pool, [
+                row(start - timedelta(minutes=5), "before"), row(start + timedelta(minutes=5), "inside"),
+            ])
+            await _refresh_all(pool)  # that hour is materialized, as in production
+            return (await consumers.top_consumers(pool, service, "24h", now),
+                    await llm_usage(pool, service, "24h", now))
+        finally:
+            await pool.execute("DELETE FROM request_events WHERE service_name = $1", service)
+            await pool_module.close_pool()
+
+    top, usage = asyncio.run(run())
+    assert [(c["consumer_id"], c["requests"]) for c in top["top"]] == [("inside", 1)]
+    assert (usage["totals"]["requests"], usage["totals"]["input_tokens"]) == (1, 10)
