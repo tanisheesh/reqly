@@ -15,6 +15,7 @@ from .config import settings
 from .dashboard import mount_dashboard
 from .db.late_data import run_refresh_loop
 from .db.pool import close_pool, create_pool
+from .head_requests import HeadAsGetMiddleware
 from .insights.scheduler import start_scheduler
 from .logs import configure_logging
 from .observability import MetricsMiddleware
@@ -112,6 +113,9 @@ app = FastAPI(
 
 app.state.limiter = limiter
 
+# Innermost: a HEAD runs as its GET, with the body left out; the layers
+# outside it (metrics, CORS, headers) still see the HEAD.
+app.add_middleware(HeadAsGetMiddleware)
 # Outermost: no request body above 16 MB is buffered, whatever the route.
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)

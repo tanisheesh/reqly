@@ -60,6 +60,8 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   `/v1/ingest`, `/v1/ingest/logs`, `/v1/deployments` and OTLP/HTTP, and `PERMISSION_DENIED` over
   OTLP/gRPC, as the HTTP API documents; it was 401, the answer for an unknown key. Both SDKs drop a
   batch on either, so nothing changes for them
+- `HEAD` works on every `GET` route, `/v1/health`, `/v1/ready` and the all-in-one dashboard included;
+  it was 405, so an uptime checker sending `HEAD` reported a healthy collector as down
 - Dashboard: on a phone, the Top consumers table no longer widens the page once consumers and LLM
   cost are shown, and the wide tables (routes, releases, consumers, anomaly data) scroll from the keyboard
 - Ask Reqly and MCP tools refuse a call missing a required argument; `compare_periods` without its four
