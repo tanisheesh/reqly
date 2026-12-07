@@ -42,7 +42,7 @@ for (const route of ROUTES) {
     expect(response?.status()).toBeLessThan(400);
     await expect(page.locator("h1")).toHaveCount(1);
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll").toBe(false);
 
     const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
