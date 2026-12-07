@@ -29,15 +29,18 @@ jobs:
       run:
         working-directory: sdk-node
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false  # a publish job never restores a cache
 
       - name: Trusted publishing needs npm 11.5+
-        run: npm install -g npm@^11.5.1
+        run: npm install -g npm@11.21.3  # zizmor: ignore[adhoc-packages] exact version
 
       - name: Read package version
         id: version
@@ -71,7 +74,7 @@ jobs:
             exit 1
           fi
 
-      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
+      - run: npm install -g corepack@0.37.0 && corepack enable  # zizmor: ignore[adhoc-packages] Node 25+ ships without corepack; exact version
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: npm pack

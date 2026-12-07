@@ -27,7 +27,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   # Each architecture is built on a native runner (no QEMU emulation, which
@@ -39,6 +38,9 @@ jobs:
     if: >-
       startsWith(github.ref, 'refs/tags/collector-v') ||
       (github.event_name == 'workflow_dispatch' && inputs.publish != 'node-sdk')
+    permissions:
+      contents: read
+      packages: write
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -60,7 +62,9 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -95,7 +99,7 @@ jobs:
           mkdir -p /tmp/digests
           touch "/tmp/digests/${DIGEST#sha256:}"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # arch first: "digests-*-reqly" must not also match reqly-collector's
           name: digests-${{ matrix.arch }}-${{ matrix.image }}
@@ -106,6 +110,9 @@ jobs:
   images:
     name: Image ${{ matrix.image }}
     needs: build
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false  # one image failing shouldn't cancel the others
@@ -118,7 +125,9 @@ jobs:
           - image: reqly
             description: Reqly all-in-one — the collector serving the dashboard on one port
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Collector version
         id: version
@@ -126,7 +135,7 @@ jobs:
           VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('collector/pyproject.toml', 'rb'))['project']['version'])")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: /tmp/digests
           pattern: digests-*-${{ matrix.image }}
@@ -154,6 +163,7 @@ jobs:
         env:
           IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
           DESCRIPTION: ${{ matrix.description }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           # The tag list and the digests must split into separate arguments.
           # The annotation is the description shown on the package page.
@@ -162,14 +172,19 @@ jobs:
             $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             --annotation "index:org.opencontainers.image.description=$DESCRIPTION" \
             $(printf "$IMAGE@sha256:%s " *)
-          docker buildx imagetools inspect "$IMAGE:${{ steps.version.outputs.version }}"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
 
   chart:
     name: Helm chart
     needs: images
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
 
       - name: Package and push
@@ -189,20 +204,26 @@ jobs:
     if: >-
       startsWith(github.ref, 'refs/tags/node-v') ||
       (github.event_name == 'workflow_dispatch' && inputs.publish != 'images')
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: sdk-node
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
           registry-url: "https://npm.pkg.github.com"
           scope: "@${{ github.repository_owner }}"
+          package-manager-cache: false  # a publish job never restores a cache
 
-      - run: npm install -g corepack@0.37.0 && corepack enable  # Node 25+ ships without corepack
+      - run: npm install -g corepack@0.37.0 && corepack enable  # zizmor: ignore[adhoc-packages] Node 25+ ships without corepack; exact version
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
@@ -210,7 +231,8 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SCOPE: ${{ github.repository_owner }}
-        run: |
+        # GitHub Packages has no trusted publishing; the job's own token publishes.
+        run: |  # zizmor: ignore[use-trusted-publishing]
           npm pkg set name="@$SCOPE/reqly-node"
           npm pkg set publishConfig.registry="https://npm.pkg.github.com"
           VERSION=$(node -p "require('./package.json').version")
