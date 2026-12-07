@@ -12,12 +12,14 @@ from app.db import queries
 
 @cache
 def _toolkit_installed() -> bool:
-    """Whether the test database has the TimescaleDB Toolkit (the sketch
-    aggregates); False when there is no database (those tests skip)."""
+    """Whether the queries will take the sketch path: the database can
+    install the TimescaleDB Toolkit, which migration 003 then does. Asked as
+    the migration asks, so a fresh database whose migrations haven't run yet
+    gets the same answer. False when there is no database (those tests skip)."""
     async def probe():
         conn = await asyncpg.connect(settings.database_url, timeout=3)
         try:
-            return await conn.fetchval("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb_toolkit')")
+            return await conn.fetchval("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'timescaledb_toolkit')")
         finally:
             await conn.close()
 
