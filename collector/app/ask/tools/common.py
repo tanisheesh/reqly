@@ -33,7 +33,10 @@ def time_range(args: dict, now: datetime, retention: timedelta, prefix: str = ""
     """(start, end) from the arguments, defaulting to the last 24h and
     clamped to what the data source still holds."""
     end = parse_time(args.get(f"{prefix}end"), f"{prefix}end") or now
-    start = parse_time(args.get(f"{prefix}start"), f"{prefix}start") or end - DEFAULT_RANGE
+    try:
+        start = parse_time(args.get(f"{prefix}start"), f"{prefix}start") or end - DEFAULT_RANGE
+    except OverflowError:  # an end within a day of year 1
+        raise ToolError(f"{prefix}end is before any data (data goes back {retention.days} days from now)")
     end = min(end, now)
     start = max(start, now - retention)
     if start >= end:

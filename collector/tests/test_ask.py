@@ -151,6 +151,18 @@ def test_time_range_defaults_and_clamps():
         tools.time_range({"start": "yesterday"}, NOW, tools.RAW_RETENTION)
     with pytest.raises(tools.ToolError, match="empty time range"):
         tools.time_range({"start": "2026-01-01T00:00Z", "end": "2026-01-02T00:00Z"}, NOW, tools.RAW_RETENTION)
+    # an end so early that the default start would be before year 1
+    with pytest.raises(tools.ToolError, match="before any data"):
+        tools.time_range({"end": "0001-01-01T00:00:00Z"}, NOW, tools.RAW_RETENTION)
+
+
+def test_a_window_of_the_wrong_type_is_an_argument_error():
+    from app.ask.tools.context import window_arg
+
+    assert window_arg({}) == "7d" and window_arg({"window": "30d"}) == "30d"
+    for bad in (False, "", 7, "1y"):
+        with pytest.raises(tools.ToolError, match="window must be one of"):
+            window_arg({"window": bad})
 
 
 def test_run_tool_rejects_unknown_tools_and_bad_dimensions():

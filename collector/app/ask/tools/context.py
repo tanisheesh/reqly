@@ -158,7 +158,9 @@ USAGE_WINDOWS = ("24h", "7d", "30d")
 
 
 def window_arg(args: dict) -> str:
-    window = args.get("window") or "7d"
+    window = args.get("window")
+    if window is None:
+        return "7d"
     if window not in USAGE_WINDOWS:
         raise ToolError(f"window must be one of {', '.join(USAGE_WINDOWS)}")
     return window
