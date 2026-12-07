@@ -53,8 +53,8 @@
       "uniques": 0
     },
     "2026-12-06": {
-      "count": 0,
-      "uniques": 0
+      "count": 1946,
+      "uniques": 175
     }
   },
   "since": "2026-11-23",
@@ -112,8 +112,8 @@
       "uniques": 0
     },
     "2026-12-06": {
-      "count": 0,
-      "uniques": 0
+      "count": 43,
+      "uniques": 3
     }
   }
 }
