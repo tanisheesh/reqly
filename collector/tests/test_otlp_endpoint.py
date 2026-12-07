@@ -95,6 +95,19 @@ def test_invalid_bodies_are_400(client):
     assert _post(client, b"not gzip", "application/json", {"Content-Encoding": "gzip"}).status_code == 400
 
 
+def test_json_of_the_wrong_shape_is_400_not_500(client):
+    for body in (
+        {"resourceSpans": [None]},
+        {"resourceSpans": "x"},
+        {"resourceSpans": [{"scopeSpans": [{"spans": [7]}]}]},
+        {"resourceSpans": [{"resource": "x"}]},
+        {"resourceSpans": [{"scopeSpans": [{"spans": [{"attributes": [{"key": "k", "value": 1}]}]}]}]},
+        {"resourceSpans": [{"scopeSpans": [{"spans": [{"status": "ERROR"}]}]}]},
+    ):
+        res = _post(client, json.dumps(body).encode(), "application/json")
+        assert res.status_code == 400 and res.json()["detail"].startswith("invalid OTLP JSON: ")
+
+
 def test_gzip_bomb_is_refused(client):
     bomb = gzip.compress(b"{" + b" " * (40 * 1024 * 1024) + b"}")
     r = _post(client, bomb, "application/json", {"Content-Encoding": "gzip"})

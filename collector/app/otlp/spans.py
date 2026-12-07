@@ -13,8 +13,29 @@ _SPAN_KIND_SERVER = {2, "2", "SPAN_KIND_SERVER"}
 _STATUS_CODE_ERROR = {2, "2", "STATUS_CODE_ERROR"}
 
 
-def _any_value(value: dict | None):
+class MalformedExport(ValueError):
+    """OTLP/JSON whose nesting isn't objects and lists of objects (a 400)."""
+
+
+def _objects(value, what: str) -> list[dict]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise MalformedExport(f"{what} must be a list of objects")
+    return value
+
+
+def _object(value, what: str) -> dict:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise MalformedExport(f"{what} must be an object")
+    return value
+
+
+def _any_value(value):
     """Unwraps an OTLP AnyValue ({"stringValue": "x"} etc.)."""
+    value = _object(value, "an attribute value")
     if not value:
         return None
     for key in ("stringValue", "boolValue", "doubleValue"):
@@ -28,8 +49,8 @@ def _any_value(value: dict | None):
     return None
 
 
-def _attributes(items: list[dict] | None) -> dict:
-    return {item.get("key"): _any_value(item.get("value")) for item in items or []}
+def _attributes(items) -> dict:
+    return {item.get("key"): _any_value(item.get("value")) for item in _objects(items, "attributes")}
 
 
 @dataclass(slots=True)
@@ -52,7 +73,7 @@ class Resource:
 
 
 def _json_exception_type(span: dict):
-    for event in span.get("events") or []:
+    for event in _objects(span.get("events"), "events"):
         if event.get("name") == "exception":
             return _attributes(event.get("attributes")).get("exception.type")
     return None
@@ -60,7 +81,7 @@ def _json_exception_type(span: dict):
 
 def from_json(payload: dict) -> list[Resource]:
     resources = []
-    for resource_spans in payload.get("resourceSpans") or []:
+    for resource_spans in _objects(payload.get("resourceSpans"), "resourceSpans"):
         spans = [
             Span(
                 is_server=span.get("kind") in _SPAN_KIND_SERVER,
@@ -70,13 +91,13 @@ def from_json(payload: dict) -> list[Resource]:
                 attrs=_attributes(span.get("attributes")),
                 start_ns=span.get("startTimeUnixNano"),
                 end_ns=span.get("endTimeUnixNano"),
-                status_error=(span.get("status") or {}).get("code") in _STATUS_CODE_ERROR,
+                status_error=_object(span.get("status"), "status").get("code") in _STATUS_CODE_ERROR,
                 exception_type=_json_exception_type(span),
             )
-            for scope_spans in resource_spans.get("scopeSpans") or []
-            for span in scope_spans.get("spans") or []
+            for scope_spans in _objects(resource_spans.get("scopeSpans"), "scopeSpans")
+            for span in _objects(scope_spans.get("spans"), "spans")
         ]
-        attrs = _attributes((resource_spans.get("resource") or {}).get("attributes"))
+        attrs = _attributes(_object(resource_spans.get("resource"), "resource").get("attributes"))
         resources.append(Resource(attrs, spans))
     return resources
 

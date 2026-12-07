@@ -6,7 +6,7 @@ SDKs' record_llm_usage() attributes them to the current request."""
 from __future__ import annotations
 
 from ..event_limits import MAX_SHORT_TEXT_LEN, MAX_TOKENS
-from ..llm.splits import summarize_models
+from ..llm.splits import cap_per_model, summarize_models
 from .spans import Resource, Span, first
 
 _MAX_ANCESTRY = 64
@@ -30,7 +30,7 @@ def _genai_usage(attrs: dict) -> tuple[str, int, int] | None:
         return None
     try:
         tokens_in, tokens_out = int(tokens_in or 0), int(tokens_out or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: an infinite double
         return None
     if not (0 <= tokens_in <= MAX_TOKENS and 0 <= tokens_out <= MAX_TOKENS):
         return None
@@ -71,11 +71,12 @@ def llm_usage_by_server_span(resources: list[Resource]) -> dict[tuple[str, str],
 
     out = {}
     for server, models in per_server.items():
-        top, tokens_in, tokens_out, per_model = summarize_models([(m, t[0], t[1]) for m, t in models.items()])
+        top, _, _, per_model = summarize_models([(m, t[0], t[1]) for m, t in models.items()])
+        per_model = cap_per_model(per_model, MAX_TOKENS)  # many calls can sum past the cap
         out[server] = {
             "llm_model": top,
-            "llm_input_tokens": min(tokens_in, MAX_TOKENS),
-            "llm_output_tokens": min(tokens_out, MAX_TOKENS),
+            "llm_input_tokens": sum(m[1] for m in per_model),
+            "llm_output_tokens": sum(m[2] for m in per_model),
             "per_model": per_model,
         }
     return out

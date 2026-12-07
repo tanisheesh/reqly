@@ -24,6 +24,7 @@ from ..config import settings
 from ..gzip_body import decompress
 from ..otlp.ingest import MAX_BODY_BYTES, TooManySpans, store
 from ..otlp.mapping import map_export_request, map_resource_spans
+from ..otlp.spans import MalformedExport
 from ..rate_limit import INGEST_IP_LIMIT, ingest_key, ingest_limit, limiter
 
 router = APIRouter()
@@ -77,7 +78,10 @@ async def export_traces(request: Request, principal: Principal = Depends(verify_
             raise HTTPException(status_code=400, detail="invalid JSON body")
         if not isinstance(payload, dict):
             raise HTTPException(status_code=400, detail="JSON body must be an object")
-        result = map_resource_spans(payload, settings.consumer_salt)
+        try:
+            result = map_resource_spans(payload, settings.consumer_salt)
+        except MalformedExport as exc:  # our own message, naming the OTLP field
+            raise HTTPException(status_code=400, detail=f"invalid OTLP JSON: {exc}")
 
     try:
         await store(principal, result, "otlp")

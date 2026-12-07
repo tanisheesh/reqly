@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from app.llm.splits import split_rows, summarize_models
+from app.llm.splits import cap_per_model, split_rows, summarize_models
 
 T = datetime(2026, 10, 10, 12, 0, tzinfo=timezone.utc)
 
@@ -26,3 +26,10 @@ def test_splits_sum_to_zero_and_give_each_model_its_tokens():
 def test_one_model_needs_no_split():
     assert split_rows("e1", T, "svc", "/chat", [("only", 10, 1)]) == []
     assert split_rows("e1", T, "svc", "/chat", []) == []
+
+
+def test_capping_keeps_each_model_within_what_is_left():
+    per_model = [("a", 8, 1), ("b", 8, 1), ("c", 8, 1)]
+    assert cap_per_model(per_model, 10) == [("a", 8, 1), ("b", 2, 1), ("c", 0, 1)]
+    assert cap_per_model(per_model, 100) == per_model  # within the cap: unchanged
+    assert cap_per_model([], 10) == []

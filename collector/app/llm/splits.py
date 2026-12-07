@@ -22,6 +22,19 @@ def summarize_models(usage: list[tuple[str, int, int]]) -> tuple[str, int, int, 
     return per_model[0][0], sum(t[1] for t in per_model), sum(t[2] for t in per_model), per_model
 
 
+def cap_per_model(per_model: list[tuple[str, int, int]], cap: int) -> list[tuple[str, int, int]]:
+    """summarize_models() output with each model given at most what is left
+    of `cap` (input and output apart), main model first, so the totals stay
+    within the cap and still equal the sum of the models: a split never
+    moves more tokens than the request has."""
+    left_in, left_out, capped = cap, cap, []
+    for model, tokens_in, tokens_out in per_model:
+        tokens_in, tokens_out = min(tokens_in, left_in), min(tokens_out, left_out)
+        left_in, left_out = left_in - tokens_in, left_out - tokens_out
+        capped.append((model, tokens_in, tokens_out))
+    return capped
+
+
 def split_rows(
     event_id: str, time: datetime, service_name: str, route: str, per_model: list[tuple[str, int, int]]
 ) -> list[tuple]:
