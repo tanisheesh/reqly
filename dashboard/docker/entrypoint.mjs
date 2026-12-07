@@ -4,7 +4,8 @@
 // collector:
 //   docker run -e REQLY_COLLECTOR_URL=https://reqly.example.com -e REQLY_READ_KEY=... ghcr.io/tanisheesh/reqly-dashboard
 import { spawn } from "node:child_process";
-import { cpSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { serveConfig } from "./serve-config.mjs";
@@ -15,10 +16,10 @@ if (process.env.REQLY_READ_KEY) config.readKey = process.env.REQLY_READ_KEY;
 // JSON.stringify escapes quotes; "<" is escaped too so a value can't close a script tag.
 const json = JSON.stringify(config).replace(/</g, "\\u003c");
 
-// /tmp is an emptyDir under the Helm chart's readOnlyRootFilesystem.
-const runtimeDir = "/tmp/reqly-dashboard";
+// A new private (0700) directory under /tmp, an emptyDir under the Helm
+// chart's readOnlyRootFilesystem.
+const runtimeDir = mkdtempSync(join(tmpdir(), "reqly-dashboard-"));
 const site = join(runtimeDir, "site");
-rmSync(runtimeDir, { recursive: true, force: true });
 cpSync("/app/dist", site, { recursive: true });
 writeFileSync(join(site, "config.js"), `window.__REQLY_CONFIG__ = ${json};\n`);
 
