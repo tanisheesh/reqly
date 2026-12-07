@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { stubCollector } from "./collector-stub";
+import { OPT_IN_DATA, stubCollector } from "./collector-stub";
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -14,7 +14,9 @@ function watchErrors(page: Page): string[] {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  // Against the layout viewport: on a mobile device, an overflowing page is zoomed out to fit,
+  // and window.innerWidth grows with it, so comparing with that never sees the overflow.
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow, "horizontal scroll").toBe(false);
   const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const severe = a11y.violations
@@ -40,6 +42,23 @@ test("a service's metrics render without errors, overflow or serious a11y violat
   await expect(page.getByText("Requests / min")).toBeVisible();
   await expect(page.getByText("124")).toBeVisible();
   await expect(page.getByRole("cell", { name: "/orders" }).first()).toBeVisible();
+  await expectAccessible(page);
+  expect(errors).toEqual([]);
+});
+
+test("the opt-in panels and wide tables fit the screen and scroll from the keyboard", async ({ page }) => {
+  // With consumers and LLM cost shown, the consumers table widened its grid column past a
+  // phone's width, and the tables' scroll containers couldn't be reached from the keyboard.
+  const errors = watchErrors(page);
+  await stubCollector(page, "up", OPT_IN_DATA);
+  await page.goto("/");
+  await page.getByLabel("Service", { exact: true }).selectOption("checkout-api");
+  await expect(page.getByRole("cell", { name: "ce7f0ca9f8165b05" })).toBeVisible();
+  await expect(page.getByText("claude-opus-4-7").first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "v2" })).toBeVisible();
+  for (const name of ["Top routes table", "Releases table", "Top consumers table"]) {
+    await expect(page.getByRole("region", { name })).toHaveAttribute("tabindex", "0");
+  }
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });

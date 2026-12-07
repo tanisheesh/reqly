@@ -201,7 +201,7 @@ export function Dashboard({
             <ReleasesTable serviceName={serviceName} />
 
             {/* Consumers and LLM cost (each hidden until the SDK sends that data) */}
-            <div className="grid gap-4 empty:hidden xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 empty:hidden xl:grid-cols-2">
               <ConsumersPanel key={`c-${serviceName}`} serviceName={serviceName} />
               <LlmCostPanel key={`l-${serviceName}`} serviceName={serviceName} />
             </div>

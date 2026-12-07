@@ -3,6 +3,7 @@ import { Card } from "../ui/card";
 import { formatMs, formatPercent, isHighErrorRate } from "../../format";
 import { isNotFound } from "../../error-text";
 import { ErrorLine, PanelSkeleton } from "../ui/panel-states";
+import { ScrollX } from "../ui/scroll-x";
 
 
 export function ReleasesTable({ serviceName }: { serviceName: string }) {
@@ -31,7 +32,7 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
       )}
 
       {releases.length > 0 && (
-        <div className="overflow-x-auto">
+        <ScrollX label="Releases table">
           <table className="w-full min-w-[560px] text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-left text-slate-400">
@@ -65,7 +66,7 @@ export function ReleasesTable({ serviceName }: { serviceName: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       )}
     </Card>
   );

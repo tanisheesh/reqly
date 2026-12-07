@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TopRoute } from "../../api/client";
 import { Card } from "../ui/card";
+import { ScrollX } from "../ui/scroll-x";
 import { formatMs, formatPercent, isHighErrorRate } from "../../format";
 
 
@@ -37,7 +38,7 @@ export function TopRoutesTable({ data }: { data: TopRoute[] }) {
 
   return (
     <Card title="Top routes">
-      <div className="overflow-x-auto">
+      <ScrollX label="Top routes table">
         <table className="w-full min-w-[500px] text-xs">
           <thead>
             <tr className="border-b border-slate-800">
@@ -81,7 +82,7 @@ export function TopRoutesTable({ data }: { data: TopRoute[] }) {
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
     </Card>
   );
 }

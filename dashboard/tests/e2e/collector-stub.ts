@@ -26,10 +26,39 @@ const SUMMARY = {
 
 type Body = unknown;
 export type CollectorState = "up" | "down";
+export type Answer = [RegExp, number, Body];
+
+/** Data for the opt-in panels (consumers, LLM cost) and a release, in the collector's real
+ * shapes: these panels only render with data, and their tables are the widest on a phone. */
+export const OPT_IN_DATA: Answer[] = [
+  [/\/consumers/, 200, {
+    service_name: "checkout-api", window: "7d", requests: 37, requests_with_consumer: 20, consumers: 2,
+    top: ["ce7f0ca9f8165b05", "ff46583821c811e3"].map((consumer_id) => ({
+      consumer_id, requests: 10, share_of_requests: 0.27027, errors: 0, error_rate: 0, routes: 1, p95_ms: 0.74, last_seen: iso(5),
+    })),
+  }],
+  [/\/llm-usage/, 200, {
+    service_name: "checkout-api", window: "7d",
+    totals: { requests: 37, llm_requests: 7, input_tokens: 2900, output_tokens: 780, cost_usd: 0.029135 },
+    routes: [
+      { route: "/claude", requests: 2, llm_requests: 2, input_tokens: 2400, output_tokens: 680, cost_usd: 0.029,
+        models: [{ model: "claude-opus-4-7", priced_as: "claude-opus-4-7", llm_requests: 2, input_tokens: 2400, output_tokens: 680, cost_usd: 0.029 }],
+        cost_per_1k_requests: 14.5, tokens_per_llm_request: 1540 },
+      { route: "/chat", requests: 5, llm_requests: 5, input_tokens: 500, output_tokens: 100, cost_usd: 0.000135,
+        models: [{ model: "gpt-4o-mini", priced_as: "gpt-4o-mini", llm_requests: 5, input_tokens: 500, output_tokens: 100, cost_usd: 0.000135 }],
+        cost_per_1k_requests: 0.027, tokens_per_llm_request: 120 },
+    ],
+    daily: [{ day: iso(60), cost_usd: 0.029135 }], unpriced_models: [], prices_as_of: "2026-12",
+  }],
+  [/\/releases$/, 200, { releases: [{
+    release: "v2", first_seen_at: iso(20), last_seen_at: iso(1), environments: ["production"], request_count: 712, error_rate: 0.017, p95_ms: 210,
+  }] }],
+];
 
 /** Answers the dashboard's requests to the collector, so tests never touch a network. */
-export async function stubCollector(page: Page, state: CollectorState = "up"): Promise<void> {
-  const answers: [RegExp, number, Body][] = [
+export async function stubCollector(page: Page, state: CollectorState = "up", overrides: Answer[] = []): Promise<void> {
+  const answers: Answer[] = [
+    ...overrides, // first match wins
     [/\/v1\/auth\/config$/, 200, { public_dashboard: true, login: false, sso: null }],
     [/\/v1\/ready$/, state === "up" ? 200 : 503, { status: state === "up" ? "ready" : "unavailable" }],
     [/\/v1\/services$/, 200, { services: ["checkout-api"] }],

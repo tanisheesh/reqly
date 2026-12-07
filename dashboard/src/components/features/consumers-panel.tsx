@@ -6,6 +6,7 @@ import { Card } from "../ui/card";
 import { WindowTabs } from "./window-tabs";
 import { isNotFound } from "../../error-text";
 import { PanelError } from "../ui/panel-states";
+import { ScrollX } from "../ui/scroll-x";
 
 const ROWS = 8;
 
@@ -32,7 +33,7 @@ export function ConsumersPanel({ serviceName }: { serviceName: string }) {
       )}
       {data && data.top.length === 0 && <p className="py-4 text-center text-xs text-slate-400">No identified traffic in this window.</p>}
       {data && data.top.length > 0 && (
-        <div className="overflow-x-auto">
+        <ScrollX label="Top consumers table">
           <table className="w-full min-w-[460px] text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-left text-slate-400">
@@ -63,7 +64,7 @@ export function ConsumersPanel({ serviceName }: { serviceName: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       )}
     </Card>
   );

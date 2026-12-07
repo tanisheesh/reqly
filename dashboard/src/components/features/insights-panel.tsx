@@ -5,6 +5,7 @@ import { formatMs, formatPercent } from "../../format";
 import { ReleaseContext } from "../../api/client";
 import { describeError, isNotFound } from "../../error-text";
 import { ErrorLine } from "../ui/panel-states";
+import { ScrollX } from "../ui/scroll-x";
 
 const INSIGHT_HINTS = { 429: "Rate limited: report generation is capped at 5 per minute. Try again shortly." };
 
@@ -106,7 +107,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
               </button>
 
               {showData && (
-                <div className="mt-3 overflow-x-auto">
+                <ScrollX label="Anomaly data table" className="mt-3">
                   <table className="w-full min-w-[980px] text-xs">
                     <thead>
                       <tr className="border-b border-slate-800 text-left text-slate-400">
@@ -157,7 +158,7 @@ export function InsightsPanel({ serviceName }: { serviceName: string }) {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollX>
               )}
             </div>
           )}
