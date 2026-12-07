@@ -25,7 +25,7 @@ jobs:
           cache-dependency-path: collector/requirements.txt
       - name: Install tools and the packages' dependencies (for mypy)
         run: |
-          pip install ruff==0.17.6 mypy==2.4.1
+          pip install ruff==0.17.6 mypy==2.4.1 pytest==9.2.0
           pip install --require-hashes -r collector/requirements.txt
           pip install -e ./sdk
       - name: ruff
@@ -36,6 +36,8 @@ jobs:
       - name: mypy (Python SDK)
         working-directory: sdk
         run: mypy
+      - name: Load generator seeding (no collector needed)
+        run: pytest load_generator/tests -v
 
   sdk:
     name: SDK tests (Python ${{ matrix.python-version }})
