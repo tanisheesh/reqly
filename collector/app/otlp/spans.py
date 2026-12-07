@@ -33,6 +33,19 @@ def _object(value, what: str) -> dict:
     return value
 
 
+def _scalar(value, what: str):
+    """A field OTLP/JSON sends as a string or a number (an enum, an id)."""
+    if value is None or (isinstance(value, (str, int)) and not isinstance(value, bool)):
+        return value
+    raise MalformedExport(f"{what} must be a string or a number")
+
+
+def _text(value, what: str) -> str | None:
+    if value is None or isinstance(value, str):
+        return value
+    raise MalformedExport(f"{what} must be a string")
+
+
 def _any_value(value):
     """Unwraps an OTLP AnyValue ({"stringValue": "x"} etc.)."""
     value = _object(value, "an attribute value")
@@ -50,7 +63,10 @@ def _any_value(value):
 
 
 def _attributes(items) -> dict:
-    return {item.get("key"): _any_value(item.get("value")) for item in _objects(items, "attributes")}
+    return {
+        _text(item.get("key"), "an attribute key"): _any_value(item.get("value"))
+        for item in _objects(items, "attributes")
+    }
 
 
 @dataclass(slots=True)
@@ -84,14 +100,15 @@ def from_json(payload: dict) -> list[Resource]:
     for resource_spans in _objects(payload.get("resourceSpans"), "resourceSpans"):
         spans = [
             Span(
-                is_server=span.get("kind") in _SPAN_KIND_SERVER,
-                trace_id=hex_id(span.get("traceId")),
-                span_id=hex_id(span.get("spanId")),
-                parent_id=hex_id(span.get("parentSpanId")),
+                is_server=_scalar(span.get("kind"), "kind") in _SPAN_KIND_SERVER,
+                trace_id=hex_id(_text(span.get("traceId"), "traceId")),
+                span_id=hex_id(_text(span.get("spanId"), "spanId")),
+                parent_id=hex_id(_text(span.get("parentSpanId"), "parentSpanId")),
                 attrs=_attributes(span.get("attributes")),
                 start_ns=span.get("startTimeUnixNano"),
                 end_ns=span.get("endTimeUnixNano"),
-                status_error=_object(span.get("status"), "status").get("code") in _STATUS_CODE_ERROR,
+                status_error=_scalar(_object(span.get("status"), "status").get("code"), "status.code")
+                in _STATUS_CODE_ERROR,
                 exception_type=_json_exception_type(span),
             )
             for scope_spans in _objects(resource_spans.get("scopeSpans"), "scopeSpans")

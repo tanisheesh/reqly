@@ -108,6 +108,25 @@ def test_json_of_the_wrong_shape_is_400_not_500(client):
         assert res.status_code == 400 and res.json()["detail"].startswith("invalid OTLP JSON: ")
 
 
+def _span(**fields) -> dict:
+    return {"resourceSpans": [{"scopeSpans": [{"spans": [{"name": "GET /x", **fields}]}]}]}
+
+
+@pytest.mark.parametrize(("body", "field"), [
+    (_span(attributes=[{"key": [], "value": {"stringValue": "x"}}]), "an attribute key"),
+    (_span(traceId=7), "traceId"),
+    (_span(spanId={"a": 1}), "spanId"),
+    (_span(parentSpanId=[1]), "parentSpanId"),
+    (_span(kind={"a": 1}), "kind"),
+    (_span(status={"code": [2]}), "status.code"),
+    (_span(kind=True), "kind"),
+])
+def test_a_field_of_the_wrong_type_is_400_naming_it(client, body, field):
+    # each was a TypeError, so a 500, found by fuzzing a real export
+    res = _post(client, json.dumps(body).encode(), "application/json")
+    assert res.status_code == 400 and field in res.json()["detail"], res.text
+
+
 def test_gzip_bomb_is_refused(client):
     bomb = gzip.compress(b"{" + b" " * (40 * 1024 * 1024) + b"}")
     r = _post(client, bomb, "application/json", {"Content-Encoding": "gzip"})
