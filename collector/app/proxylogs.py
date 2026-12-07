@@ -17,13 +17,13 @@ segments (numbers, UUIDs, long hex or token-like strings) into {id}.
 
 from __future__ import annotations
 
-import json
 import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from . import json_input
 from .event_limits import MAX_DURATION_MS
 from .openapi.drift import Operation, match_operation, normalize_path
 
@@ -168,9 +168,9 @@ def parse_body(body: bytes) -> list[Any]:
         return []
     if text.startswith("["):
         try:
-            data = json.loads(text)
-        except json.JSONDecodeError as exc:
-            raise LineError(f"invalid JSON array: {exc.msg}")
+            data = json_input.loads(text)
+        except json_input.JSONInputError as exc:
+            raise LineError(f"invalid JSON array: {exc}")
         return data if isinstance(data, list) else [data]
     entries: list[Any] = []
     for line in text.splitlines():
@@ -178,8 +178,8 @@ def parse_body(body: bytes) -> list[Any]:
         if not line:
             continue
         try:
-            entries.append(json.loads(line))
-        except json.JSONDecodeError:
+            entries.append(json_input.loads(line))
+        except json_input.JSONInputError:
             entries.append(None)  # counted as rejected
     return entries
 

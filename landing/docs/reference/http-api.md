@@ -108,3 +108,5 @@ In [all-in-one mode](../self-hosting/deploy.md#all-in-one-two-containers) every 
 - Ingest: 600 requests/min per project key (`RATE_LIMIT_PER_MINUTE`), 6,000 for the shared `REQLY_INGEST_KEY`, under a 6,000/min cap per client IP. Ask Reqly, insights and sign-in are limited per IP. [Settings](../self-hosting/configuration.md#keys-and-access)
 - Request bodies over 16 MB are refused with 413, chunked bodies included.
 - Errors are JSON: `{"detail": "..."}`. 401 means an unknown or missing key; 403 means a valid key without the right scope or project.
+- A request that fails validation gets 422 with `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}`: where and why, never the value that was sent.
+- JSON nested more than 128 levels deep is refused with 400 (422 where the body is a validated model).

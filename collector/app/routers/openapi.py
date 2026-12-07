@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import json
-
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from .. import json_input
 from ..auth import verify_admin, verify_read_key, verify_spec_upload
 from ..db.pool import get_pool
 from ..openapi import store
@@ -22,12 +21,16 @@ def parse_spec(body: bytes, content_type: str) -> dict:
         import yaml
 
         try:
-            return validate_spec(yaml.safe_load(text))
+            spec = yaml.safe_load(text)
+            json_input.check_depth(spec)
         except yaml.YAMLError as exc:
             raise SpecError(f"invalid YAML: {exc}") from exc
+        except (RecursionError, json_input.JSONInputError) as exc:
+            raise SpecError(f"invalid YAML: nested more than {json_input.MAX_JSON_DEPTH} levels deep") from exc
+        return validate_spec(spec)
     try:
-        return validate_spec(json.loads(text))
-    except json.JSONDecodeError as exc:
+        return validate_spec(json_input.loads(text))
+    except json_input.JSONInputError as exc:
         raise SpecError(f"invalid JSON: {exc}") from exc
 
 

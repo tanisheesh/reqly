@@ -5,6 +5,7 @@ import logging
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.routing import Route
 
@@ -19,6 +20,7 @@ from .logs import configure_logging
 from .observability import MetricsMiddleware
 from .observability import router as observability_router
 from .rate_limit import RateLimitExceeded, limiter, rate_limit_exceeded_handler
+from .request_errors import validation_error
 from .routers import (
     alerts,
     ask,
@@ -113,6 +115,7 @@ app.state.limiter = limiter
 # Outermost: no request body above 16 MB is buffered, whatever the route.
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(RequestValidationError, validation_error)
 app.add_exception_handler(Exception, server_error)
 
 app.add_middleware(

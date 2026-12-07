@@ -19,6 +19,7 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
     ExportTraceServiceResponse,
 )
 
+from .. import json_input
 from ..auth import Principal, verify_ingest_key
 from ..config import settings
 from ..gzip_body import decompress
@@ -73,9 +74,11 @@ async def export_traces(request: Request, principal: Principal = Depends(verify_
         result = map_export_request(message, settings.consumer_salt)
     else:
         try:
-            payload = json.loads(body or b"{}")
-        except (UnicodeDecodeError, json.JSONDecodeError):
+            payload = json_input.loads(body or b"{}")
+        except UnicodeDecodeError:
             raise HTTPException(status_code=400, detail="invalid JSON body")
+        except json_input.JSONInputError as exc:
+            raise HTTPException(status_code=400, detail=f"invalid JSON body: {exc}")
         if not isinstance(payload, dict):
             raise HTTPException(status_code=400, detail="JSON body must be an object")
         try:

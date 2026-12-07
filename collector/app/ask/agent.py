@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import asyncpg
 
+from .. import json_input
 from ..config import settings
 from ..db import queries
 from ..llm.client import llm_client
@@ -159,8 +160,8 @@ def _plain(text: str) -> str:
 
 def _parse_arguments(raw: str | None) -> dict | str:
     try:
-        args = json.loads(raw or "{}")
-    except json.JSONDecodeError:
+        args = json_input.loads(raw or "{}")
+    except json_input.JSONInputError:
         return "arguments were not valid JSON"
     return args if isinstance(args, dict) else "arguments must be a JSON object"
 
