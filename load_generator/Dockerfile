@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15-slim
 WORKDIR /app
 # Debian's security fixes reach the archive before the next python image;
 # the generator is standard library only, so pip isn't needed either.

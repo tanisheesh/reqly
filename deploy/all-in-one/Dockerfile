@@ -14,7 +14,7 @@ COPY dashboard/ ./
 ENV VITE_COLLECTOR_URL="" VITE_READ_KEY=""
 RUN pnpm run build
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 WORKDIR /srv
 
 # Debian's security fixes reach the archive before the next python image.
