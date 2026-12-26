@@ -69,12 +69,9 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 ## Live stats
 
 <p align="center">
-  <a href="https://github.com/tanisheesh/reqly/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Freqly%2Frepo-traffic%2Fbadges%2Fviews.json&style=flat-square" alt="Views"></a>
-  <a href="https://github.com/tanisheesh/reqly/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Freqly%2Frepo-traffic%2Fbadges%2Fvisitors.json&style=flat-square" alt="Unique visitors (14 days)"></a>
+  <img src="https://komarev.com/ghpvc/?username=tanisheesh-reqly&style=flat-square&color=06b6d4&label=views&base=78" alt="Views">
   <a href="https://github.com/tanisheesh/reqly/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/tanisheesh/reqly?style=flat-square&label=commits&color=2563EB" alt="Commits per month"></a>
 </p>
-
-<p align="center"><sub>Views counted from GitHub Traffic since tracking started, refreshed daily. Visitors = unique visitors in the last 14 days.</sub></p>
 
 
 ## Stack
