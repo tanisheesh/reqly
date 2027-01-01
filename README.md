@@ -1,9 +1,5 @@
 <p align="center">
-  <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"
-       fill="none" stroke="#06b6d4" stroke-width="1.5"
-       stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 12h3l3-8 4 16 3-10 2 2h5"/>
-  </svg>
+  <img src="docs/assets/logo.svg" width="64" height="64" alt="Reqly logo">
 </p>
 
 <h1 align="center">Reqly</h1>
@@ -25,12 +21,6 @@
 <p align="center">
   <a href="https://github.com/tanisheesh/reqly/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/reqly/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI"></a>
   <a href="https://github.com/tanisheesh/reqly/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/reqly/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL" alt="CodeQL"></a>
-  <a href="https://pypi.org/project/reqly/"><img src="https://img.shields.io/pypi/v/reqly?color=06b6d4&label=PyPI&style=flat-square&logo=pypi&logoColor=white" alt="PyPI"></a>
-  <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/v/reqly-node?color=06b6d4&label=npm&style=flat-square&logo=npm&logoColor=white" alt="npm"></a>
-  <a href="#license"><img src="https://img.shields.io/badge/License-AGPL--3.0_%C2%B7_SDKs_MIT-06b6d4?style=flat-square" alt="License: AGPL-3.0, SDKs MIT"></a>
-  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
-  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
-  <br>
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
@@ -40,6 +30,12 @@
   <img src="https://img.shields.io/badge/LLM-any_OpenAI--compatible-412991?style=flat-square" alt="Any OpenAI-compatible LLM">
   <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Helm-0F1689?style=flat-square&logo=helm&logoColor=white" alt="Helm">
+  <a href="https://pypi.org/project/reqly/"><img src="https://img.shields.io/pypi/v/reqly?color=06b6d4&label=PyPI&style=flat-square&logo=pypi&logoColor=white" alt="PyPI"></a>
+  <a href="https://www.npmjs.com/package/reqly-node"><img src="https://img.shields.io/npm/v/reqly-node?color=06b6d4&label=npm&style=flat-square&logo=npm&logoColor=white" alt="npm"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/License-AGPL--3.0_%C2%B7_SDKs_MIT-06b6d4?style=flat-square" alt="License: AGPL-3.0, SDKs MIT"></a>
+  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+  <img src="https://komarev.com/ghpvc/?username=tanisheesh-reqly&style=flat-square&color=06b6d4&label=views&base=78" alt="Views">
 </p>
 
 ## What is Reqly?
@@ -56,23 +52,23 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 > **Live demo →** [reqly-eventflow-dashboard.onrender.com](https://reqly-eventflow-dashboard.onrender.com) — metrics from the
 > [EventFlow](https://eventflow-g2h5.onrender.com) demo app (log in there as `admin@eventhub.com` / `Admin@123` to make some traffic).
 
-
 ## What you get
 
 - **Metrics that are right** — p50/p95/p99 per route and per service from mergeable percentile sketches, error rates, status codes, deploy markers and per-release health
 - **It explains what broke** — hourly alerts against a weekday × hour baseline, for errors, latency and sudden 401/403/422/429 waves, with the release that was running, root-cause leads (*"92% of errors came from pod-7"*), the clients that were hit and traces to open; to Slack, Discord, Teams, PagerDuty, Opsgenie, email or webhooks, acknowledged or muted from the dashboard; a weekly AI report narrates the findings
 - **Ask Reqly** — *"why did /orders start failing?"* answered from the collector's own data through read-only query tools, with every query shown and any number not found in the results flagged; the same tools reach Claude Code, Cursor and other agents through the collector's MCP server
 - **API-level depth** — SLOs with burn-rate alerts, OpenAPI drift (undocumented, unused and deprecated-but-used endpoints), API consumers, and LLM token cost per route and model (counted straight from your OpenAI or Anthropic client) with alerts when it spikes
-- **Any stack, small footprint** — Python SDK, Node.js SDK (Express, Fastify, Hono, Koa, NestJS; Cloudflare Workers, Vercel and Next.js with `reqly-node/edge`), OTLP from any language, or your reverse proxy's access logs (Caddy, Traefik, Nginx, Envoy); deploy markers from CI with the `reqly` CLI or the GitHub Action; the SDKs add ~6–33 µs per request ([benchmark](bench/README.md)) and never crash your app; projects, per-team API keys and sign-in (password or OIDC single sign-on) for shared collectors; safe by default, with Prometheus metrics for the collector itself
+- **Any stack, small footprint** — Python SDK, Node.js SDK (Express, Fastify, Hono, Koa, NestJS; Cloudflare Workers, Vercel and Next.js with `reqly-node/edge`), OTLP from any language, or your reverse proxy's access logs (Caddy, Traefik, Nginx, Envoy); deploy markers from CI with the `reqly` CLI or the GitHub Action; the SDKs add ~6–51 µs per request ([benchmark](bench/README.md)) and never crash your app; projects, per-team API keys and sign-in (password or OIDC single sign-on) for shared collectors; safe by default, with Prometheus metrics for the collector itself
 
+## By the numbers
 
-## Live stats
-
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=tanisheesh-reqly&style=flat-square&color=06b6d4&label=views&base=78" alt="Views">
-  <a href="https://github.com/tanisheesh/reqly/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/tanisheesh/reqly?style=flat-square&label=commits&color=2563EB" alt="Commits per month"></a>
-</p>
-
+| Metric | Value | Source |
+|---|---|---|
+| SDK overhead per request (p50) | ~6–51 µs | [bench/](bench/README.md), rerun on every SDK change |
+| Ingest, one collector process | 24,000–29,000 events/s with 4–16 senders, on a 6-core laptop | [Architecture § 10](docs/ARCHITECTURE.md#measured) |
+| 7-day dashboard summary over 10 million events | 1.0 s p50, 1.5 s p95 | [Architecture § 10](docs/ARCHITECTURE.md#measured) |
+| Automated tests | 670+ | `collector/tests`, `sdk/tests`, `sdk-node/test`, `dashboard`, `landing/tests`, `e2e` |
+| Limits per collector | 16 MB per request body, 1,000 events per batch, 600 batches / min per project key | `body_limit.py`, `rate_limit.py` |
 
 ## Stack
 
@@ -84,7 +80,6 @@ reqly.instrument(app, service_name="checkout-api")   # FastAPI, Flask, Django, S
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |
 | AI | Any OpenAI-compatible API (Groq by default; OpenAI, OpenRouter, Ollama) · gpt-oss-120b (tool calling) · statistics-first anomaly detection |
 | Infra | Docker Compose · Helm chart · all-in-one image · Render / Coolify / Railway templates · EC2 (TimescaleDB) · Render · GHCR images · PyPI / npm trusted publishing · CI with ruff, mypy, vitest and an end-to-end test |
-
 
 ## Engineering Decisions
 
@@ -106,7 +101,6 @@ Every collector runs the scheduler. Each run first inserts its (job, slot) row, 
 **What would you do differently in v2?**
 Design rate limits and the Ask Reqly budget as shared state from the start: they're per process today, which is fine for self-hosting but caps horizontal scaling.
 
-
 ## Docs
 
 Using Reqly? Start with the **[documentation site](https://reqly.tanisheesh.in/docs/)**: quickstart, SDK guides, features, self-hosting and the HTTP API. The documents below are about how Reqly is built.
@@ -115,17 +109,16 @@ Using Reqly? Start with the **[documentation site](https://reqly.tanisheesh.in/d
 |---|---|
 | [PRD](docs/PRD.md) | Product requirements — goals, user stories, non-goals |
 | [Architecture](docs/ARCHITECTURE.md) | System design, data flow, component breakdown |
-| [Decisions](docs/DECISIONS.md) | Every major technical decision and why |
+| [Decisions](docs/DECISIONS.md) | Every major technical decision, the options and what would change it |
 | [Setup](docs/SETUP.md) | Run the repository locally, env vars |
-| [Deploy](docs/DEPLOY.md) | Production deployment, releases, rollback |
+| [Deploy](docs/DEPLOY.md) | Production deployment, releases, rollback, smoke checks and incident runbooks |
 | [Usage](docs/USAGE.md) | SDKs, CLI, GitHub Action and HTTP API on one page |
 | [Benchmarks](bench/README.md) | SDK overhead per framework and how it's measured |
 | [Contributing](CONTRIBUTING.md) | How to propose changes |
 | [Changelog](CHANGELOG.md) | What changed in each release |
-| [Security](SECURITY.md) | How to report a vulnerability |
+| [Security](SECURITY.md) | How to report a vulnerability, response times and safe harbor |
 | [Accessibility](ACCESSIBILITY.md) | Accessibility target, known gaps and how to report a barrier |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents working in this repository |
-
 
 ## License
 

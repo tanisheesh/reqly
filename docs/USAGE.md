@@ -21,12 +21,12 @@ npm install reqly-node     # Node.js SDK (Express, Fastify, Hono, Koa, NestJS; r
 
 | Caller | How |
 |---|---|
-| Sending data: SDKs, OTLP/HTTP, proxy logs, deploy markers (CLI, GitHub Action) | `X-Reqly-Key: <key>` header with the ingest key (`REQLY_INGEST_KEY`) or a project key (`rqk_…`) with the `ingest` scope. The read key and read-only keys are refused with `401` |
+| Sending data: SDKs, OTLP/HTTP, proxy logs, deploy markers (CLI, GitHub Action) | `X-Reqly-Key: <key>` header with the ingest key (`REQLY_INGEST_KEY`) or a project key (`rqk_…`) with the `ingest` scope. The read key and read-only keys are refused with `403` |
 | Reading: scripts, dashboards, `/mcp` | `X-Reqly-Key` with the read key (while `PUBLIC_DASHBOARD=true`) or a key with the `read` scope, or a session |
 | OTLP/gRPC | `x-reqly-key` metadata (`OTEL_EXPORTER_OTLP_HEADERS=x-reqly-key=<key>`) |
 | Dashboard users | `Authorization: Bearer <token>` from `POST /v1/auth/login` (username + password) or OIDC single sign-on |
 
-`401` means an unknown or missing key, and on ingest also a key without the `ingest` scope; `403` means a valid key without the right scope or project for a read or admin endpoint. See [Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/).
+`401` means an unknown or missing key; `403` means a valid key without the right scope or project. See [Projects, keys & sign-in](https://reqly.tanisheesh.in/docs/self-hosting/access/).
 
 ---
 
@@ -109,7 +109,7 @@ Errors are JSON: `{"detail": "..."}`, except `429`, which is `{"error": "Rate li
 | Code | Meaning | How to Fix |
 |---|---|---|
 | `400` / `415` | A gzip body that doesn't decompress, or an unsupported `Content-Encoding` | Resend as plain JSON |
-| `401` | Missing or unknown key / session; on ingest, also a key without the `ingest` scope | Check `X-Reqly-Key` (and its scope) or sign in again |
+| `401` | Missing or unknown key / session | Check `X-Reqly-Key` or sign in again |
 | `403` | Valid key without the right scope, or a service in another project | Use a key with the right scope for that project |
 | `413` | Body over 16 MB (32 MB decompressed; 8 MiB for OTLP traces) | Send smaller batches |
 | `422` | Invalid batch envelope (e.g. missing `service_name`, > 1,000 events) | Fix the payload; don't retry as is |

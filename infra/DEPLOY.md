@@ -100,7 +100,7 @@ docker run -d \
 ```
 
 Prebuilt images (linux/amd64 and arm64) are published to GitHub Packages; pin a version
-(`:0.15.0`) instead of `latest` in production. `ghcr.io/tanisheesh/reqly` is the all-in-one image: the collector serving the dashboard on the same port, so you can skip the dashboard step below.
+(`:1.0`) instead of `latest` in production. `ghcr.io/tanisheesh/reqly` is the all-in-one image: the collector serving the dashboard on the same port, so you can skip the dashboard step below.
 
 **Option B — Separate server / Render / Fly.io**
 
@@ -125,10 +125,10 @@ different from `REQLY_INGEST_KEY`.
 The dashboard is a static React SPA. Build it:
 
 ```bash
-cd dashboard
+cd dashboard && pnpm install --frozen-lockfile
 VITE_COLLECTOR_URL=https://your-collector-url \
 VITE_READ_KEY=your_read_key \
-npm run build
+pnpm run build
 ```
 
 Deploy `dist/` to any static host — Vercel, Netlify, S3+CloudFront, or serve via nginx.
@@ -136,7 +136,10 @@ Deploy `dist/` to any static host — Vercel, Netlify, S3+CloudFront, or serve v
 Or run the prebuilt image, configured at start-up instead of build time:
 
 ```bash
-docker run -d --name reqly-dashboard -p 5173:5173   -e REQLY_COLLECTOR_URL=https://your-collector-url   -e REQLY_READ_KEY=your_read_key   ghcr.io/tanisheesh/reqly-dashboard:latest
+docker run -d --name reqly-dashboard -p 5173:5173 \
+  -e REQLY_COLLECTOR_URL=https://your-collector-url \
+  -e REQLY_READ_KEY=your_read_key \
+  ghcr.io/tanisheesh/reqly-dashboard:latest
 ```
 
 ---

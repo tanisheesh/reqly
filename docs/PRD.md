@@ -1,6 +1,6 @@
 # Reqly — Product Requirements Document
 
-**Status:** Final (v2 — shipped; collector 0.14, Python SDK 0.7, Node SDK 0.5)
+**Status:** Shipped (1.0: collector, Python SDK, Node SDK)
 **Owner:** Tanish Poddar
 **One-liner:** Self-hosted API monitoring that tells you what broke, when, and which deploy did it — for Python, Node.js and any OpenTelemetry stack.
 
@@ -114,7 +114,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 - **Given** a batch of 10 events where one has no `route`, **when** the SDK posts it to `/v1/ingest`, **then** the response is `200 {"accepted": 9, "rejected": 1, "reasons": [...]}` and the 9 events are stored.
 - **Given** an event older than 13 days in a normal batch, **when** it is posted, **then** it is rejected with "timestamp older than 13 days (send it as a backfill batch)" and the rest of the batch is kept.
 - **Given** the same batch posted twice (an SDK retry after a timeout), **when** both arrive, **then** each event is stored once.
-- **Given** a key that doesn't exist or lacks the `ingest` scope, **when** it posts events, **then** the collector answers `401`; **given** a valid project key, **when** it writes a service another project owns, **then** `403`.
+- **Given** a key that doesn't exist, **when** it posts events, **then** the collector answers `401`; **given** a valid key without the `ingest` scope, or a project key writing a service another project owns, **then** `403`.
 - **Given** a request body over 16 MB (or 32 MB after gzip), **when** it is sent, **then** the collector answers `413` before reading the rest.
 
 **SDKs**
@@ -160,7 +160,7 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 
 ## 9. Non-Functional Requirements
 
-- **SDK overhead:** measured on every SDK change (`bench/`); currently ~5–15 µs per request on ASGI/Fastify/Hono and ~19–33 µs on Flask and Express (p50).
+- **SDK overhead:** measured on every SDK change (`bench/`); currently ~6–25 µs per request on Hono, Fastify, Starlette, FastAPI and Express and ~51 µs on Flask (p50).
 - **Fail-open:** no SDK error may reach the host app's request path.
 - **Correctness:** percentiles from mergeable sketches; a stray old event can't overwrite aggregate history.
 - **Security:** keys and session tokens stored only as hashes; passwords argon2id; secrets only in env vars; request bodies capped at 16 MB.
@@ -175,9 +175,9 @@ Teams running a handful of HTTP APIs have two bad options for knowing whether th
 | Metric | Target |
 |---|---|
 | Live demo | Dashboard shows real EventFlow traffic on first visit, without signing in |
-| SDK overhead | Under 50 µs per request p50 on every supported framework (benchmark in CI) |
+| SDK overhead | About 50 µs or less per request p50 on every supported framework (benchmark in CI) |
 | Ask Reqly accuracy | ≥ 90% of the eval set passes after any prompt/model change |
-| Install | `pip install reqly` (Python 3.11–3.14) and `npm i reqly-node` (Node 22+) work; CI tests every version |
+| Install | `pip install reqly` (Python 3.11–3.15) and `npm i reqly-node` (Node 22+) work; CI tests every version |
 | Alert quality | Demo scenarios (bad deploy, bad pod, Monday incident) are each detected with the right lead |
 
 ---

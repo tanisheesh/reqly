@@ -113,6 +113,7 @@ coderabbit review --agent --uncommitted   # or --base main --gate major
 
 - **Atomic commits:** `<emoji> [#issue] [scope:] <present tense lowercase message>` (see `CONTRIBUTING.md`), authored as Tanish Poddar only: no `Co-authored-by` / `Signed-off-by` trailers and no tool attribution.
 - **PRs:** PR titles follow the commit format because squash merges use the title as the commit on `main`; fill the PR template and ship docs, `.env.example` and tests in the same PR.
+- **Versions:** two numbers, starting at 1.0 (`1.1` for a feature or fix, `2.0` for a breaking change). npm and Helm need three, so there the same version ends in `.0`.
 - **Releases:** bump versions and the `CHANGELOG.md` section before tagging `collector-v*`, `sdk-v*` or `node-v*` (see `docs/DEPLOY.md`).
 - **Licensing:** SDKs (`sdk/`, `sdk-node/`) are MIT, everything else AGPL-3.0; keep new code inside the matching boundary.
 - **Safety:** never force-push or `git reset --hard` on `main`; record any production rollback SHA and reason in a commit or PR.

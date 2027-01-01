@@ -11,7 +11,7 @@ Companion to [PRD.md](PRD.md): the PRD says what Reqly does, this says how.
 | Python SDK | Python 3.11+ · pure ASGI middleware (FastAPI, Starlette, Litestar) · Flask hooks · Django middleware · generic WSGI/ASGI wrappers · httpx · one background flush thread |
 | Node.js SDK | TypeScript, Node 22+, no runtime dependencies · Express / Fastify / Hono / Koa middleware, NestJS helper · `AsyncLocalStorage` · `fetch`; `reqly-node/edge` uses web APIs only (WebCrypto, `CompressionStream`) for Workers / Vercel / Next.js |
 | Collector | FastAPI · Uvicorn · asyncpg · APScheduler 3 · limits · Pydantic v2 · argon2-cffi · opentelemetry-proto · httpx · openai (any OpenAI-compatible API) · prometheus-client; dependencies hash-pinned in `requirements.txt` |
-| Database | TimescaleDB on PostgreSQL 16 (`timescale/timescaledb-ha`, with the Toolkit) · hypertables · continuous aggregates · UddSketch · retention policies |
+| Database | TimescaleDB on PostgreSQL 18 (`timescale/timescaledb-ha`, with the Toolkit; 16 and 17 work too) · hypertables · continuous aggregates · UddSketch · retention policies |
 | Dashboard | React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query |
 | AI | Any OpenAI-compatible API (Groq by default) · `openai/gpt-oss-120b` (reports and tool calling) · statistics-first detection (Poisson tail / z-score) |
 | Infra (local) | Docker Compose: timescaledb, collector, dashboard, load-generator (demo mode) |
@@ -35,7 +35,7 @@ reqly/
     ask/                 Ask Reqly agent, tools, number verification
     slo/ openapi/ consumers/ llm/ projects/ users/   feature modules
     traces.py observability.py logs.py dashboard.py gzip_body.py   trace ids, /metrics, JSON logs, all-in-one, gzip
-  collector/migrations/  001-014 SQL, applied on start-up (tracked in schema_migrations)
+  collector/migrations/  001-016 SQL, applied on start-up (tracked in schema_migrations)
   dashboard/             React SPA (vitest unit tests)
   e2e/                   both SDKs -> a collector process -> TimescaleDB -> the API, in CI
   action.yml .github/action/   the GitHub Action (deploy markers, spec upload), curl only
@@ -191,8 +191,10 @@ sequenceDiagram
   App->>C: POST batch (≤ 1000 events, gzip above 1 KB, X-Reqly-Key)
   C->>C: body cap (16 MB, 32 MB decompressed)
   C->>K: key hash → project and scopes
-  alt unknown key or no ingest scope
+  alt unknown key
     C-->>App: 401 (SDK drops the batch)
+  else no ingest scope
+    C-->>App: 403 (SDK drops the batch)
   else rate limited
     C-->>App: 429 (SDK retries with backoff, up to 3 times)
   else service belongs to another project
@@ -431,11 +433,11 @@ Nothing is cached between the dashboard and the database: every chart reads the 
 
 ## 10. Scale Ceilings
 
-These come from the configured limits and the single-process design, not from a load test. One collector with the defaults:
+The configured limits of one collector with the defaults:
 
 | Limit | Default | Where |
 |---|---|---|
-| Events per SDK request | 1000 (SDK sends 200 per batch) | `routers/ingest.py`, `sdk/reqly/core/config.py` |
+| Events per SDK request | 1000 (also the SDKs' batch size) | `routers/ingest.py`, `sdk/reqly/core/config.py` |
 | Spans per OTLP request | 10,000; 8 MiB body | `otlp/ingest.py` |
 | Ingest requests per project key | 600 / min | `RATE_LIMIT_PER_MINUTE` |
 | Ingest requests on the env key, and per IP | 6000 / min each | `RATE_LIMIT_ENV_KEY_PER_MINUTE`, `RATE_LIMIT_INGEST_PER_IP_PER_MINUTE` |
@@ -446,10 +448,25 @@ These come from the configured limits and the single-process design, not from a 
 | Load | What gives first | What to do |
 |---|---|---|
 | **Today** (the demo: a few services, steady synthetic traffic) | Nothing; a t3.micro database and a free Render instance carry it | — |
-| **10×** | The database: `request_events` writes and the aggregate refreshes share one Postgres; 10 pooled connections queue under bursts | Raise `DB_POOL_MAX_SIZE` and the database instance; Timescale compression on older chunks; SDK `sample_rate` on hot routes |
+| **10×** | The demo's database: `request_events` writes and the aggregate refreshes share one t3.micro Postgres; 10 pooled connections queue under bursts | Raise `DB_POOL_MAX_SIZE` and the database instance; Timescale compression on older chunks; SDK `sample_rate` on hot routes |
 | **100×** | The single collector process: one event loop does ingest, queries and the scheduler, and rate limits and the Ask budget live in its memory | Several collectors behind a load balancer (scheduled jobs are already claimed in Postgres), with a shared limiter (Redis) first; a write-optimized Postgres or a managed Timescale; shorter raw retention |
 
-The aggregates keep reads flat as traffic grows: a 7-day chart reads per-minute or per-hour rows, not raw events.
+### Measured
+
+One run in December 2026 on a laptop (Ryzen 5 5625U, 6 cores; Docker Desktop VM with 12 CPUs and 7.4 GB RAM; NVMe), with the collector, TimescaleDB (Postgres 18) and the load on the same machine. Treat it as an order of magnitude, not a promise:
+
+| What | Result |
+|---|---|
+| Ingest, one collector process, gzipped batches of 1,000 | 13,000–16,500 events/s from one sender, 24,000–29,000 from 4–16 senders, none rejected. The limit is the collector's one core (~90% busy; the database ~40%) |
+| One project key at the default 600 requests / min | 10,000 events/s in full batches of 1,000 |
+| One SDK process shipping (Linux containers) | 5,000 events/s with no drops (Python 3.14, Node 26); 1–1.5% dropped at 10,000/s |
+| Dashboard summary over 10 million events in 7 days (p50 / p95, warm) | 1 h: 23 / 33 ms · 24 h: 0.19 / 0.22 s · 7 days: 1.0 / 1.5 s · one route, 7 days: 0.6 / 0.6 s |
+| Top consumers over the same data (500 consumers) | 24 h: ~0.2 s · 7 days: ~0.9–1.4 s |
+| LLM usage, 7 days | ~10 ms |
+
+Postgres needs more shared memory than Docker's 64 MB default under heavy parallel ingest, so Compose sets `shm_size: 1g` and the Helm chart mounts 512 MiB at `/dev/shm`.
+
+The aggregates keep reads from growing with raw traffic: a 7-day chart reads per-minute or per-hour rows, not raw events.
 
 ---
 

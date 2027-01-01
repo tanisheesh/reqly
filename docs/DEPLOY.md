@@ -57,7 +57,7 @@ Follow [infra/DEPLOY.md § Step 1](../infra/DEPLOY.md#step-1--launch-ec2-timesca
 
 1. [dashboard.render.com](https://dashboard.render.com) → New → **Web Service** → connect `tanisheesh/reqly`, root directory `collector`, runtime Docker (`collector/Dockerfile`), or deploy the image `ghcr.io/tanisheesh/reqly-collector:<version>`
 2. Add the collector env vars from section 2, deploy, and check `GET /v1/health`
-3. New → **Static Site** for `dashboard/`: build command `npm ci && npm run build`, publish directory `dist`, with `VITE_COLLECTOR_URL` and `VITE_READ_KEY` set
+3. New → **Static Site** for `dashboard/`: build command `pnpm install --frozen-lockfile && pnpm run build`, publish directory `dist`, with `VITE_COLLECTOR_URL` and `VITE_READ_KEY` set
 4. Add the dashboard's URL to the collector's `CORS_ORIGINS`
 
 ### Kubernetes (Helm)
@@ -76,7 +76,7 @@ The simplest: the all-in-one image serves the API and the dashboard on one port,
 docker run -d -p 8000:8000 \
   -e DATABASE_URL="postgresql://reqly:...@db-host:5432/reqly?sslmode=require" \
   -e REQLY_INGEST_KEY=... -e REQLY_READ_KEY=... -e REQLY_ADMIN_PASSWORD=... \
-  ghcr.io/tanisheesh/reqly:0.15.0
+  ghcr.io/tanisheesh/reqly:1.0
 ```
 
 Or the two separately:
@@ -85,11 +85,11 @@ Or the two separately:
 docker run -d -p 8000:8000 \
   -e DATABASE_URL="postgresql://reqly:...@db-host:5432/reqly?sslmode=require" \
   -e REQLY_INGEST_KEY=... -e REQLY_READ_KEY=... -e CORS_ORIGINS=https://reqly-dashboard.example.com \
-  ghcr.io/tanisheesh/reqly-collector:0.15.0
+  ghcr.io/tanisheesh/reqly-collector:1.0
 
 docker run -d -p 5173:5173 \
   -e REQLY_COLLECTOR_URL=https://reqly.example.com -e REQLY_READ_KEY=... \
-  ghcr.io/tanisheesh/reqly-dashboard:0.15.0
+  ghcr.io/tanisheesh/reqly-dashboard:1.0
 ```
 
 Images are built for linux/amd64 and arm64. Pin a version instead of `latest`.
@@ -131,25 +131,25 @@ After a deploy that changes pages, submit the sitemap to IndexNow, Bing and Goog
 
 ## 6. Releasing packages and images
 
-Each part has its own tag; pushing the tag runs the workflow.
+Each part has its own tag; pushing the tag runs the workflow. Versions have two numbers and start at 1.0: a feature or a fix is the next minor (`1.1`), a breaking change the next major (`2.0`). npm and Helm only take three numbers, so there the same version ends in `.0`.
 
 | Tag | Publishes | Workflow |
 |---|---|---|
-| `sdk-vX.Y.Z` | `reqly` to PyPI, plus a GitHub release | `release-sdk.yml` |
-| `node-vX.Y.Z` | `reqly-node` to npm with provenance, plus a GitHub release; mirror `@tanisheesh/reqly-node` on GitHub Packages | `release-sdk-node.yml`, `github-packages.yml` |
-| `collector-vX.Y.Z` | `ghcr.io/tanisheesh/reqly-collector`, `reqly-dashboard` and the all-in-one `reqly` (amd64 + arm64; tagged with the version, the commit SHA and `latest`), then the Helm chart `oci://ghcr.io/tanisheesh/charts/reqly` at the same version | `github-packages.yml` |
+| `sdk-vX.Y` | `reqly` to PyPI, plus a GitHub release | `release-sdk.yml` |
+| `node-vX.Y.0` | `reqly-node` to npm with provenance, plus a GitHub release; mirror `@tanisheesh/reqly-node` on GitHub Packages | `release-sdk-node.yml`, `github-packages.yml` |
+| `collector-vX.Y` | A GitHub release with the changelog section as notes; `ghcr.io/tanisheesh/reqly-collector`, `reqly-dashboard` and the all-in-one `reqly` (amd64 + arm64; tagged with the version, the commit SHA and `latest`), then the Helm chart `oci://ghcr.io/tanisheesh/charts/reqly` at `X.Y.0` | `release.yml`, `github-packages.yml` |
 
-**Python SDK:** bump `version` in `sdk/pyproject.toml`, add a `## X.Y.Z — YYYY-MM-DD` section to `sdk/CHANGELOG.md`, merge to `main`, then:
+**Python SDK:** bump `version` in `sdk/pyproject.toml`, add a `## X.Y — YYYY-MM-DD` section to `sdk/CHANGELOG.md`, merge to `main`, then:
 
 ```bash
-git tag sdk-vX.Y.Z && git push origin sdk-vX.Y.Z
+git tag sdk-vX.Y && git push origin sdk-vX.Y
 ```
 
 The workflow refuses to publish if the tag doesn't match `pyproject.toml`, the changelog has no entry for the version, or the version is already on PyPI. It runs the SDK tests, builds and checks the package, publishes it, then creates a GitHub release with the changelog section as notes. Start it by hand from the Actions tab to dry-run everything except publishing.
 
-**Node SDK:** the same with `sdk-node/package.json`, `sdk-node/CHANGELOG.md` and a `node-vX.Y.Z` tag.
+**Node SDK:** the same with `sdk-node/package.json`, `sdk-node/CHANGELOG.md` and a `node-vX.Y.0` tag.
 
-**Images:** bump `collector/pyproject.toml` and `deploy/helm/reqly/Chart.yaml` (`version` and `appVersion`; CI checks they match), merge, tag `collector-vX.Y.Z`. Run `github-packages.yml` by hand (`publish: images`) to publish the current `main`, e.g. to retry a failed run without moving the tag.
+**Images:** bump `collector/pyproject.toml`, `collector/app/__init__.py` and `deploy/helm/reqly/Chart.yaml` (`appVersion` X.Y, `version` X.Y.0; CI checks they match), turn `[Unreleased]` in `CHANGELOG.md` into `[X.Y]`, merge, tag `collector-vX.Y`. Run `github-packages.yml` by hand (`publish: images`) to publish the current `main`, e.g. to retry a failed run without moving the tag.
 
 No tokens are stored for any of this. PyPI and npm use trusted publishing (GitHub proves its identity with a short-lived OIDC token), and GHCR uses the workflow's own token.
 
@@ -237,7 +237,7 @@ Start every incident with the smoke checks above: they tell the process, the dat
 1. Render → collector → Events: did a deploy just finish? If yes, roll back (section 8) and debug from the logs afterwards.
 2. Render → Logs. A start-up `RuntimeError` names the missing setting ("… must be set", "OIDC sign-in: …"): fix the env var and redeploy.
 3. "Could not connect to database after 30 attempts": it's the database, see the next runbook.
-4. The SDKs don't hold failed batches until the collector is back: each batch gets 3 attempts a few seconds apart (Python waits 0.5 s, then 1 s), then it is dropped. Events not sent yet wait in a queue of up to 2000 per process (the oldest are dropped when it is full). So any outage longer than a few seconds loses data, never app requests; `dropped_batches` and `dropped_events` in `client.stats()` (Python) say how much.
+4. The SDKs don't hold failed batches until the collector is back: each batch gets 3 attempts a few seconds apart (Python waits 0.5 s, then 1 s), then it is dropped. Events not sent yet wait in a queue of up to 10,000 per process (the oldest are dropped when it is full). So any outage longer than a few seconds loses data, never app requests; `dropped_batches` and `dropped_events` in `client.stats()` (Python) say how much.
 
 ### Database unreachable (`/v1/ready` 503, `/v1/health` 200)
 
@@ -251,9 +251,9 @@ Start every incident with the smoke checks above: they tell the process, the dat
 
 | Status | Meaning | Action |
 |---|---|---|
-| 401 | Unknown or revoked key, or a key without `ingest` | Give the service a valid ingest key |
-| 403 | The service belongs to another project, or a project key sent a backfill | Use that project's key; backfills need `REQLY_INGEST_KEY` |
-| 413 | Body over 16 MB (32 MB unzipped), or OTLP over 8 MiB | Smaller batches (the SDK's own limit is 200 events) |
+| 401 | Unknown or revoked key | Give the service a valid ingest key |
+| 403 | A key without the `ingest` scope (the read key, a read-only project key), a service that belongs to another project, or a project key that sent a backfill | Use that project's ingest key; backfills need `REQLY_INGEST_KEY` |
+| 413 | Body over 16 MB (32 MB unzipped), or OTLP over 8 MiB | Smaller batches (the SDKs send at most 1,000 events each) |
 | 429 | Over `RATE_LIMIT_PER_MINUTE` per project key, `RATE_LIMIT_ENV_KEY_PER_MINUTE` on the env key, or the per-IP cap | Raise the limit, or give the busiest services their own project keys |
 
 `/metrics` counts accepted and rejected events per source; a jump in rejected with no 4xx means bad events (the response's `reasons` say why).

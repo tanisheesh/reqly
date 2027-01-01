@@ -2,6 +2,10 @@
 
 Thanks for taking the time to contribute! Bug reports, fixes, docs improvements, new framework integrations and feature ideas are all welcome.
 
+> [!IMPORTANT]
+> Before writing code, read [AGENTS.md](AGENTS.md) for the code style, UI, security and testing rules, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for where things live.
+> Security issues are never public issues: report them privately, see [SECURITY.md](SECURITY.md).
+
 ---
 
 ## Before you start
@@ -73,18 +77,18 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
    cd collector && pip install -e ".[dev]" && pytest
 
    # Dashboard: lint, unit tests, type-check and build
-   cd dashboard && pnpm install --frozen-lockfile && pnpm run lint && pnpm test && pnpm run build
+   cd dashboard && pnpm install --frozen-lockfile && pnpm run lint && pnpm test && pnpm run build && pnpm run test:e2e
 
    # Lint and type-check (Python)
    pip install ruff mypy
-   ruff check collector sdk e2e
+   ruff check collector sdk e2e load_generator bench
    (cd collector && mypy) && (cd sdk && mypy)
 
    # End to end: both SDKs -> a collector process -> TimescaleDB -> the API
    # (collector and SDK installed, Node SDK built with pnpm run build)
    pytest e2e
 
-   # Website: build it (needs Python 3.12), then smoke, layout and accessibility checks
+   # Website: build it (needs Python 3.11+), then smoke, layout and accessibility checks
    cd landing && pnpm install --frozen-lockfile && sh build.sh
    pnpm exec playwright install chromium && pnpm run test:e2e
    ```
@@ -93,7 +97,23 @@ Dashboard on http://localhost:5173, collector API docs on http://localhost:8000/
 
    Changing an SDK's request path? Run the benchmark too (`bench/README.md`). It also runs in CI on SDK changes.
 
-4. **Open a pull request** against `main`. The PR template will guide you.
+4. **Open a pull request** against `main`. The PR template will guide you. Write the title in the commit format: the squash merge turns it into the commit on `main`.
+
+### Checks on every pull request
+
+| Check | What it enforces |
+|---|---|
+| **CI** | ruff, mypy, oxlint, the test suites of every part (Python 3.11–3.15, Node 22–26, Postgres 16 and 18), the Helm chart, the images, the website and the end-to-end test |
+| **CodeQL** | Static security analysis of the Python, the TypeScript and the workflows |
+| **Secret Scan** | Gitleaks: no tokens or credentials in the history |
+| **Dependency Review** | No new high or critical CVEs, no incompatible licenses |
+| **CodeRabbit** | `AGENTS.md`, maintainability and edge cases |
+
+Don't get past a failing check by deleting a test, skipping it or loosening a rule. If an unrelated test fails, say so in the pull request.
+
+### AI-assisted contributions
+
+Using an AI coding assistant is fine if you own the result: understand every line of the diff, run the checks yourself, follow [AGENTS.md](AGENTS.md), and say so in the description when the help was significant. No invented APIs, made-up numbers or drive-by rewrites.
 
 ### New framework integrations
 
@@ -129,7 +149,7 @@ Commits follow an emoji-prefixed format:
 | 👆 | Dependency update | `👆 upgrade fastapi to 0.120` |
 | 🔒 | Security | `🔒 cap request bodies at 16 MB` |
 | 📁 | Database schema | `📁 add api_keys table` |
-| 🚀 | Release | `🚀 reqly SDK 0.5.2` |
+| 🚀 | Release | `🚀 reqly SDK 1.1` |
 | 💀 | Code removal | `💀 remove unused legacy route` |
 | 🎨 | Formatting only | `🎨 normalize log format across routers` |
 

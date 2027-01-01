@@ -1,52 +1,66 @@
-# Code of Conduct
+# Contributor Covenant Code of Conduct
 
-## Our pledge
+## Our Pledge
 
-Reqly is an open project and everyone is welcome to take part: through issues, pull requests, discussions or reviews. We want it to be a friendly, respectful and harassment-free place for everyone, regardless of age, background, experience level, gender identity, nationality, appearance, religion, disability or any other personal characteristic.
+We as members, contributors, and maintainers of **Reqly** pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
+
+We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
 ---
 
-## Expected behaviour
+## Our Standards
 
-- Be respectful and patient, especially with newcomers
-- Give and accept constructive feedback gracefully. Critique the code, not the person
-- Assume good intent, and ask before assuming
-- Stay on topic and keep discussions useful for others
-- Own your mistakes and learn from them
+Examples of behavior that contributes to a positive environment for our community include:
 
-## Unacceptable behaviour
+- Demonstrating empathy and kindness toward other people
+- Being respectful of differing opinions, viewpoints, and experiences
+- Giving and gracefully accepting constructive feedback — critiquing code, never the person
+- Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience
+- Focusing on what is best not just for us as individuals, but for the overall community
 
-- Harassment, insults, or personal or political attacks
-- Discriminatory jokes, language or imagery
-- Sexualised language or unwelcome advances
-- Publishing anyone's private information without permission
-- Trolling, spamming, or deliberately derailing discussions
-- Any conduct that would be inappropriate in a professional setting
+Examples of unacceptable behavior include:
+
+- The use of sexualized language or imagery, and sexual attention or advances of any kind
+- Trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information, such as a physical or email address, without their explicit permission
+- Spamming, deliberately derailing technical discussions, or submitting malicious/deceptive pull requests
+- Other conduct which could reasonably be considered inappropriate in a professional setting
+
+---
+
+## Enforcement Responsibilities
+
+Project maintainers are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
+
+Project maintainers have the right and responsibility to remove, edit, or reject comments, commits, code, issues, and other contributions that are not aligned to this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.
 
 ---
 
 ## Scope
 
-This applies to all project spaces (issues, pull requests, discussions, commit messages, code reviews) and to anyone representing the project in public.
+This Code of Conduct applies within all **Reqly** community spaces (issues, pull requests, discussions, code reviews, commit messages, and documentation), and also applies when an individual is officially representing the project in public spaces.
 
 ---
 
-## Reporting
+## Reporting & Enforcement
 
-If you experience or witness unacceptable behaviour, email **[hi@tanisheesh.in](mailto:hi@tanisheesh.in)** with the subject `Conduct: Reqly`. All reports are reviewed promptly and kept confidential.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately to the project maintainer at **[hi@tanisheesh.in](mailto:hi@tanisheesh.in)** with the subject `Conduct: Reqly`. All complaints are reviewed and investigated promptly and fairly, with reporter confidentiality respected.
 
-## Enforcement
+Maintainers follow these Community Impact Guidelines in determining consequences for any action deemed in violation of this Code of Conduct:
 
-Depending on severity, the maintainer may:
+| Level | Community Impact | Consequence |
+|---|---|---|
+| **1. Correction** | Use of inappropriate language or other behavior deemed unprofessional or unwelcome in the community | A private, written warning explaining why the behavior was inappropriate; a public apology may be requested |
+| **2. Warning** | A violation through a single incident or series of actions | A warning with consequences for continued behavior and temporary interaction limits; violating these terms may lead to a ban |
+| **3. Temporary Ban** | A serious violation of community standards, including sustained inappropriate behavior | A temporary ban from any interaction or public communication with the project for a specified period |
+| **4. Permanent Ban** | Demonstrating a pattern of violation of community standards, sustained harassment, or aggression toward individuals or groups | A permanent ban from all public interaction within the project community |
 
-| Level | Action |
-|---|---|
-| 1. Correction | A private note explaining what was inappropriate |
-| 2. Warning | A public or private warning, with limits on further interaction |
-| 3. Temporary ban | Temporary removal from all project spaces |
-| 4. Permanent ban | Permanent removal from all project spaces |
+---
 
-The maintainer's decision is final. Comments, commits, issues or PRs that violate this code may be edited or removed.
+## Attribution
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org).
 
 ---
 

@@ -387,7 +387,7 @@ the tradeoff each answer cost.
 |---|---|
 | Real-time streaming (WebSockets/SSE) | 30–60 s polling is enough for the observability use case; persistent connections add complexity to the collector and ops burden |
 | Trace views (span waterfalls) | OTLP spans are reduced to request events; a trace UI is a different product and storage model |
-| SAML and SCIM | OIDC single sign-on (added in 0.16) covers most identity providers; users are still provisioned by hand or at first sign-in |
+| SAML and SCIM | OIDC single sign-on (added in 1.0) covers most identity providers; users are still provisioned by hand or at first sign-in |
 
 ---
 

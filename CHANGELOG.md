@@ -6,7 +6,27 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
 
 ---
 
-## [Unreleased] — 0.16
+## [Unreleased]
+
+---
+
+## [1.0] — 2027-01-01
+
+Collector 1.0 · Helm chart 1.0.0 · Python SDK 1.0 · Node SDK 1.0.0
+
+The first stable release. From here on versions have two numbers: a feature or a fix is the next minor
+(1.1), a breaking change the next major (2.0). 0.15.0, Python SDK 0.8.0 and Node SDK 0.6.0 were tagged but
+never published, so everything under [0.15.0](#0150--2026-10-23) ships here too.
+
+### ⚠️ Breaking
+- **Python SDK:** Python 3.11 or newer (was 3.9). pip keeps installing 0.7.1 on 3.9 and 3.10
+- **Node SDK:** Node.js 22 or newer (was 20)
+- A valid key without the `ingest` scope (the read key, a read-only project key) gets **403** from
+  `/v1/ingest`, `/v1/ingest/logs`, `/v1/deployments` and OTLP/HTTP, and `PERMISSION_DENIED` over
+  OTLP/gRPC, as the HTTP API documents; it was 401, the answer for an unknown key. The SDKs drop a batch on
+  either
+- A 422 lists each error's `loc`, `msg` and `type`, without FastAPI's `input` and `ctx`: it no longer
+  echoes back what was sent (a key pasted into the wrong field, a whole payload)
 
 ### ✨ Added
 - **MCP server:** `POST /mcp` gives Claude Code, Cursor, VS Code and other MCP clients the Ask Reqly
@@ -31,17 +51,18 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   Open Graph / Twitter tags with a 1200×630 card and `SoftwareApplication` JSON-LD; a footer with the
   demo collector's live status, Sponsor and Buy Me a Coffee
 - **Repository:** a GitHub Release for every `collector-v*` tag, with its changelog section as notes
-  (`release.yml`); PR auto-labels; a daily traffic snapshot behind the README's live stats; IndexNow and
+  (`release.yml`); PR auto-labels; IndexNow and
   Bing pings on pushes to `main`; `AGENTS.md`, `ACCESSIBILITY.md` and `docs/USAGE.md`; the Sponsor button
 
 ### 🔨 Changed
-- A 422 lists each error's `loc`, `msg` and `type`, without FastAPI's `input` and `ctx`: it no longer
-  echoes back what was sent (a key pasted into the wrong field, a whole payload)
 - Rate limits run on `limits` directly; slowapi is gone (it used the deprecated
   `asyncio.iscoroutinefunction`)
 - The docs site builds with Zensical, from the same `mkdocs.yml`
-- Python SDK: Python 3.10 or newer is required (3.9 reached end of life in October 2025; pip keeps
-  installing 0.8.0 there) ([Python SDK changelog](sdk/CHANGELOG.md))
+- SDKs: batches of 1,000 events and a queue of 10,000 by default (were 200 and 2,000), so one process can
+  send about five times as much before the per-key rate limit or the queue drops anything
+- The collector images run on Python 3.15 and the dashboard's on Node 26
+- Helm chart: every container runs as non-root with a read-only root filesystem, no capabilities and the
+  `RuntimeDefault` seccomp profile; Postgres gets 512 MiB of shared memory (`timescaledb.shmSize`)
 - `/docs` and `/openapi.json` describe the API and name its contact and licence
 - Website: the footer reports the demo from `/v1/ready` ("All Systems Functional" only when its
   database answers), HSTS with preload, AA link contrast in the docs, and keyboard-scrollable code
@@ -56,10 +77,6 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
   proxy logs, OpenAPI specs) is limited to 128 levels
 - OTLP/JSON with a field of the wrong type (a list as an attribute key, a number as a trace id, an object
   as the span kind or status code) is a 400 naming the field; it was a 500
-- A valid key without the `ingest` scope (the read key, a read-only project key) gets **403** from
-  `/v1/ingest`, `/v1/ingest/logs`, `/v1/deployments` and OTLP/HTTP, and `PERMISSION_DENIED` over
-  OTLP/gRPC, as the HTTP API documents; it was 401, the answer for an unknown key. Both SDKs drop a
-  batch on either, so nothing changes for them
 - `HEAD` works on every `GET` route, `/v1/health`, `/v1/ready` and the all-in-one dashboard included;
   it was 405, so an uptime checker sending `HEAD` reported a healthy collector as down
 - Website: the header pill compacts below 480 px, so its Get started button no longer pushes past a
@@ -75,7 +92,8 @@ Per-package details: [Python SDK](sdk/CHANGELOG.md) · [Node SDK](sdk-node/CHANG
 
 ## [0.15.0] — 2026-10-23
 
-Collector 0.15.0 · Helm chart 0.15.0 · Python SDK 0.8.0 · Node SDK 0.6.0
+Collector 0.15.0 · Helm chart 0.15.0 · Python SDK 0.8.0 · Node SDK 0.6.0. Tagged, but never published to
+PyPI, npm or GitHub Packages; released as part of [1.0](#10--2027-01-01).
 
 ### ✨ Added
 - **Serverless and edge:** `reqly-node/edge` with `reqlyFetch(handler, options)` for Cloudflare Workers,
@@ -473,7 +491,8 @@ Python SDK 0.1.5
 
 ---
 
-[Unreleased]: https://github.com/tanisheesh/reqly/compare/collector-v0.15.0...HEAD
+[Unreleased]: https://github.com/tanisheesh/reqly/compare/collector-v1.0...HEAD
+[1.0]: https://github.com/tanisheesh/reqly/tree/collector-v1.0
 [0.15.0]: https://github.com/tanisheesh/reqly/tree/collector-v0.15.0
 [0.14.2]: https://github.com/tanisheesh/reqly/tree/collector-v0.14.2
 [0.14.1]: https://github.com/tanisheesh/reqly/tree/collector-v0.14.1

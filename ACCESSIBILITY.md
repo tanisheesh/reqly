@@ -15,8 +15,8 @@ We aim to conform to **WCAG 2.1 Level AA** across the website, the docs and the 
 | Category | Supported Targets |
 |---|---|
 | **Desktop Browsers** | Latest Chromium (Chrome / Edge), Firefox, and Safari (`1280px+`) |
-| **Mobile Viewports** | Modern iOS Safari and Android Chrome (`375px+`) for the website and docs |
-| **Input & Navigation** | Keyboard navigation (`Tab`, `Shift+Tab`, `Enter`, `Space`) through native links, buttons and form controls |
+| **Mobile Viewports** | Modern iOS Safari and Android Chrome (`375px+`), no horizontal page scroll; wide dashboard tables scroll inside their own region |
+| **Input & Navigation** | Keyboard navigation (`Tab`, `Shift+Tab`, `Enter`, `Space`) through native links, buttons and form controls, with visible `focus-visible` rings; wide tables and code blocks scroll from the keyboard |
 | **Assistive Technology** | Semantic HTML landmarks and headings on the website and docs; native form controls in the dashboard |
 
 ---
@@ -26,7 +26,7 @@ We aim to conform to **WCAG 2.1 Level AA** across the website, the docs and the 
 - **Native controls first:** the dashboard uses real `<button>`, `<select>`, `<input>` and `<a>` elements rather than clickable `<div>`s, so they are reachable by keyboard and announced by screen readers.
 - **Data in text, not only charts:** top routes, releases, consumers, LLM cost and alerts are HTML tables and lists, so their values are readable without the charts.
 - **Docs site:** built with Zensical (Material for MkDocs lineage): skip link, landmarks, keyboard search and a light/dark palette.
-- **Automated verification:** none yet. Accessibility is checked by hand with the keyboard and browser dev tools; adding automated checks (axe) is on the list below.
+- **Automated verification:** Playwright with `@axe-core/playwright` runs in CI at `375px` and `1280px` against the website, every docs page, and the dashboard's main screens with test data. A critical or serious WCAG 2.1 A/AA finding, horizontal page scroll or a console error fails the build.
 
 ---
 
@@ -35,10 +35,8 @@ We aim to conform to **WCAG 2.1 Level AA** across the website, the docs and the 
 | Area | Limitation | Planned Mitigation / Workaround |
 |---|---|---|
 | Dashboard charts (latency, error rate, status codes) | Recharts SVG charts can't be read point by point by screen readers | Only partly covered: the top-routes and releases tables give per-route and per-release p95 and error rate, but p50/p99, the values over time and status-code counts are only in the charts until a data-table view per chart lands |
-| Dashboard focus styles | No custom `focus-visible` ring; focus relies on the browser default, which can be faint on the dark theme | Add a high-contrast `focus-visible` style to the dashboard |
-| Dashboard ARIA | Few `aria-*` attributes: icon-only controls and live status changes (alerts loading, Ask Reqly answers) aren't announced | Label icon-only controls and add `aria-live="polite"` regions for async results |
-| Dashboard on small screens | Built for desktop; dense tables need horizontal scrolling below ~`768px` | The website and docs are responsive; the dashboard is a desktop tool |
-| Automated checks | No axe / Playwright accessibility tests in CI | Add `@axe-core/playwright` checks at `375px` and `1280px` |
+| Dashboard live changes | Errors and the collector's status are announced, but a finished Ask Reqly answer or newly loaded alerts are not | Add `aria-live="polite"` regions for async results |
+| Automated coverage | axe finds only part of what WCAG asks for, and no full screen reader pass has been done | Reports of barriers are welcome, see below |
 
 ---
 

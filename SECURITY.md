@@ -1,12 +1,15 @@
 # Security Policy
 
+> [!IMPORTANT]
+> **Never open a public GitHub issue or pull request for a suspected vulnerability.** Report it privately through GitHub Security Advisories or email, as described below.
+
 ## Supported versions
 
 Only the latest release of each part receives security fixes:
 
 | Part | Supported |
 |---|---|
-| Collector and dashboard on `main` (and the live demo) | ✅ |
+| Collector, dashboard and Helm chart: the latest release, `main` and the live demo | ✅ |
 | `reqly` on PyPI, latest version | ✅ |
 | `reqly-node` on npm, latest version | ✅ |
 | Older releases | ❌ |
@@ -14,8 +17,6 @@ Only the latest release of each part receives security fixes:
 ---
 
 ## Reporting a vulnerability
-
-**Please don't open a public issue for security problems.**
 
 Report privately through either channel:
 
@@ -31,15 +32,14 @@ Please include:
 
 ---
 
-## What to expect
+## Response times by severity
 
-| Step | Timeline |
-|---|---|
-| Acknowledgement of your report | within **72 hours** |
-| Initial assessment and severity | within **7 days** |
-| Fix released for confirmed issues | as soon as possible, based on severity |
-
-You'll be kept updated throughout, and credited in the release notes once it's fixed (unless you'd rather stay anonymous).
+| Severity | Examples | Acknowledgement | Triage and severity confirmed | Fix |
+|---|---|---|---|---|
+| **Critical** | Remote code execution, sign-in or key check bypass, a project reading another project's data | within **24 hours** | within **48 hours** | Expedited patch release and redeploy |
+| **High** | Stored XSS in the dashboard, SSRF, a key reaching beyond its scopes | within **72 hours** | within **5 days** | Priority patch release |
+| **Medium** | Rate-limit bypass, information leak | within **72 hours** | within **7 days** | Scheduled release |
+| **Low** | Hardening, a missing header | within **7 days** | within **14 days** | Next routine release |
 
 ---
 
@@ -53,8 +53,8 @@ Every change goes through these checks before it ships:
 | **Secret prevention** | Gitleaks on pushes and pull requests, plus GitHub secret scanning with push protection |
 | **Supply chain** | Dependency Review on pull requests (blocks high/critical CVEs and incompatible licenses), Dependabot alerts, Renovate updates and security patches with OSV vulnerability alerts |
 | **Review** | CodeRabbit (with gitleaks, OSV-Scanner, Trivy, zizmor, actionlint, hadolint, opengrep and ruff) and an AI pull request review |
-| **Branch protection** | `main` takes squash-merged pull requests with a passing CI; no force-pushes or deletion. Release tags (`sdk-v*`, `node-v*`, `collector-v*`) can't be moved or deleted |
-| **Runtime hardening** | Pydantic validation at every API boundary, scoped project keys stored as SHA-256 hashes, argon2id passwords, request size and rate limits, a collector that refuses to start without its keys outside demo mode |
+| **Branch protection** | Contributions reach `main` as squash-merged pull requests with a passing CI (the maintainer can push directly); no force-pushes or deletion. Release tags (`sdk-v*`, `node-v*`, `collector-v*`) can't be moved or deleted |
+| **Runtime hardening** | Pydantic validation at every API boundary, scoped project keys stored as SHA-256 hashes, argon2id passwords, security headers and a strict dashboard CSP, images that run as non-root, request size and rate limits, a collector that refuses to start without its keys outside demo mode |
 
 ---
 
@@ -68,7 +68,7 @@ Every change goes through these checks before it ships:
 - Ingest and OTLP validation, request size and event age limits, rate limiting
 - Ask Reqly reaching data or actions outside its read-only query tools
 - An SDK raising into the host app, or sending data it shouldn't (request bodies, query strings, headers, unhashed consumer ids)
-- The published images (`ghcr.io/tanisheesh/reqly-collector`, `reqly-dashboard`) and packages
+- The published images (`ghcr.io/tanisheesh/reqly`, `reqly-collector`, `reqly-dashboard`), the Helm chart and packages
 
 **Out of scope**
 
@@ -80,7 +80,12 @@ Every change goes through these checks before it ships:
 - Social engineering
 - Findings from automated scanners with no demonstrated impact
 
-Please act in good faith: don't access or modify data that isn't yours, and don't degrade the live demo while testing.
+---
+
+## Coordinated disclosure and safe harbor
+
+- **Disclosure:** a confirmed report is fixed in a private GitHub Security Advisory before it is made public, within **90 days** or when the fix ships, whichever comes first. You are credited in the advisory and the release notes unless you'd rather stay anonymous.
+- **Safe harbor:** research done in good faith under this policy is considered authorized, and we won't pursue legal action over it: don't access, change or destroy data that isn't yours, and don't degrade the live demo.
 
 ---
 
