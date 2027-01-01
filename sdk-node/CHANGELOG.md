@@ -2,7 +2,17 @@
 
 All notable changes to `reqly-node`.
 
-## Unreleased
+## 1.0.0 — 2027-01-01
+
+The first stable release. 0.6.0 was tagged but never reached npm, so `reqly-node/edge` below is new here
+too.
+
+### Breaking
+- Node.js 22 or newer is required (was 20).
+
+### Changed
+- Batches of 1,000 events and a queue of 10,000 by default (were 200 and 2,000). The queue is a limit, not
+  an allocation: it only fills while the collector is slow or down.
 
 ### Fixed
 - `instrumentOpenAI`: with `openai` 7.6x, streams started by `client.responses.stream()` reported
@@ -11,7 +21,7 @@ All notable changes to `reqly-node`.
 - `collectorUrl` trailing slashes are trimmed in linear time; edge route normalization stays linear
   on unclosed brackets.
 
-## 0.6.0 — 2026-10-23
+## 0.6.0 — 2026-10-23 (not published; released in 1.0.0)
 
 ### Added
 - `reqly-node/edge`: `reqlyFetch(handler, options)` for Cloudflare Workers, Vercel, Next.js route

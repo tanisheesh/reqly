@@ -2,11 +2,20 @@
 
 All notable changes to the `reqly` Python SDK.
 
-## Unreleased
+## 1.0 — 2027-01-01
+
+The first stable release. 0.8.0 was tagged but never reached PyPI, so the `reqly` command below is new here
+too. Versions have two numbers from now on.
+
+### Breaking
+- Python 3.11 or newer is required: 3.9 and 3.10 have reached end of life. pip keeps installing 0.7.1 there.
+
+### Added
+- Python 3.15 is tested and supported.
 
 ### Changed
-- Python 3.10 or newer is required. Python 3.9 reached end of life in October 2025; pip keeps
-  installing 0.8.0 on 3.9.
+- Batches of 1,000 events and a queue of 10,000 by default (were 200 and 2,000). The queue is a limit, not
+  an allocation: it only fills while the collector is slow or down.
 
 ### Fixed
 - An instrumented LLM stream behaves like the provider's own: `next()` and `anext()` work on it, closing
@@ -18,7 +27,7 @@ All notable changes to the `reqly` Python SDK.
   command, and `reqly ping` fails when the collector's answer (a 429 or a 5xx) says nothing about the
   key, where it used to report the key as accepted.
 
-## 0.8.0 — 2026-10-23
+## 0.8.0 — 2026-10-23 (not published; released in 1.0)
 
 ### Added
 - The `reqly` command: `reqly deploy` records a deploy marker (release from `--release`,

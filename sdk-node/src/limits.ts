@@ -17,7 +17,7 @@ export const MAX_SHORT_TEXT_LEN = 255;
 export const MAX_RELEASE_LEN = 128;
 export const MAX_ENVIRONMENT_LEN = 32;
 export const MAX_CONSUMER_ID_LEN = 128;
-/** Collectors before 0.16 take up to 300 000. */
+/** Collectors before 1.0 take up to 300 000. */
 export const MAX_DURATION_MS = 3_600_000;
 export const MAX_BYTES = 10 * 1024 ** 3;
 export const MAX_TOKENS = 10_000_000;

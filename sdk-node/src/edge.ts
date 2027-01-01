@@ -25,7 +25,7 @@ import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.
 import { fitEvent, MAX_ENVIRONMENT_LEN, MAX_RELEASE_LEN, MAX_SERVICE_NAME_LEN } from "./limits.js";
 import { trimTrailingSlashes } from "./url.js";
 
-export const EDGE_SDK_VERSION = "0.6.0";
+export const EDGE_SDK_VERSION = "1.0.0";
 
 const UNMATCHED = "__unmatched__";
 const REQUEST_TIMEOUT_MS = 3000;

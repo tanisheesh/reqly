@@ -134,7 +134,7 @@ Every option, explained: [Python SDK docs](https://reqly.tanisheesh.in/docs/inst
 
 ## Built to stay out of your way
 
-- ⚡ **~13 µs per request** on FastAPI and Starlette, ~33 µs on Flask ([benchmark](https://reqly.tanisheesh.in/docs/reference/benchmarks/))
+- ⚡ **~24 µs per request** on FastAPI and Starlette, ~51 µs on Flask ([benchmark](https://reqly.tanisheesh.in/docs/reference/benchmarks/))
 - 🛡️ **Fail-open:** an internal error is logged once and instrumentation turns itself off; it never raises into your app
 - 🧵 **Off the request path:** a background thread ships batches with strict timeouts, so a slow collector never blocks a request
 - 📦 **Bounded:** a fixed-size queue (oldest dropped first) and route templates only
@@ -146,7 +146,7 @@ Every option, explained: [Python SDK docs](https://reqly.tanisheesh.in/docs/inst
 
 | | |
 |---|---|
-| Python | 3.11 – 3.14 |
+| Python | 3.11 – 3.15 |
 | FastAPI | 0.100+, including `app.mount()`ed sub-apps |
 | Starlette · Litestar · Flask | 0.27+ · 2.0+ · 2.3+ |
 | Django | 4.2+, sync and async views; DRF and Django Ninja |

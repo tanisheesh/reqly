@@ -163,7 +163,7 @@ or before `process.exit()`, `await reqly.client.shutdown()` first.
 
 ## Built to stay out of your way
 
-- ⚡ **~6 µs per request** on Hono, ~10–13 µs on Fastify, ~22–27 µs on Express ([benchmark](https://reqly.tanisheesh.in/docs/reference/benchmarks/))
+- ⚡ **~6 µs per request** on Hono, ~12 µs on Fastify, ~25 µs on Express ([benchmark](https://reqly.tanisheesh.in/docs/reference/benchmarks/))
 - 🛡️ **Fail-open:** nothing the SDK does can throw into your request path; an internal error turns instrumentation off and logs once
 - 🧵 **Off the request path:** events are batched in memory and sent by a timer that never keeps your process alive
 - 📦 **Bounded:** a fixed-size queue (oldest dropped first) and route templates only

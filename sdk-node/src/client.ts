@@ -8,7 +8,7 @@ import { fitEvent } from "./limits.js";
 import { pushOpenapi } from "./openapi-push.js";
 import { traceIdFromHeaders, wantsTraceId } from "./traces.js";
 
-export const SDK_VERSION = "0.6.0";
+export const SDK_VERSION = "1.0.0";
 export const UNMATCHED_ROUTE = "__unmatched__";
 
 const HOST = hostname();

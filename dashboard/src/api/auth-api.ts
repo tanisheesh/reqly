@@ -4,7 +4,7 @@ import { COLLECTOR_URL, errorDetail, HttpError } from "./http";
 export interface AuthConfig {
   public_dashboard: boolean;
   login: boolean;
-  /** Single sign-on through the collector's OIDC provider (collector 0.16+). */
+  /** Single sign-on through the collector's OIDC provider (collector 1.0+). */
   sso?: { name: string } | null;
 }
 
