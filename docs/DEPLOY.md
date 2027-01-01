@@ -156,6 +156,9 @@ No tokens are stored for any of this. PyPI and npm use trusted publishing (GitHu
 **One-time setup (already done for this repo):**
 - **PyPI:** a `pypi` environment in the repo settings, restricted to `sdk-v*` tags. A trusted publisher on [pypi.org → reqly → Publishing](https://pypi.org/manage/project/reqly/settings/publishing/) with owner `tanisheesh`, repository `reqly`, workflow `release-sdk.yml`, environment `pypi`.
 - **npm:** npm only lets a package that already exists add a trusted publisher, so 0.1.0 was published by hand (`cd sdk-node && npm login && npm publish --access public`). Then npmjs.com → reqly-node → Settings → Trusted publishing → GitHub Actions with owner `tanisheesh`, repository `reqly`, workflow `release-sdk-node.yml`.
+- **GHCR:** each package (`reqly`, `reqly-collector`, `reqly-dashboard`, `charts/reqly`, and the npm mirror `reqly-node`) lists this repository under Package settings → Manage Actions access, with the **Write** role.
+
+These permissions belong to one repository, not to its name: if the repository is ever deleted and recreated, add it again on GHCR and npm, or the release fails with `permission_denied: write_package` (GHCR) or a `404` on `npm publish`.
 
 Add the release to the root [CHANGELOG.md](../CHANGELOG.md) as well.
 

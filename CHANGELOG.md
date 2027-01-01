@@ -85,6 +85,8 @@ never published, so everything under [0.15.0](#0150--2026-10-23) ships here too.
   cost are shown, and the wide tables (routes, releases, consumers, anomaly data) scroll from the keyboard
 - Ask Reqly and MCP tools refuse a call missing a required argument; `compare_periods` without its four
   times compared the last 24 hours with themselves and reported no change
+- Node SDK: with the collector down and the queue full, recording a request cost up to 38 µs more; dropping
+  the oldest event now takes the same time at any queue size
 - Node SDK: `instrumentOpenAI()` counts `client.responses.stream()` with openai 7.6x, which iterates a
   stream it parses again from `create()`'s promise ([Node SDK changelog](sdk-node/CHANGELOG.md))
 
@@ -503,16 +505,16 @@ Python SDK 0.1.5
 [0.12.1]: https://github.com/tanisheesh/reqly/tree/collector-v0.12.1
 [0.12.0]: https://github.com/tanisheesh/reqly/tree/collector-v0.12.0
 [0.11.0]: https://github.com/tanisheesh/reqly/tree/collector-v0.11.0
-[0.10.0]: https://github.com/tanisheesh/reqly/commit/0d3fc17
-[0.9.0]: https://github.com/tanisheesh/reqly/commit/ff10848
+[0.10.0]: https://github.com/tanisheesh/reqly/commit/ce8826c
+[0.9.0]: https://github.com/tanisheesh/reqly/commit/35a3d7a
 [0.8.1]: https://github.com/tanisheesh/reqly/tree/collector-v0.8.1
-[0.8.0]: https://github.com/tanisheesh/reqly/commit/ae5b303
-[0.7.0]: https://github.com/tanisheesh/reqly/commit/373aad3
-[0.6.0]: https://github.com/tanisheesh/reqly/commit/a322fef
-[0.5.0]: https://github.com/tanisheesh/reqly/commit/aef3324
-[0.4.0]: https://github.com/tanisheesh/reqly/commit/a59bd29
-[0.3.0]: https://github.com/tanisheesh/reqly/commit/b18e5cc
-[0.2.0]: https://github.com/tanisheesh/reqly/commit/fb988e1
+[0.8.0]: https://github.com/tanisheesh/reqly/commit/a77917f
+[0.7.0]: https://github.com/tanisheesh/reqly/commit/b161867
+[0.6.0]: https://github.com/tanisheesh/reqly/commit/befa270
+[0.5.0]: https://github.com/tanisheesh/reqly/commit/983bd3f
+[0.4.0]: https://github.com/tanisheesh/reqly/commit/4164701
+[0.3.0]: https://github.com/tanisheesh/reqly/commit/8026a23
+[0.2.0]: https://github.com/tanisheesh/reqly/commit/a58976e
 [0.1.x]: https://github.com/tanisheesh/reqly/commit/051b38e
 
 ---
