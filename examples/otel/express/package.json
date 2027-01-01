@@ -10,6 +10,6 @@
     "@opentelemetry/auto-instrumentations-node": "0.84.1"
   },
   "overrides": {
-    "rimraf": "^6.1.4"
+    "rimraf": "^6.1.7"
   }
 }
