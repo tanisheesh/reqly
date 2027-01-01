@@ -18,6 +18,8 @@ too.
 - `instrumentOpenAI`: with `openai` 7.6x, streams started by `client.responses.stream()` reported
   no token usage, because the helper re-parses `create()`'s response into a new stream object. That
   stream is now watched as well (only an iterated stream counts, so nothing counts twice).
+- With the collector down and the queue full, dropping the oldest event moved the whole queue on every
+  request (9 µs at the old default of 2,000, 38 µs at 10,000). It now costs the same at any queue size.
 - `collectorUrl` trailing slashes are trimmed in linear time; edge route normalization stays linear
   on unclosed brackets.
 

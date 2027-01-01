@@ -6,6 +6,7 @@ import { LlmSummary, RequestInfo } from "./context.js";
 import { batchBody, GZIP_MIN_BYTES, gzip, postBatch, WireEvent } from "./ingest.js";
 import { fitEvent } from "./limits.js";
 import { pushOpenapi } from "./openapi-push.js";
+import { EventQueue } from "./queue.js";
 import { traceIdFromHeaders, wantsTraceId } from "./traces.js";
 
 export const SDK_VERSION = "1.0.0";
@@ -71,7 +72,7 @@ function retryable(status: number): boolean {
  */
 export class ReqlyClient {
   readonly config: ResolvedConfig;
-  private queue: WireEvent[] = [];
+  private queue = new EventQueue<WireEvent>();
   private timer: NodeJS.Timeout | undefined;
   private flushing: Promise<void> | undefined;
   private disabled = false;
@@ -159,7 +160,7 @@ export class ReqlyClient {
       this.stats.recorded += 1;
       if (this.queue.length > this.config.maxQueueSize) {
         const excess = this.queue.length - this.config.maxQueueSize;
-        this.queue.splice(0, excess); // drop the oldest
+        this.queue.drop(excess); // the oldest
         this.stats.dropped += excess;
       }
       if (this.queue.length >= this.config.maxBatchSize) void this.flush();
@@ -216,7 +217,7 @@ export class ReqlyClient {
     // own one-event batch -- an HTTP call per request under steady traffic.
     let remaining = this.queue.length;
     while (remaining > 0 && !this.stopping) {
-      const batch = this.queue.splice(0, Math.min(this.config.maxBatchSize, remaining));
+      const batch = this.queue.take(Math.min(this.config.maxBatchSize, remaining));
       remaining -= batch.length;
       if (!(await this.send(batch))) {
         this.stats.failedBatches += 1;
@@ -276,7 +277,7 @@ export class ReqlyClient {
     this.stopping = true;
     await this.flushing; // a flush in flight ends after its current request
     while (this.queue.length > 0 && Date.now() < deadline) {
-      const batch = this.queue.splice(0, this.config.maxBatchSize);
+      const batch = this.queue.take(this.config.maxBatchSize);
       const sent = await this.send(batch, 1, Math.max(1, Math.min(REQUEST_TIMEOUT_MS, deadline - Date.now())));
       if (!sent) {
         this.stats.failedBatches += 1;
@@ -287,7 +288,7 @@ export class ReqlyClient {
     if (this.queue.length > 0) {
       console.warn(`reqly: dropped ${this.queue.length} unsent events at shutdown`);
       this.stats.dropped += this.queue.length;
-      this.queue.length = 0;
+      this.queue.clear();
     }
   }
 }
