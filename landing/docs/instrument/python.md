@@ -1,6 +1,6 @@
 ---
-title: Python SDK
-description: Instrument FastAPI, Flask, Django, Starlette, Litestar or any WSGI/ASGI app with the reqly package.
+title: "Python API monitoring SDK"
+description: "Monitor FastAPI, Flask, Django, Starlette, Litestar or any WSGI or ASGI app with one line of Python: latency, errors, releases, consumers and LLM cost."
 ---
 
 # Python SDK
@@ -9,7 +9,7 @@ description: Instrument FastAPI, Flask, Django, Starlette, Litestar or any WSGI/
 pip install reqly
 ```
 
-Python 3.11–3.14. One runtime dependency (`httpx`). [PyPI](https://pypi.org/project/reqly/) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk/CHANGELOG.md)
+Python 3.11–3.15. One runtime dependency (`httpx`). [PyPI](https://pypi.org/project/reqly/) · [Changelog](https://github.com/tanisheesh/reqly/blob/main/sdk/CHANGELOG.md)
 
 ## Instrument your framework
 
@@ -159,7 +159,7 @@ With `sample_rate` below 1.0, request counts in the dashboard are the sampled vo
 
 ## Guarantees
 
-- **Small overhead:** about 13 µs per request on FastAPI and Starlette and 33 µs on Flask ([benchmark](../reference/benchmarks.md)).
+- **Small overhead:** about 24 µs per request on FastAPI and Starlette and 51 µs on Flask ([benchmark](../reference/benchmarks.md)).
 - **Fail-open:** any internal SDK error is caught and logged once. Instrumentation disables itself rather than raise into your app.
 - **Non-blocking:** shipping happens on a background thread with strict HTTP timeouts, so a slow or unreachable collector never blocks a request.
 - **Bounded cardinality:** route templates only. Unmatched paths (404s, scanners) collapse into one `__unmatched__` bucket.
@@ -174,7 +174,7 @@ With `sample_rate` below 1.0, request counts in the dashboard are the sampled vo
 
 | | Supported |
 |---|---|
-| Python | 3.11 – 3.14 |
+| Python | 3.11 – 3.15 |
 | FastAPI | 0.100+, including routes in `app.mount()`ed sub-apps |
 | Starlette | 0.27+, including `Mount` |
 | Litestar | 2.0+ |

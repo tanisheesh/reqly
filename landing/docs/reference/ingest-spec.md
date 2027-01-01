@@ -1,6 +1,6 @@
 ---
-title: Ingest spec
-description: The /v1/ingest contract every Reqly SDK implements.
+title: "Ingest spec for SDK authors"
+description: "The /v1/ingest contract that every Reqly SDK implements: the batch envelope, each event field, limits, responses, and the rules for batching and retries."
 ---
 
 # Ingest spec (v4)

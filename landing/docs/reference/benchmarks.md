@@ -1,6 +1,6 @@
 ---
-title: SDK overhead
-description: How much time the Reqly SDKs add to each request, and how it is measured.
+title: "SDK overhead benchmark"
+description: "How much time the Reqly SDKs add to each request on FastAPI, Starlette, Flask, Express, Fastify and Hono, how it is measured and how to run it yourself."
 ---
 
 # SDK overhead
@@ -9,23 +9,25 @@ How much time does instrumenting an app with Reqly add to each request?
 
 | SDK | Framework | Added per request (p50) |
 |---|---|---|
-| Python | FastAPI | ~13 µs |
-| Python | Starlette | ~15 µs |
-| Python | Flask | ~33 µs |
-| Node | Fastify | ~10 µs |
+| Python | FastAPI | ~24 µs |
+| Python | Starlette | ~23 µs |
+| Python | Flask | ~51 µs |
+| Node | Fastify | ~12 µs |
 | Node | Hono | ~6 µs |
-| Node | Express | ~27 µs |
+| Node | Express | ~25 µs |
 
 For scale: one round trip over a local network is usually 100–500 µs, and a typical API
-endpoint that touches a database takes milliseconds. Numbers are from a Windows 11 laptop
-(Python 3.13, Node 26), 20,000 requests per variant; the
-[benchmark workflow](https://github.com/tanisheesh/reqly/blob/main/.github/workflows/bench.yml) reruns them on GitHub's Linux runners
-on every SDK change (results in each run's summary).
+endpoint that touches a database takes milliseconds. Numbers are for reqly 1.0 and
+reqly-node 1.0.0, January 2027, on a Windows 11 laptop (Ryzen 5 5625U; Python 3.14 and 3.15,
+Node 26): the median of nine Python and five Node runs, 10,000–20,000 requests per variant.
 
-Re-checked for reqly 0.7.1 and reqly-node 0.5.2 by running them back to back with 0.5.6 and
-0.3.2 on the same machine (Python 3.14, Node 26): the same within noise. The first try of that
-check caught a 3-4 µs regression in reqly-node 0.4.0-0.5.1, which compressed batches on the
-event loop; 0.5.2 compresses them on libuv's thread pool.
+The [benchmark workflow](https://github.com/tanisheesh/reqly/blob/main/.github/workflows/bench.yml) reruns them on GitHub's Linux runners on every
+SDK change (results in each run's summary). Its latest run measured 24 µs on FastAPI, 23 µs on
+Starlette, 48 µs on Flask, 3 µs on Fastify and Hono, and 8 µs on Express.
+
+Earlier releases were listed here at 13–33 µs for Python, from another day and Python version on that
+laptop. The code is not slower: run back to back, reqly 0.7.1 and 1.0 measure the same within noise.
+Compare two versions only when they ran together.
 
 ## How it is measured
 
@@ -51,7 +53,7 @@ pip install -e "./sdk[dev]"
 python bench/python_overhead.py --requests 20000 --json python-overhead.json
 
 # Node
-cd sdk-node && npm ci && npm run build
+cd sdk-node && pnpm install --frozen-lockfile && pnpm run build
 node scripts/bench.mjs --requests 20000 --json node-overhead.json
 ```
 

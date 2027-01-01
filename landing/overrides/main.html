@@ -1,0 +1,48 @@
+{#- Extends the theme: social cards and structured data for every docs page. -#}
+{% extends "base.html" %}
+{% block extrahead %}
+  {% if page.canonical_url %}
+    {% set title = page.meta.title | d(config.site_name) %}
+    {% set description = page.meta.description | d(config.site_description) %}
+    {% set image = "https://reqly.tanisheesh.in/og-image.png" %}
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Reqly">
+    <meta property="og:url" content="{{ page.canonical_url }}">
+    <meta property="og:title" content="{{ title | e }}">
+    <meta property="og:description" content="{{ description | e }}">
+    <meta property="og:image" content="{{ image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title | e }}">
+    <meta name="twitter:description" content="{{ description | e }}">
+    <meta name="twitter:image" content="{{ image }}">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "TechArticle",
+            "headline": {{ title | tojson }},
+            "description": {{ description | tojson }},
+            "url": {{ page.canonical_url | tojson }},
+            "image": {{ image | tojson }},
+            "inLanguage": "en",
+            "author": { "@type": "Person", "name": "Tanish Poddar", "url": "https://tanisheesh.in" },
+            "isPartOf": { "@type": "WebSite", "name": "Reqly", "url": "https://reqly.tanisheesh.in/" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Reqly", "item": "https://reqly.tanisheesh.in/" },
+              { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://reqly.tanisheesh.in/docs/" }{% if not page.is_homepage %},
+              { "@type": "ListItem", "position": 3, "name": {{ title | tojson }}, "item": {{ page.canonical_url | tojson }} }{% endif %}
+            ]
+          }
+        ]
+      }
+    </script>
+  {% else %}
+    <meta name="robots" content="noindex">
+  {% endif %}
+{% endblock %}

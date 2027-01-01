@@ -1,6 +1,6 @@
 ---
-title: Projects, keys & sign-in
-description: Share one Reqly collector between teams with projects, scoped API keys and dashboard users.
+title: "Projects, API keys & sign-in"
+description: "Share one Reqly collector between teams: projects that own services, scoped API keys, dashboard users with passwords, and single sign-on through OIDC."
 ---
 
 # Projects, keys & sign-in
@@ -42,7 +42,7 @@ Passwords are hashed with argon2id. A sign-in is a bearer session (7 days by def
 
 ## Single sign-on (OIDC)
 
-Collector 0.16+ can sign users in through any OpenID Connect provider: Google Workspace, Microsoft
+Collector 1.0+ can sign users in through any OpenID Connect provider: Google Workspace, Microsoft
 Entra ID, Okta, Auth0, Keycloak, authentik and others. The dashboard then shows **Sign in with …** above
 the password form; passwords keep working.
 

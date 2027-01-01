@@ -1,6 +1,6 @@
 ---
-title: Quickstart
-description: Run Reqly locally with Docker Compose and instrument your first app.
+title: "Quickstart: self-host API monitoring"
+description: "Start Reqly with Docker Compose, see demo traffic on the dashboard, then add one line to your Python or Node.js app to watch its latency and error rates."
 ---
 
 # Quickstart

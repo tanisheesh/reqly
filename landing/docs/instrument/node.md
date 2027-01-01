@@ -1,6 +1,6 @@
 ---
-title: Node.js SDK
-description: Instrument Express, Fastify, Hono, Koa, NestJS or any node:http handler with reqly-node.
+title: "Node.js API monitoring SDK"
+description: "Monitor Express, Fastify, Hono, Koa, NestJS or any node:http app with reqly-node: latency, errors, consumers and LLM cost, with no runtime dependencies."
 ---
 
 # Node.js SDK

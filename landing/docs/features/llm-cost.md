@@ -1,6 +1,6 @@
 ---
-title: LLM cost
-description: Tokens and estimated cost per route, model and day for endpoints that call LLMs.
+title: "LLM cost per API route"
+description: "Track LLM tokens and estimated cost per API route, model and day. OpenAI and Anthropic clients are counted automatically, with alerts when spending jumps."
 ---
 
 # LLM cost per route
@@ -63,7 +63,7 @@ The built-in table, [`llm_prices.yaml`](https://github.com/tanisheesh/reqly/blob
 models:
   gpt-4o-mini:   {input: 0.15, output: 0.60}
   my-finetune:   {input: 0.30, output: 1.20}
-  # a price change from a given day (collector 0.16+)
+  # a price change from a given day (collector 1.0+)
   gemini-3.8-flash: {input: 0.75, output: 3.75, from: {2027-01-01: {input: 1.50, output: 7.50}}}
 ```
 

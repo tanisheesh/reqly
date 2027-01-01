@@ -1,6 +1,6 @@
 ---
-title: Metrics & releases
-description: Latency percentiles, error rates, status codes and per-release health in the Reqly dashboard.
+title: "API metrics & release health"
+description: "p50, p95 and p99 latency per route from mergeable sketches, error rates, status codes and per-release health, so you can see which deploy changed the API."
 ---
 
 # Metrics & releases

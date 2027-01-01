@@ -1,6 +1,6 @@
 ---
-title: CLI & GitHub Action
-description: Deploy markers and OpenAPI uploads from CI with the reqly command or the Reqly GitHub Action.
+title: "CLI & GitHub Action for deploys"
+description: "Mark deploys and upload OpenAPI specs from CI with the reqly command or the Reqly GitHub Action, so alerts and charts can name the release that broke an API."
 ---
 
 # CLI & GitHub Action
@@ -34,7 +34,7 @@ It only needs `curl` and `bash`, which every GitHub runner has. A refused reques
 
 ## `reqly` CLI
 
-Comes with the Python SDK (0.8+):
+Comes with the Python SDK (1.0+):
 
 ```bash
 pipx install reqly        # or: pip install reqly

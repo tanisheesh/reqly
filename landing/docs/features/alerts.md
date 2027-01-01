@@ -1,6 +1,6 @@
 ---
-title: Alerts & weekly report
-description: Hourly anomaly alerts with release context and root-cause hints, and a weekly AI-written report.
+title: "API alerts & weekly report"
+description: "Hourly alerts when a route's errors, latency or 4xx rate leaves its weekday and hour baseline, with the release behind it, plus a weekly AI-written report."
 ---
 
 # Alerts & weekly report

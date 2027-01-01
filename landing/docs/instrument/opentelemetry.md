@@ -1,6 +1,6 @@
 ---
-title: OpenTelemetry
-description: Send traces from any language to Reqly over OTLP/HTTP or OTLP/gRPC — no Reqly SDK needed.
+title: "OpenTelemetry traces over OTLP"
+description: "Point any OpenTelemetry exporter at Reqly over OTLP/HTTP or gRPC and get per-route latency, error rates and alerts for Go, Java, .NET and other languages."
 ---
 
 # OpenTelemetry
@@ -26,7 +26,7 @@ OTEL_RESOURCE_ATTRIBUTES=service.version=<git sha>,deployment.environment.name=p
 
 ### OTLP/gRPC
 
-Collector 0.16+ also takes OTLP/gRPC on port 4317, the exporter default in .NET, Java and Go:
+Collector 1.0+ also takes OTLP/gRPC on port 4317, the exporter default in .NET, Java and Go:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=https://<your-collector>:4317   # no /otlp path for gRPC

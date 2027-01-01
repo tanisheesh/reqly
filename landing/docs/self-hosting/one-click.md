@@ -1,6 +1,6 @@
 ---
-title: One-click deploy
-description: Deploy Reqly on Render, Coolify or Railway.
+title: "One-click deploy: Render, Coolify, Railway"
+description: "Deploy self-hosted API monitoring from a template on Render or Coolify, or step by step on Railway. Each setup runs the Reqly collector with TimescaleDB."
 ---
 
 # One-click deploy

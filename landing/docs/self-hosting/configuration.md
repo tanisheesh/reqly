@@ -1,6 +1,6 @@
 ---
-title: Configuration
-description: Every environment variable the Reqly collector, dashboard and local stack read.
+title: "Configuration: environment variables"
+description: "Every environment variable of the Reqly collector, dashboard and local demo stack: keys, sign-in, AI provider, alert channels, database and rate limits."
 ---
 
 # Configuration

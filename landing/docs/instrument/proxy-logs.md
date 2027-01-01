@@ -1,6 +1,6 @@
 ---
-title: Proxy access logs
-description: Send Caddy, Traefik, Nginx or Envoy access logs to Reqly, without touching the app.
+title: "Monitor APIs from proxy access logs"
+description: "Turn Caddy, Traefik, Nginx or Envoy access logs into per-route API metrics. Ship the log lines to Reqly and get latency and errors without touching the app."
 ---
 
 # Proxy access logs

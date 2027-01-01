@@ -1,6 +1,6 @@
 ---
-title: Ask Reqly
-description: Ask questions about a service in plain English and get answers you can verify.
+title: "Ask Reqly: AI questions on your API data"
+description: "Ask why a route is slow or failing in plain English. Ask Reqly answers through read-only queries, shows each one and flags numbers it can't find in them."
 ---
 
 # Ask Reqly

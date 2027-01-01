@@ -1,6 +1,6 @@
 ---
-title: SLOs & error budgets
-description: Availability and latency objectives with error budgets and multi-window burn-rate alerts.
+title: "API SLOs & error budgets"
+description: "Set availability and latency SLOs per service or route, follow the error budget, and get fast-burn and slow-burn alerts before the objective is missed."
 ---
 
 # SLOs & error budgets

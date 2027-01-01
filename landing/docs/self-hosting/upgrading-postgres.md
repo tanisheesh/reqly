@@ -1,6 +1,11 @@
+---
+title: "Upgrading Postgres 16 to 18"
+description: "Move a self-hosted Reqly database from Postgres 16 to 18 with a dump and restore, on Docker Compose, Helm or Render, or stay on 16 until you choose to move."
+---
+
 # Upgrading Postgres
 
-New installs run Postgres 18 (`timescale/timescaledb-ha:pg18`) since Reqly 0.16. Installs from before
+New installs run Postgres 18 (`timescale/timescaledb-ha:pg18`) since Reqly 1.0. Installs from before
 run Postgres 16, which is supported until November 2028: there is no rush, and nothing changes until you
 choose to move.
 

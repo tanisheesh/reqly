@@ -1,6 +1,6 @@
 ---
-title: Serverless & edge
-description: Instrument Cloudflare Workers, Vercel, Next.js route handlers, Deno Deploy and Bun with reqly-node/edge.
+title: "Monitor serverless & edge APIs"
+description: "Monitor Cloudflare Workers, Vercel functions, Next.js route handlers, Deno Deploy and Bun with reqly-node/edge, which uses web APIs only and no dependency."
 ---
 
 # Serverless & edge
@@ -8,7 +8,7 @@ description: Instrument Cloudflare Workers, Vercel, Next.js route handlers, Deno
 Serverless and edge runtimes may freeze or end the process the moment a response is sent, so the regular Node SDK's background flush can't run there. `reqly-node/edge` sends each request's event right after its response, kept alive by the platform's `waitUntil`. It uses only web APIs (`fetch`, WebCrypto, `CompressionStream`), no `node:` modules, so it runs on Cloudflare Workers without `nodejs_compat`.
 
 ```bash
-npm install reqly-node      # 0.6+
+npm install reqly-node      # 1.0+
 ```
 
 Wrap any fetch-style handler, `(request) => Response`, with `reqlyFetch`:

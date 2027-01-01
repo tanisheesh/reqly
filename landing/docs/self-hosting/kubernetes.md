@@ -1,17 +1,17 @@
 ---
-title: Kubernetes (Helm)
-description: Install Reqly on Kubernetes with the Helm chart — collector, dashboard and TimescaleDB.
+title: "API monitoring on Kubernetes with Helm"
+description: "Install Reqly on Kubernetes with its Helm chart: collector, dashboard and TimescaleDB, generated keys, ingress, sign-in and an optional external database."
 ---
 
 # Kubernetes (Helm)
 
-The chart installs the collector, the dashboard and, unless you bring your own database, TimescaleDB (`timescale/timescaledb-ha:pg18`, with the Toolkit). A release installed before chart 0.16 keeps the Postgres 16 image it runs; see [Upgrading Postgres](upgrading-postgres.md).
+The chart installs the collector, the dashboard and, unless you bring your own database, TimescaleDB (`timescale/timescaledb-ha:pg18`, with the Toolkit). A release installed before chart 1.0 keeps the Postgres 16 image it runs; see [Upgrading Postgres](upgrading-postgres.md).
 
 ```bash
 helm install reqly oci://ghcr.io/tanisheesh/charts/reqly --namespace reqly --create-namespace
 ```
 
-The chart is published with every collector release, and its version is the collector's version. From a clone of the repository, use `helm install reqly deploy/helm/reqly` instead.
+The chart is published with every collector release, at the collector's version plus `.0`, because Helm only takes three numbers (chart `1.0.0` installs collector `1.0`). From a clone of the repository, use `helm install reqly deploy/helm/reqly` instead.
 
 ## Get the keys
 

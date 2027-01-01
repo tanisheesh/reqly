@@ -1,11 +1,11 @@
 ---
-title: MCP server
-description: Give Claude Code, Cursor, VS Code and other MCP clients the Ask Reqly tools over your own data.
+title: "MCP server for API monitoring"
+description: "Connect Claude Code, Cursor, VS Code or any MCP client to Reqly and ask about your APIs. Every tool is read-only and limited to the API key's own projects."
 ---
 
 # MCP server
 
-The collector is also an [MCP](https://modelcontextprotocol.io) server (collector 0.16+). Your coding
+The collector is also an [MCP](https://modelcontextprotocol.io) server (collector 1.0+). Your coding
 agent gets the same read-only tools as [Ask Reqly](ask-reqly.md) and can check, while it works, how a
 route behaves in production: *"is /orders slower since the last release?"*, *"which consumers still
 call /v1/legacy?"*.

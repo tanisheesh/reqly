@@ -1,6 +1,6 @@
 ---
-title: API consumers
-description: See who calls your API, who an incident hit, and who still uses deprecated endpoints.
+title: "API consumers: who calls your API"
+description: "See which API keys or clients call each route, who an incident hit and who still uses deprecated endpoints. Consumer ids are salted hashes by default."
 ---
 
 # API consumers

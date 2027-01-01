@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-const ROUTES = ["/", "/privacy/", "/terms/", "/docs/", "/docs/quickstart/"];
+// Every page of the built site: build.sh lists them in the sitemap.
+const SITEMAP = readFileSync("public/sitemap.xml", "utf-8");
+const ROUTES = [...SITEMAP.matchAll(/<loc>https:\/\/reqly\.tanisheesh\.in([^<]*)<\/loc>/g)].map(([, path]) => path ?? "/");
 const READY_URL = "https://reqly-eventflow-collector.onrender.com/v1/ready";
 
 type DemoState = "ready" | "degraded" | "offline";
@@ -57,6 +61,25 @@ for (const route of ROUTES) {
     expect(serverErrors).toEqual([]);
   });
 }
+
+test("every page has its own title, a full description, its canonical URL, a social card and valid structured data", async ({ request }) => {
+  const titles = new Set<string>();
+  for (const route of ROUTES) {
+    const html = await (await request.get(route)).text();
+    const title = /<title>([^<]+)<\/title>/.exec(html)?.[1] ?? "";
+    expect(title.length, `${route} title`).toBeGreaterThan(10);
+    expect(title.length, `${route} title`).toBeLessThanOrEqual(65);
+    titles.add(title);
+    const description = /<meta name="description" content="([^"]+)"/.exec(html)?.[1] ?? "";
+    expect(description.length, `${route} description`).toBeGreaterThan(120);
+    expect(html, route).toMatch(new RegExp(`<link rel="canonical" href="https://reqly\\.tanisheesh\\.in${route}"`));
+    expect(html, route).toContain('property="og:image" content="https://reqly.tanisheesh.in/og-image.png"');
+    for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      expect(() => JSON.parse(json ?? "") as unknown, `${route} JSON-LD`).not.toThrow();
+    }
+  }
+  expect(titles.size).toBe(ROUTES.length);
+});
 
 test("pages send a content security policy: strict on the site, inline scripts only in the docs", async ({ request }) => {
   const home = (await request.get("/")).headers()["content-security-policy"];

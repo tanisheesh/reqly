@@ -1,6 +1,6 @@
 ---
-title: HTTP API
-description: Every endpoint the Reqly collector serves, with the access each one needs.
+title: "HTTP API reference"
+description: "Every HTTP endpoint of the Reqly collector with the access it needs: ingest, metrics, alerts, SLOs, OpenAPI drift, projects, API keys, sign-in and health."
 ---
 
 # HTTP API

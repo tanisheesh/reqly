@@ -23,6 +23,7 @@ site_dir: public/docs
 
 theme:
   name: material
+  custom_dir: overrides
   logo: assets/logo.svg
   favicon: assets/logo.svg
   icon:
@@ -59,7 +60,7 @@ theme:
 extra_css:
   - assets/extra.css
 extra_javascript:
-  - assets/code-focus.js
+  - assets/keyboard-scroll.js
 
 extra:
   homepage: https://reqly.tanisheesh.in/

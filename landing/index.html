@@ -101,7 +101,7 @@
         <div>
           <div class="hero-badge">
             <span class="hero-badge-dot"></span>
-            Python SDK 0.7 · Node SDK 0.5 · Open source
+            Python SDK 1.0 · Node SDK 1.0 · Open source
           </div>
           <h1>API monitoring that tells you <em>what broke</em> — and which deploy did it</h1>
           <p class="hero-sub">
@@ -191,7 +191,7 @@
           <div class="stat-desc">Real percentiles at every level, from mergeable sketches</div>
         </div>
         <div class="stat-item">
-          <div class="stat-val">~6–33 µs</div>
+          <div class="stat-val">~6–51 µs</div>
           <div class="stat-desc">Added per request by the SDKs, measured in CI</div>
         </div>
         <div class="stat-item">
@@ -259,7 +259,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
           <ul class="card-list">
             <li>Shipping in the background, batched</li>
             <li>Bounded queue; retries 408 / 429 / 5xx</li>
-            <li>~6–33 µs per request, benchmarked</li>
+            <li>~6–51 µs per request, benchmarked</li>
             <li>No request bodies, query strings or headers</li>
           </ul>
         </div>
@@ -489,16 +489,16 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
       <p class="section-sub">Time each SDK adds to a request (p50), same app with and without Reqly, consumer tracking on and the shipper running. Rerun in CI on every SDK change.</p>
       <div class="bench">
         <div class="bench-card">
-          <div class="bench-title">Python · reqly 0.7</div>
-          <div class="bench-row"><span class="bench-name">FastAPI</span><div class="bench-track"><div class="bench-fill" style="width:39%"></div></div><span class="bench-val">~13 µs</span></div>
-          <div class="bench-row"><span class="bench-name">Starlette</span><div class="bench-track"><div class="bench-fill" style="width:45%"></div></div><span class="bench-val">~15 µs</span></div>
-          <div class="bench-row"><span class="bench-name">Flask</span><div class="bench-track"><div class="bench-fill" style="width:100%"></div></div><span class="bench-val">~33 µs</span></div>
+          <div class="bench-title">Python · reqly 1.0</div>
+          <div class="bench-row"><span class="bench-name">FastAPI</span><div class="bench-track"><div class="bench-fill" style="width:47%"></div></div><span class="bench-val">~24 µs</span></div>
+          <div class="bench-row"><span class="bench-name">Starlette</span><div class="bench-track"><div class="bench-fill" style="width:45%"></div></div><span class="bench-val">~23 µs</span></div>
+          <div class="bench-row"><span class="bench-name">Flask</span><div class="bench-track"><div class="bench-fill" style="width:100%"></div></div><span class="bench-val">~51 µs</span></div>
         </div>
         <div class="bench-card">
-          <div class="bench-title">Node.js · reqly-node 0.5</div>
-          <div class="bench-row"><span class="bench-name">Fastify</span><div class="bench-track"><div class="bench-fill" style="width:30%"></div></div><span class="bench-val">~10 µs</span></div>
-          <div class="bench-row"><span class="bench-name">Hono</span><div class="bench-track"><div class="bench-fill" style="width:18%"></div></div><span class="bench-val">~6 µs</span></div>
-          <div class="bench-row"><span class="bench-name">Express</span><div class="bench-track"><div class="bench-fill" style="width:82%"></div></div><span class="bench-val">~27 µs</span></div>
+          <div class="bench-title">Node.js · reqly-node 1.0</div>
+          <div class="bench-row"><span class="bench-name">Fastify</span><div class="bench-track"><div class="bench-fill" style="width:24%"></div></div><span class="bench-val">~12 µs</span></div>
+          <div class="bench-row"><span class="bench-name">Hono</span><div class="bench-track"><div class="bench-fill" style="width:12%"></div></div><span class="bench-val">~6 µs</span></div>
+          <div class="bench-row"><span class="bench-name">Express</span><div class="bench-track"><div class="bench-fill" style="width:49%"></div></div><span class="bench-val">~25 µs</span></div>
         </div>
       </div>
       <p class="bench-note">For scale: one round trip on a local network is usually 100–500 µs. <a class="doc-link" href="/docs/reference/benchmarks/">How it's measured →</a></p>
@@ -515,7 +515,7 @@ app.<span class="fn">use</span>(<span class="fn">reqlyExpress</span>({ serviceNa
         <table class="stack-table">
           <thead><tr><th>Layer</th><th>Technology &amp; reason</th></tr></thead>
           <tbody>
-            <tr><td>SDKs</td><td>Python 3.10+ — pure ASGI/WSGI middleware, httpx, background thread, a CLI · Node.js 20+ — TypeScript, zero dependencies, ESM + CJS, and a web-APIs-only edge build for Workers and Vercel · OTLP/HTTP or proxy access logs for everything else</td></tr>
+            <tr><td>SDKs</td><td>Python 3.11+ — pure ASGI/WSGI middleware, httpx, background thread, a CLI · Node.js 22+ — TypeScript, zero dependencies, ESM + CJS, and a web-APIs-only edge build for Workers and Vercel · OTLP (HTTP or gRPC) or proxy access logs for everything else</td></tr>
             <tr><td>Collector</td><td>FastAPI · asyncpg · APScheduler · Pydantic v2 · argon2 — async throughout, no ORM; native ingest (gzip, one bulk insert per batch) plus an OTLP receiver; Prometheus metrics and JSON logs for itself</td></tr>
             <tr><td>Database</td><td>TimescaleDB (Postgres 18, Toolkit) — hypertables, continuous aggregates, UddSketch percentiles</td></tr>
             <tr><td>Dashboard</td><td>React 19 · Vite · TypeScript · Tailwind CSS 4 · Recharts · TanStack Query</td></tr>

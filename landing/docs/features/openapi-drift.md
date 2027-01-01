@@ -1,6 +1,6 @@
 ---
-title: OpenAPI drift
-description: Compare your OpenAPI spec with the API that is actually called.
+title: "OpenAPI drift detection"
+description: "Upload your OpenAPI spec and compare it with real traffic: find undocumented routes, documented ones nobody calls and deprecated endpoints still in use."
 ---
 
 # OpenAPI drift

@@ -1,6 +1,6 @@
 ---
-title: Introduction
-description: Reqly is self-hosted API monitoring for Python, Node.js and any OpenTelemetry stack.
+title: "Self-hosted API monitoring docs"
+description: "Reqly docs: run self-hosted API monitoring with Docker or Helm, instrument Python and Node.js apps or send OpenTelemetry, and find which deploy broke what."
 ---
 
 # Reqly
@@ -69,7 +69,7 @@ Reqly watches every request your APIs serve and explains problems instead of jus
 | **It explains what broke** | Hourly alerts against a weekday × hour baseline, for errors, latency and sudden 401/403/422/429 waves, with the release that was running, root-cause leads, the clients that were hit and traces to open. Sent to Slack, Discord, Teams, PagerDuty, Opsgenie, email or a webhook; acknowledge, silence or mute them from the dashboard. A weekly AI report narrates the findings. [Alerts](features/alerts.md) |
 | **Ask Reqly** | *"Why did /orders start failing?"* answered from your own data through read-only query tools, with every query shown and every number checked. [Ask Reqly](features/ask-reqly.md) |
 | **API-level depth** | [SLOs with burn-rate alerts](features/slos.md), [OpenAPI drift](features/openapi-drift.md), [API consumers](features/consumers.md) and [LLM cost per route](features/llm-cost.md), counted automatically from your OpenAI or Anthropic client. |
-| **Small and safe** | The SDKs add ~6–33 µs per request ([measured](reference/benchmarks.md)) and never raise into your app. No request bodies, query strings or headers are captured. |
+| **Small and safe** | The SDKs add ~6–51 µs per request ([measured](reference/benchmarks.md)) and never raise into your app. No request bodies, query strings or headers are captured. |
 | **For teams** | [Projects, scoped API keys and sign-in](self-hosting/access.md) when several teams share one collector. |
 
 ## How it fits together
