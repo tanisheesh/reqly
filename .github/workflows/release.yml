@@ -5,8 +5,8 @@
 # ╚══════════════════════════════════════════════════════════════════════╝
 #
 # Reqly's take on the toolkit's release.yml. Each part has its own tag:
-# - `collector-vX.Y.Z` → this workflow: a GitHub Release whose notes are the
-#   `## [X.Y.Z]` section of CHANGELOG.md (GitHub's generated notes when the
+# - `collector-vX.Y` → this workflow: a GitHub Release whose notes are the
+#   `## [X.Y]` section of CHANGELOG.md (GitHub's generated notes when the
 #   section is missing). The images and the Helm chart for the same tag are
 #   published by github-packages.yml.
 # - `sdk-v*` / `node-v*` → release-sdk.yml / release-sdk-node.yml, which
@@ -43,6 +43,10 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${TAG#collector-v}"
+          if ! [[ "$VERSION" =~ ^[1-9][0-9]*\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Collector versions have two numbers and start at 1.0 (e.g. collector-v1.1), not '$VERSION'."
+            exit 1
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; nothing to do."
             exit 0

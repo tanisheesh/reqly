@@ -1,7 +1,7 @@
 name: Release Node SDK
 
 # Publishes the Node.js SDK (sdk-node/) to npm as `reqly-node` when a tag
-# like `node-v0.1.1` is pushed, with npm Trusted Publishing (OIDC) and
+# like `node-v1.1.0` is pushed, with npm Trusted Publishing (OIDC) and
 # provenance: no npm token is stored. npmjs.com must list this repo and
 # workflow as a trusted publisher for reqly-node -- see CONTRIBUTING.md.
 # (npm only allows that for a package that exists, so 0.1.0 is published
@@ -93,6 +93,7 @@ jobs:
             /^## / { if (found) exit; if (index($0, "## " v " ") == 1) { found = 1; next } }
             found { print }
           ' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" reqly-node-*.tgz \
+          # "Latest" on the repository page is the collector's release (release.yml).
+          gh release create "$GITHUB_REF_NAME" reqly-node-*.tgz --latest=false \
             --title "reqly-node $VERSION" \
             --notes-file notes.md

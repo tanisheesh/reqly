@@ -1,6 +1,6 @@
 name: Release SDK
 
-# Publishes the Python SDK (sdk/) to PyPI when a tag like `sdk-v0.2.1` is
+# Publishes the Python SDK (sdk/) to PyPI when a tag like `sdk-v1.1` is
 # pushed. Uses PyPI Trusted Publishing (OIDC): no API token is stored
 # anywhere. PyPI must list this repo + workflow + the `pypi` environment as a
 # trusted publisher for the `reqly` project -- see CONTRIBUTING.md.
@@ -127,6 +127,7 @@ jobs:
             /^## / { if (found) exit; if (index($0, "## " v " ") == 1) { found = 1; next } }
             found { print }
           ' sdk/CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          # "Latest" on the repository page is the collector's release (release.yml).
+          gh release create "$GITHUB_REF_NAME" dist/* --latest=false \
             --title "reqly SDK $VERSION" \
             --notes-file notes.md
