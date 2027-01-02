@@ -32,5 +32,8 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
+  "overrides": {
+    "playwright-core": "$@playwright/test"
+  },
   "packageManager": "pnpm@12.29.0"
 }
